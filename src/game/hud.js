@@ -1,62 +1,122 @@
 import { CONFIG } from '../config.js';
 import { pxRect, pxText } from '../render/pixel.js';
+import { drawStickman } from '../render/stickman.js';
+import { shade } from '../render/color.js';
 
 const HELP = [
-  'P1: A/D mover  W/Espacio saltar  F atacar  G/Shift impulso  E especial  Q cambiar pj',
-  'P2: Flechas  K atacar  L impulso  J especial  O cambiar pj',
-  'C: CPU on/off   R: reiniciar   B: hitboxes   P: pausa   H: ocultar ayuda',
+  'P1 A/D mover W saltar F atacar G impulso E especial Q pj',
+  'P2 flechas  K atacar  L impulso  J especial  O pj',
+  'C cpu R reinicio V escenario B hitbox P pausa H ayuda',
 ];
+
+// Barra inclinada (paralelogramo) dibujada fila por fila.
+function slantRect(ctx, x, y, w, h, color, slant, flip) {
+  ctx.fillStyle = color;
+  for (let r = 0; r < h; r++) {
+    const o = Math.round((h - 1 - r) * slant);
+    ctx.fillRect(flip ? x - o : x + o, y + r, w, 1);
+  }
+}
 
 export class Hud {
   constructor() {
     this.showHelp = true;
   }
 
-  drawBar(ctx, f, left) {
-    const W = 180;
-    const x = left ? 10 : CONFIG.WIDTH - 10 - W;
-    const y = 10;
+  drawPlayer(ctx, f, left, game) {
+    const W = 236;
+    const H = 12;
+    const S = 0.6;
+    const y = 14;
+    const portrait = 34;
+    const px = left ? 8 : CONFIG.WIDTH - 8 - portrait;
+    const bx = left ? px + portrait + 4 : px - 4 - W;
+    const flip = !left;
+    const accent = f.def.colors.accent;
+
+    // retrato del personaje (dibujado con su propio stickman)
+    pxRect(ctx, px - 2, y - 6, portrait + 4, portrait + 4, '#0c0c12');
+    pxRect(ctx, px, y - 4, portrait, portrait, shade(accent, -0.55));
+    pxRect(ctx, px, y - 4, portrait, 2, accent);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(px, y - 4, portrait, portrait);
+    ctx.clip();
+    drawStickman(ctx, f.def, px + portrait / 2 - 2, y + 74, left ? 1 : -1, 'idle', game.time, 0, { scale: 2.1, globalTime: game.time });
+    ctx.restore();
+
+    // marco + fondo + vida fantasma + vida
     const ratio = f.health / f.stats.maxHealth;
     const ghost = f.displayHealth / f.stats.maxHealth;
-    pxRect(ctx, x - 1, y - 1, W + 2, 10, '#000');
-    pxRect(ctx, x, y, W, 8, '#3a1414');
+    slantRect(ctx, bx - 2, y - 2, W + 4, H + 4, '#0c0c12', S, flip);
+    slantRect(ctx, bx, y, W, H, '#3a1418', S, flip);
     const gw = Math.round(W * ghost);
     const hw = Math.round(W * ratio);
-    pxRect(ctx, left ? x : x + W - gw, y, gw, 8, '#f4f4f4');
-    const color = ratio > 0.5 ? '#3ad65a' : ratio > 0.25 ? '#f2c230' : '#e8392e';
-    pxRect(ctx, left ? x : x + W - hw, y, hw, 8, color);
-    pxRect(ctx, left ? x : x + W - hw, y, hw, 2, 'rgba(255,255,255,0.35)');
+    if (gw > 0) slantRect(ctx, left ? bx + W - gw : bx, y, gw, H, '#fff4e0', S, flip);
+    const color = ratio > 0.5 ? '#3fd45c' : ratio > 0.25 ? '#f2c230' : '#ec3b2f';
+    if (hw > 0) {
+      slantRect(ctx, left ? bx + W - hw : bx, y, hw, H, color, S, flip);
+      slantRect(ctx, left ? bx + W - hw : bx, y, hw, 3, shade(color, 0.45), S, flip);
+      slantRect(ctx, left ? bx + W - hw : bx, y + H - 3, hw, 3, shade(color, -0.3), S, flip);
+    }
+    // marcas cada 25%
+    for (let i = 1; i < 4; i++) {
+      const mx = bx + Math.round((W * i) / 4);
+      for (let r = 0; r < H; r++) {
+        const o = Math.round((H - 1 - r) * S);
+        pxRect(ctx, flip ? mx - o : mx + o, y + r, 1, 1, 'rgba(0,0,0,0.35)');
+      }
+    }
 
-    // color del personaje como "retrato"
-    const cx = left ? x : x + W - 10;
-    pxRect(ctx, cx, y + 11, 10, 10, '#000');
-    pxRect(ctx, cx + 1, y + 12, 8, 8, f.def.colors.body);
-    pxRect(ctx, cx + 1, y + 18, 8, 2, f.def.colors.accent);
-    const tag = `${left ? 'P1' : 'P2'}${f.controller.isCpu ? ' CPU' : ''}`;
-    pxText(ctx, `${tag}  ${f.def.name}`, left ? x + 13 : x + W - 13, y + 12, '#ffffff', left ? 'left' : 'right');
+    // nombre
+    const tag = `${left ? 'P1' : 'P2'}${f.controller.isCpu ? '·CPU' : ''}`;
+    pxText(ctx, `${tag} ${f.def.name.toUpperCase()}`, left ? bx + 2 : bx + W - 2, y + H + 6, '#ffffff', left ? 'left' : 'right', 8);
 
-    // indicador de impulso disponible
+    // rondas ganadas (rombos) y barra de impulso
+    for (let i = 0; i < CONFIG.ROUNDS_TO_WIN; i++) {
+      const won = game.wins[f.slot] > i;
+      const cx = left ? bx + W - 8 - i * 12 : bx + 8 + i * 12;
+      pxRect(ctx, cx - 4, y + H + 6, 8, 8, '#0c0c12');
+      pxRect(ctx, cx - 3, y + H + 7, 6, 6, won ? '#ffd84a' : '#3a3a48');
+    }
     const ready = f.dashCooldown <= 0;
-    pxRect(ctx, left ? x : x + W - 30, y + 24, 30, 2, '#000');
     const k = ready ? 1 : 1 - f.dashCooldown / f.stats.dashCooldown;
-    pxRect(ctx, left ? x : x + W - 30, y + 24, Math.round(30 * k), 2, ready ? '#7fd4ff' : '#4a6a80');
+    const dx = left ? bx + 2 : bx + W - 52;
+    pxRect(ctx, dx - 1, y + H + 17, 52, 4, '#0c0c12');
+    pxRect(ctx, dx, y + H + 18, Math.round(50 * k), 2, ready ? '#7fd4ff' : '#4a6a80');
   }
 
   draw(ctx, game) {
     const [a, b] = game.fighters;
-    this.drawBar(ctx, a, true);
-    this.drawBar(ctx, b, false);
+    this.drawPlayer(ctx, a, true, game);
+    this.drawPlayer(ctx, b, false, game);
 
-    if (game.roundState === 'ko') {
-      const winner = game.fighters.find((f) => !f.isKO);
-      pxText(ctx, 'K.O.!', CONFIG.WIDTH / 2, 90, '#ff4a3a', 'center', 24);
-      if (winner) pxText(ctx, `Gana ${winner.def.name}`, CONFIG.WIDTH / 2, 120, '#ffffff', 'center');
+    // centro: número de ronda
+    const cx = CONFIG.WIDTH / 2;
+    pxRect(ctx, cx - 18, 8, 36, 22, '#0c0c12');
+    pxRect(ctx, cx - 16, 10, 32, 18, '#22222e');
+    pxText(ctx, `R${game.round}`, cx, 15, '#ffd84a', 'center', 8);
+
+    const mid = CONFIG.HEIGHT / 2 - 40;
+    if (game.roundState === 'intro') {
+      const t = CONFIG.ROUND_INTRO_TICKS - game.roundTimer;
+      if (t < 50) pxText(ctx, `RONDA ${game.round}`, cx, mid, '#ffffff', 'center', 24, '#1a1a24');
+      else pxText(ctx, '¡PELEA!', cx, mid, '#ffd84a', 'center', 32, '#7a1a10');
     }
-    if (game.paused) pxText(ctx, 'PAUSA', CONFIG.WIDTH / 2, 100, '#ffffff', 'center', 16);
+    if (game.roundState === 'ko') {
+      pxText(ctx, 'K.O.', cx, mid, '#ff4a3a', 'center', 40, '#2a0a08');
+      const winner = game.fighters.find((f) => !f.isKO);
+      if (winner) {
+        const match = game.wins[winner.slot] >= CONFIG.ROUNDS_TO_WIN;
+        pxText(ctx, match ? `¡${winner.def.name.toUpperCase()} GANA LA PELEA!` : `GANA ${winner.def.name.toUpperCase()}`,
+          cx, mid + 52, '#ffffff', 'center', 8);
+      }
+    }
+    if (game.paused) pxText(ctx, 'PAUSA', cx, mid, '#ffffff', 'center', 24);
 
     if (this.showHelp) {
-      pxRect(ctx, 0, CONFIG.HEIGHT - 30, CONFIG.WIDTH, 30, 'rgba(0,0,0,0.55)');
-      HELP.forEach((line, i) => pxText(ctx, line, 4, CONFIG.HEIGHT - 29 + i * 9, '#e8e8e8', 'left', 7));
+      pxRect(ctx, 0, CONFIG.HEIGHT - 34, CONFIG.WIDTH, 34, 'rgba(0,0,0,0.6)');
+      HELP.forEach((line, i) => pxText(ctx, line, 6, CONFIG.HEIGHT - 31 + i * 10, '#e8e8e8', 'left', 8, null));
     }
   }
 }

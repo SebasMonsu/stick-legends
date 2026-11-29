@@ -16,8 +16,8 @@
 </head>
 <body>
 <h2>Plantilla de hoja de sprites</h2>
-<p>Esta es la grilla <b>exacta</b> que lee el juego: frames de <code>64×64</code>, una fila por animación,
-personaje mirando a la <b>derecha</b>, pies sobre el punto rojo (ancla <code>32,63</code>).
+<p>Esta es la grilla <b>exacta</b> que lee el juego: frames de <code>96×96</code>, una fila por animación,
+personaje mirando a la <b>derecha</b>, pies sobre el punto rojo (ancla <code>48,95</code>).
 Descargá el PNG, dibujá encima en tu editor de pixel art (Aseprite, Piskel, LibreSprite...) y guardalo como
 <code>assets/sprites/&lt;id&gt;/sheet.png</code>.</p>
 <div class="row">
@@ -35,7 +35,7 @@ import { STANDARD_ANIMATIONS, DEFAULT_SPRITE } from '../src/characters/base.js';
 import { normalizeAnimation } from '../src/engine/spritesheet.js';
 import { drawStickman } from '../src/render/stickman.js';
 
-const ZOOM = 3;
+const ZOOM = 2;
 const { frameWidth: FW, frameHeight: FH, anchorX: AX, anchorY: AY } = DEFAULT_SPRITE;
 const names = Object.keys(STANDARD_ANIMATIONS);
 const anims = names.map((n) => [n, normalizeAnimation(STANDARD_ANIMATIONS[n])]);

@@ -5,9 +5,14 @@ import { pxLine, pxRect, pxRing, pxCircle } from './pixel.js';
 // Reciben: ctx, sk (articulaciones locales), S (articulaciones en pantalla),
 // T (convierte punto local -> pantalla), facing, time, colors, vx.
 
+// Escala actual del dibujo (la fija drawStickman); los grosores se adaptan a ella.
+let K = 1;
+export function setAccessoryScale(k) { K = k; }
+const W = (w) => Math.max(1, Math.round(w * K - 0.01));
+
 const off = (p, dx, dy) => ({ x: p.x + dx, y: p.y + dy });
 const lerpP = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
-const line = (ctx, a, b, w, c) => pxLine(ctx, a.x, a.y, b.x, b.y, w, c);
+const line = (ctx, a, b, w, c) => pxLine(ctx, a.x, a.y, b.x, b.y, W(w), c);
 
 export const ACCESSORIES = {
   // Capa roja que flamea según la velocidad
@@ -37,7 +42,7 @@ export const ACCESSORIES = {
       [[-2.55, -1, colors.wingShade || colors.bodyBack], [2.75, 1, colors.accent]].forEach(([base, out, col]) => {
         for (let i = 0; i < 5; i++) {
           const a = base + out * (i * 0.16 - flap * 0.6);
-          const len = 17 - i * 2.2;
+          const len = 24 - i * 2.6;
           const tip = { x: root.x + Math.sin(a) * len, y: root.y + Math.cos(a) * len };
           line(ctx, T(root), T(tip), 2, col);
           pxRect(ctx, T(tip).x, T(tip).y, 1, 1, '#ffffff');
@@ -51,7 +56,7 @@ export const ACCESSORIES = {
     layer: 'front',
     draw({ ctx, sk, T, time, colors }) {
       const c = T(off(sk.head, 0, -8 + Math.sin(time * 3) * 0.8));
-      pxRing(ctx, c.x, c.y, 4, 1.5, colors.accent2);
+      pxRing(ctx, c.x, c.y, 4 * K, 1.5 * K, colors.accent2, 2);
     },
   },
 
@@ -114,12 +119,14 @@ export const ACCESSORIES = {
     },
   },
 
-  // Ojos brillantes
+  // Ojos rojos brillantes
   eyes: {
     layer: 'front',
     draw({ ctx, sk, T, colors, facing }) {
-      const e = T(off(sk.head, 2, -1));
-      pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y, 2, 1, colors.accent2);
+      for (const dx of [0.5, 3]) {
+        const e = T(off(sk.head, dx, -1));
+        pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y, 2, 2, colors.accent2);
+      }
     },
   },
 
@@ -154,7 +161,7 @@ export const ACCESSORIES = {
     layer: 'front',
     draw({ ctx, sk, T, time, colors }) {
       const c = T(off(sk.head, 0, -12 + Math.sin(time * 3) * 1));
-      pxRing(ctx, c.x, c.y, 2, 2, colors.accent2, 1);
+      pxRing(ctx, c.x, c.y, 2 * K, 2 * K, colors.accent2, 1);
     },
   },
 
@@ -191,9 +198,11 @@ export const ACCESSORIES = {
 
   // Casco del explorador (borde oscuro alrededor de la cabeza)
   helmet: {
-    layer: 'mid',
+    layer: 'front',
     draw({ ctx, S, colors }) {
-      pxCircle(ctx, S.head.x, S.head.y, 5, colors.bodyBack);
+      pxCircle(ctx, S.head.x, S.head.y - 1, Math.round(4.8 * K), colors.bodyBack);
+      pxCircle(ctx, S.head.x - 1, S.head.y - 2, Math.round(4.2 * K), colors.body);
+      pxRect(ctx, S.head.x - 4, S.head.y - 7, 3, 1, '#ffffff55');
     },
   },
 
@@ -204,7 +213,7 @@ export const ACCESSORIES = {
       const h = sk.head;
       line(ctx, T(off(h, -2, -1)), T(off(h, 5, -1)), 2, colors.accent);
       const g = T(off(h, 3, -2));
-      pxRect(ctx, g.x, g.y, 1, 1, colors.accent2);
+      pxRect(ctx, g.x, g.y, 2, 1, colors.accent2);
     },
   },
 };

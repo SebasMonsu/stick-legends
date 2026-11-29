@@ -6,5 +6,5 @@ export default defineCharacter({
   name: 'Explorador Verde',
   colors: { body: '#2f6f5a', bodyBack: '#1f4a3d', accent: '#4aa8ff', accent2: '#d8f0ff' },
   accessories: ['helmet', 'visor'],
-  stats: { jumpVelocity: 480, airAccel: 1100 },
+  stats: { jumpVelocity: 690, airAccel: 1600 },
 });

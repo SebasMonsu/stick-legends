@@ -20,9 +20,11 @@ export function resolveHits(fighters, world) {
       const iy = (Math.max(hb.y, hurt.y) + Math.min(hb.y + hb.h, hurt.y + hurt.h)) / 2;
       world.hitstop = Math.max(world.hitstop, move.hitstop || 0);
       world.camera.addShake(move.shake || 1);
-      world.effects.spark(ix, iy, attacker.facing, 6 + move.damage, '#fff6a0');
-      world.effects.ring(ix, iy, '#ffffff', 6 + move.damage);
-      world.effects.text(ix, iy - 10, String(move.damage), move.damage >= 10 ? '#ffb02e' : '#ffffff');
+      world.effects.spark(ix, iy, attacker.facing, 8 + move.damage, '#fff6a0');
+      world.effects.burst(ix, iy, 10 + move.damage * 1.5);
+      world.effects.ring(ix, iy, '#ffffff', 10 + move.damage * 1.5);
+      world.effects.text(ix, iy - 18, String(move.damage), move.damage >= 10 ? '#ffb02e' : '#ffffff');
+      if (move.damage >= 10) world.screenFlash = 3;
       if (move.onHit) move.onHit(attacker, target, world);
     }
   }

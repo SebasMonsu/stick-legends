@@ -6,8 +6,8 @@ export default defineCharacter({
   name: 'Vaquero del Aro',
   colors: { body: '#8a7b6c', bodyBack: '#6b5e51', accent: '#6b5442', accent2: '#cfc6bb' },
   accessories: ['hat', 'hoop'],
-  stats: { walkSpeed: 105, weight: 1.2, jumpVelocity: 420 },
+  stats: { walkSpeed: 150, weight: 1.2, jumpVelocity: 610 },
   moves: {
-    jab3: { damage: 12, knockback: { x: 340 } },
+    jab3: { damage: 12, knockback: { x: 490 } },
   },
 });

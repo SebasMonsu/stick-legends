@@ -1,12 +1,12 @@
 // Valores por defecto compartidos por todos los personajes.
 export const DEFAULT_STATS = {
   maxHealth: 100,
-  walkSpeed: 115,     // px/s
-  groundAccel: 1500,
-  airAccel: 950,
-  jumpVelocity: 440,
+  walkSpeed: 165,     // px/s
+  groundAccel: 2200,
+  airAccel: 1400,
+  jumpVelocity: 640,
   airJumps: 1,        // saltos extra en el aire (1 = doble salto)
-  dashSpeed: 330,     // "impulso"
+  dashSpeed: 480,     // "impulso"
   dashTicks: 10,
   dashCooldown: 30,
   dashInvulnTicks: 5,
@@ -31,10 +31,10 @@ export const STANDARD_ANIMATIONS = {
 };
 
 export const DEFAULT_SPRITE = {
-  frameWidth: 64,
-  frameHeight: 64,
-  anchorX: 32,  // punto entre los pies, dentro del frame
-  anchorY: 63,
+  frameWidth: 96,
+  frameHeight: 96,
+  anchorX: 48,  // punto entre los pies, dentro del frame
+  anchorY: 95,
   scale: 1,
 };
 
@@ -53,7 +53,7 @@ export function defineCharacter(def) {
     ...def,
     colors: { body: '#111', bodyBack: '#2a2a2a', accent: '#c22', accent2: '#ffd23f', outline: null, ...def.colors },
     stats: { ...DEFAULT_STATS, ...def.stats },
-    body: { w: 14, h: 38, ...def.body },
+    body: { w: 20, h: 56, ...def.body },
     sprite,
   };
 }

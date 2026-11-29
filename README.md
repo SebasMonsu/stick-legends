@@ -1,6 +1,7 @@
 # Stick Legends
 
 Juego 2D de combate de stickmen en pixel art (HTML5 Canvas + JavaScript, sin motor ni dependencias).
+Resolución interna 640×360 (se ve nítido en 1280×720, 1920×1080...), cámara con parallax, rondas al mejor de 3.
 
 ## Cómo abrirlo en el navegador
 
@@ -23,7 +24,7 @@ Después de cambiar código o sprites, solo recargá la página (F5).
 | Especial (reservado) | E | J |
 | Cambiar personaje | Q | O |
 
-Globales: **C** CPU on/off para P2 · **R** reiniciar · **B** ver hitboxes · **P/Esc** pausa · **H** ocultar ayuda.
+Globales: **C** CPU on/off para P2 · **R** reiniciar partida · **V** cambiar escenario (Bosque / Ciudad) · **B** ver hitboxes · **P/Esc** pausa · **H** ocultar ayuda.
 
 ## Dónde van tus imágenes
 
@@ -38,15 +39,15 @@ assets/
     explorador/sheet.png     ← Explorador verde con visor
     angel/sheet.png          ← Ángel dorado con alas y aureola
   backgrounds/
-    escenario.png            ← (opcional) fondo de 480×270
+    escenario.png            ← (opcional) fondo de 640×360 o más ancho (hasta 1000 px: se desplaza con la cámara)
 ```
 
 Mientras un personaje no tenga `sheet.png`, el juego dibuja un **stickman procedural** con sus colores y accesorios. Apenas ponés la imagen, se usa automáticamente (y si a tu hoja le faltan filas, esas animaciones siguen usando el stickman).
 
 ### Formato de la hoja de sprites
 
-- Frames de **64×64 px**, el personaje mirando a la **derecha**.
-- Los pies apoyados en el píxel **(32, 63)** de cada frame.
+- Frames de **96×96 px**, el personaje mirando a la **derecha** (el stickman de referencia mide ~60 px de alto).
+- Los pies apoyados en el píxel **(48, 95)** de cada frame.
 - PNG con fondo transparente.
 - Una fila por animación:
 
@@ -75,7 +76,7 @@ sprite: {
 },
 ```
 
-El pixel art nunca se ve borroso: el juego se dibuja a 480×270 y se escala por múltiplos enteros con `image-rendering: pixelated` e `imageSmoothingEnabled = false`.
+El pixel art nunca se ve borroso: el juego se dibuja a 640×360 y se escala por múltiplos enteros con `image-rendering: pixelated` e `imageSmoothingEnabled = false`.
 
 ## Estructura del código
 
@@ -87,8 +88,9 @@ src/
   input/                  teclado, mapeo de teclas, controllers (teclado y CPU)
   characters/             UN ARCHIVO POR PERSONAJE (stats, colores, sprites, movimientos, especial)
   combat/                 movimientos como datos (moves.js) y detección de golpes (combat.js)
-  game/                   Game (partida), Fighter (física + estados), efectos, escenario, HUD
-  render/                 dibujo pixel-perfect, stickman procedural, poses y accesorios
+  game/                   Game (partida, rondas, cámara), Fighter (física + estados), efectos, escenario, HUD
+  stages/                 escenarios procedurales por capas de parallax (bosque, ciudad)
+  render/                 dibujo pixel-perfect, stickman procedural (poses, accesorios), pinceles de escenarios
 tools/
   server.mjs              servidor local sin dependencias (npm start)
   plantilla-sprites.html  generador de plantillas de sprites
@@ -98,4 +100,5 @@ Ideas clave para seguir sumando cosas:
 
 - **Personaje nuevo**: copiar un archivo de `src/characters/`, cambiarle el `id` y sumarlo en `src/characters/index.js`.
 - **Ataques**: son datos (`startup`, `active`, `recovery`, `damage`, `knockback`, `hitbox`...). Cada personaje puede pisar valores en su campo `moves`.
+- **Escenario nuevo**: copiar `src/stages/forest.js` y sumarlo en `src/stages/index.js`.
 - **Poderes especiales**: cada personaje tiene un campo `special(fighter, game)` que se ejecuta con E / J.

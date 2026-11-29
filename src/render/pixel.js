@@ -1,5 +1,7 @@
 // Primitivas de dibujo "pixel perfect": todo se pinta con fillRect en coordenadas
-// enteras, sin antialiasing, para que el stickman procedural también sea pixel art.
+// enteras, sin antialiasing, para que lo procedural también sea pixel art.
+
+export const FONT = '"Press Start 2P", monospace';
 
 export function pxRect(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
@@ -21,6 +23,7 @@ export function pxCircle(ctx, cx, cy, r, color) {
   ctx.fillStyle = color;
   cx = Math.round(cx);
   cy = Math.round(cy);
+  r = Math.round(r);
   for (let y = -r; y <= r; y++) {
     const hw = Math.floor(Math.sqrt(r * r - y * y) + 0.3);
     ctx.fillRect(cx - hw, cy + y, hw * 2 + 1, 1);
@@ -36,13 +39,17 @@ export function pxRing(ctx, cx, cy, rx, ry, color, w = 1) {
   }
 }
 
-// Texto con sombra (fuente monoespaciada chica, queda "pixelada" al escalar).
-export function pxText(ctx, text, x, y, color = '#fff', align = 'left', size = 8) {
-  ctx.font = `bold ${size}px monospace`;
+// Texto pixel (fuente "Press Start 2P"; usar tamaños múltiplos de 8 para que quede nítido).
+export function pxText(ctx, text, x, y, color = '#fff', align = 'left', size = 8, shadow = '#000') {
+  text = String(text).normalize('NFD').replace(/[\u0300-\u036f]/g, ''); // la fuente pixel no tiene tildes
+  ctx.font = `${size}px ${FONT}`;
   ctx.textAlign = align;
   ctx.textBaseline = 'top';
-  ctx.fillStyle = 'rgba(0,0,0,0.75)';
-  ctx.fillText(text, Math.round(x) + 1, Math.round(y) + 1);
+  if (shadow) {
+    ctx.fillStyle = shadow;
+    const o = Math.max(1, size / 8);
+    ctx.fillText(text, Math.round(x) + o, Math.round(y) + o);
+  }
   ctx.fillStyle = color;
   ctx.fillText(text, Math.round(x), Math.round(y));
 }

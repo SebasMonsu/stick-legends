@@ -24,6 +24,11 @@ ctx.fillStyle = '#fff';
 ctx.font = '8px monospace';
 ctx.fillText('Cargando...', 10, 20);
 
+// fuente pixel (si no hay internet, se usa una monoespaciada)
+try {
+  await Promise.race([document.fonts.load('8px "Press Start 2P"'), new Promise((r) => setTimeout(r, 1500))]);
+} catch { /* sin fuente, no pasa nada */ }
+
 const assets = new AssetLoader();
 await Promise.all([
   assets.loadCharacterSprites(CHARACTERS),

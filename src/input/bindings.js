@@ -20,6 +20,7 @@ export const BINDINGS = {
   global: {
     toggleCpu: ['KeyC'],
     reset: ['KeyR'],
+    stage: ['KeyV'],
     hitboxes: ['KeyB'],
     help: ['KeyH'],
     pause: ['KeyP', 'Escape'],

@@ -55,23 +55,23 @@ export class CpuController {
       else this.plan = 'approach';
     }
 
-    if (this.plan === 'approach' && dist > 22) {
+    if (this.plan === 'approach' && dist > 32) {
       if (dirToTarget > 0) i.right = true; else i.left = true;
-      if (dist > 130 && Math.random() < 0.02) i.dashPressed = true;
+      if (dist > 190 && Math.random() < 0.02) i.dashPressed = true;
     } else if (this.plan === 'retreat') {
       if (dirToTarget > 0) i.left = true; else i.right = true;
       if (Math.random() < 0.015) i.jumpPressed = true;
     }
 
     // saltar si el rival está arriba o, de vez en cuando, para variar
-    if (self.onGround && ((target.y < self.y - 30 && dist < 80) || Math.random() < 0.004)) {
+    if (self.onGround && ((target.y < self.y - 45 && dist < 120) || Math.random() < 0.004)) {
       i.jumpPressed = true;
       this.holdJump = 12;
     }
     if (this.holdJump > 0) { this.holdJump--; i.jumpHeld = true; }
 
     // atacar si está en rango (con algo de "tiempo de reacción" aleatorio)
-    const inRange = dist < 30 && Math.abs(target.y - self.y) < 26;
+    const inRange = dist < 44 && Math.abs(target.y - self.y) < 38;
     if (inRange && Math.random() < 0.22) {
       // mirar al rival antes de pegar
       if (Math.sign(dx) !== self.facing && dx !== 0) { if (dx > 0) i.right = true; else i.left = true; }

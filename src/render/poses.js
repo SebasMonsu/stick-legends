@@ -9,7 +9,7 @@ const lerp = (a, b, k) => a + (b - a) * k;
 const smooth = (k) => k * k * (3 - 2 * k);
 
 function P(lean, legF, legB, armF, armB, extra = {}) {
-  return { lean, legF, legB, armF, armB, headTilt: 0, airborne: false, rot: 0, ...extra };
+  return { lean, legF, legB, armF, armB, headTilt: 0, airborne: false, rot: 0, bob: 0, ...extra };
 }
 
 function mixPose(a, b, k) {
@@ -20,6 +20,7 @@ function mixPose(a, b, k) {
     armF: m2(a.armF, b.armF), armB: m2(a.armB, b.armB),
     headTilt: lerp(a.headTilt, b.headTilt, k),
     rot: lerp(a.rot, b.rot, k),
+    bob: lerp(a.bob, b.bob, k),
     airborne: k < 0.5 ? a.airborne : b.airborne,
   };
 }
@@ -52,7 +53,7 @@ const AIR_HIT = P(-0.15, [1.2, 1.3], [0.4, -0.8], [-0.4, 0.3], [-1.3, -1.0], { a
 export const POSES = {
   idle: (t) => {
     const b = Math.sin(t * 3);
-    return P(0.1 + b * 0.02, [0.5, -0.05], [-0.15, -0.5], [0.7 + b * 0.06, 2.3 + b * 0.05], [0.3 + b * 0.05, 2.0]);
+    return P(0.1 + b * 0.02, [0.5, -0.05], [-0.15, -0.5], [0.7 + b * 0.06, 2.3 + b * 0.05], [0.3 + b * 0.05, 2.0], { bob: b * 0.4 });
   },
   walk: (t) => {
     const s = Math.sin(t * 9);
@@ -62,7 +63,7 @@ export const POSES = {
     return P(0.15,
       [tf, tf - 0.6 * Math.max(0, c)],
       [tb, tb - 0.6 * Math.max(0, -c)],
-      [0.6 - 0.25 * s, 2.0], [0.2 + 0.35 * s, 1.5]);
+      [0.6 - 0.25 * s, 2.0], [0.2 + 0.35 * s, 1.5], { bob: -Math.abs(c) * 0.8 });
   },
   jump: () => P(0.1, [1.1, 0.1], [0.2, -0.7], [2.4, 2.7], [-0.9, -0.4], { airborne: true }),
   fall: (t) => {

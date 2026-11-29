@@ -71,7 +71,7 @@ export class Fighter {
 
   // ---------------------------------------------------------------- update
   update(dt, world) {
-    const inp = this.controller.getIntent(this, world);
+    const inp = world.inputLocked ? emptyIntent() : this.controller.getIntent(this, world);
     this.lastIntent = inp;
     this.jumpHeld = inp.jumpHeld;
     this.stateTicks++;
@@ -135,7 +135,7 @@ export class Fighter {
     this.jumpBuffer = 0;
     this.setState(STATE.JUMP);
     this.anim.restart();
-    if (isAirJump) world.effects.ring(this.x, this.y - 2, 'rgba(255,255,255,0.8)', 9);
+    if (isAirJump) world.effects.ring(this.x, this.y - 2, 'rgba(255,255,255,0.8)', 14);
     else world.effects.dust(this.x, this.y, 5);
   }
 
@@ -182,7 +182,7 @@ export class Fighter {
     this.moveTick++;
     if (inp.attackPressed && m.next) this.comboQueued = true;
 
-    if (this.onGround) this.vx = approach(this.vx, 0, 900 * dt);
+    if (this.onGround) this.vx = approach(this.vx, 0, 1300 * dt);
     else {
       const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
       this.vx = approach(this.vx, dir * this.stats.walkSpeed, this.stats.airAccel * 0.5 * dt);
@@ -217,12 +217,12 @@ export class Fighter {
 
   updateHurt(dt) {
     this.hitstun--;
-    if (this.onGround) this.vx = approach(this.vx, 0, 700 * dt);
+    if (this.onGround) this.vx = approach(this.vx, 0, 1000 * dt);
     if (this.hitstun <= 0) this.setState(this.onGround ? STATE.IDLE : STATE.FALL);
   }
 
   updateKO(dt) {
-    if (this.onGround) this.vx = approach(this.vx, 0, 500 * dt);
+    if (this.onGround) this.vx = approach(this.vx, 0, 720 * dt);
   }
 
   // Recibir un golpe. Devuelve true si conectó.
@@ -246,8 +246,8 @@ export class Fighter {
 
     if (this.health <= 0) {
       this.setState(STATE.KO);
-      this.vy = -320;
-      this.vx = dir * 260;
+      this.vy = -460;
+      this.vx = dir * 380;
       this.onGround = false;
     }
     return true;
@@ -282,9 +282,9 @@ export class Fighter {
     const maxX = CONFIG.STAGE_RIGHT - half;
     if (this.x < minX || this.x > maxX) {
       this.x = Math.max(minX, Math.min(maxX, this.x));
-      if ((this.state === STATE.HURT || this.isKO) && Math.abs(this.vx) > 150) {
+      if ((this.state === STATE.HURT || this.isKO) && Math.abs(this.vx) > 220) {
         this.vx *= -0.45;
-        world.effects.spark(this.x, this.y - 20, Math.sign(this.vx), 6, '#ffffff');
+        world.effects.spark(this.x, this.y - 30, Math.sign(this.vx), 8, '#ffffff');
         world.camera.addShake(2);
       } else this.vx = 0;
     }
@@ -293,7 +293,7 @@ export class Fighter {
   land(world) {
     this.airJumpsLeft = this.stats.airJumps;
     this.airDashAvailable = true;
-    world.effects.dust(this.x, this.y, this.vy > 400 ? 8 : 4);
+    world.effects.dust(this.x, this.y, this.vy > 600 ? 9 : 4);
     if (this.state === STATE.JUMP || this.state === STATE.FALL) this.setState(STATE.IDLE);
     if (this.state === STATE.ATTACK && this.move && this.move.name === 'air') this.endMove();
     if (this.isKO) world.camera.addShake(2);

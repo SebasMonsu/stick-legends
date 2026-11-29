@@ -6,7 +6,7 @@ export default defineCharacter({
   name: 'Azul Multi-Extremidades',
   colors: { body: '#1ea7ff', bodyBack: '#1480c8', accent: '#1ea7ff', accent2: '#1480c8' },
   accessories: ['extraArms'],
-  stats: { walkSpeed: 120 },
+  stats: { walkSpeed: 175 },
   moves: {
     // más brazos = golpes más rápidos
     jab1: { startup: 3, recovery: 8 },
