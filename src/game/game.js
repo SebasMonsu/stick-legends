@@ -3,6 +3,7 @@ import { Camera } from '../engine/camera.js';
 import { Keyboard } from '../input/keyboard.js';
 import { BINDINGS, ALL_GAME_KEYS } from '../input/bindings.js';
 import { KeyboardController, CpuController } from '../input/controllers.js';
+import { GamepadInput } from '../input/gamepad.js';
 import { CHARACTERS } from '../characters/index.js';
 import { STAGES } from '../stages/index.js';
 import { Fighter } from './fighter.js';
@@ -20,6 +21,8 @@ export class Game {
     this.assets = assets;
 
     this.keyboard = new Keyboard(ALL_GAME_KEYS);
+    this.gamepads = new GamepadInput(this.keyboard);
+    this.isTouch = false;
     this.controllers = [
       new KeyboardController(this.keyboard, BINDINGS.p1),
       new KeyboardController(this.keyboard, BINDINGS.p2),
@@ -116,6 +119,7 @@ export class Game {
   }
 
   update(dt) {
+    this.gamepads.poll();
     this.handleGlobalKeys();
     if (!this.paused) this.step(dt);
     this.keyboard.endTick();

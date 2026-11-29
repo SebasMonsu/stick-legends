@@ -7,6 +7,7 @@ const HELP = [
   'P1 A/D mover W saltar F atacar G impulso E especial Q pj',
   'P2 flechas  K atacar  L impulso  J especial  O pj',
   'C cpu R reinicio V escenario B hitbox P pausa H ayuda',
+  'Doble clic: pantalla completa  ·  Joystick: A salta X golpe B impulso',
 ];
 
 // Barra inclinada (paralelogramo) dibujada fila por fila.
@@ -115,8 +116,15 @@ export class Hud {
     if (game.paused) pxText(ctx, 'PAUSA', cx, mid, '#ffffff', 'center', 24);
 
     if (this.showHelp) {
-      pxRect(ctx, 0, CONFIG.HEIGHT - 34, CONFIG.WIDTH, 34, 'rgba(0,0,0,0.6)');
-      HELP.forEach((line, i) => pxText(ctx, line, 6, CONFIG.HEIGHT - 31 + i * 10, '#e8e8e8', 'left', 8, null));
+      const hh = HELP.length * 10 + 4;
+      pxRect(ctx, 0, CONFIG.HEIGHT - hh, CONFIG.WIDTH, hh, 'rgba(0,0,0,0.6)');
+      HELP.forEach((line, i) => pxText(ctx, line, 6, CONFIG.HEIGHT - hh + 3 + i * 10, i === 3 ? '#ffd84a' : '#e8e8e8', 'left', 8, null));
+    }
+
+    // En la compu, el teclado solo responde si la página tiene el foco.
+    if (!game.isTouch && !game.hasFocus) {
+      pxRect(ctx, cx - 150, 64, 300, 26, 'rgba(0,0,0,0.75)');
+      pxText(ctx, 'HACE CLIC AQUI PARA JUGAR', cx, 73, '#ffd84a', 'center', 8);
     }
   }
 }

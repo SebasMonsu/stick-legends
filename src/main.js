@@ -17,7 +17,8 @@ function resize() {
   const w = document.body.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight) - 8;
   const h = innerHeight - parseFloat(rs.paddingTop) - parseFloat(rs.paddingBottom) - 8;
   const fit = Math.min(w / CONFIG.WIDTH, h / CONFIG.HEIGHT);
-  const scale = fit >= 1 ? Math.floor(fit) : fit;
+  // escala entera (píxeles perfectos) si aprovecha bien la pantalla; si no, fraccionaria
+  const scale = fit >= 1 && Math.floor(fit) / fit >= 0.88 ? Math.floor(fit) : fit;
   canvas.style.width = `${CONFIG.WIDTH * scale}px`;
   canvas.style.height = `${CONFIG.HEIGHT * scale}px`;
 }
@@ -43,6 +44,21 @@ await Promise.all([
 ]);
 
 const game = new Game(canvas, assets);
-if (setupTouchControls(game.keyboard)) game.hud.showHelp = false; // en celular, botones en pantalla
+if (setupTouchControls(game.keyboard)) { // en celular/tablet: botones en pantalla
+  game.isTouch = true;
+  game.hud.showHelp = false;
+}
+
+// Foco del teclado (dentro de un iframe hace falta un clic) y pantalla completa con doble clic.
+game.hasFocus = document.hasFocus();
+addEventListener('focus', () => { game.hasFocus = true; });
+addEventListener('blur', () => { game.hasFocus = false; });
+canvas.addEventListener('pointerdown', () => { window.focus(); game.hasFocus = true; });
+canvas.addEventListener('dblclick', () => {
+  const el = document.documentElement;
+  if (document.fullscreenElement) document.exitFullscreen?.();
+  else el.requestFullscreen?.().catch(() => { /* el navegador no lo permite: no pasa nada */ });
+});
+document.addEventListener('fullscreenchange', resize);
 window.game = game; // para inspeccionar desde la consola del navegador (F12)
 startLoop((dt) => game.update(dt), () => game.render(), CONFIG.FIXED_DT);
