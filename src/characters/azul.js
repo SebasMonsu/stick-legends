@@ -4,6 +4,8 @@ import { defineCharacter } from './base.js';
 export default defineCharacter({
   id: 'azul',
   name: 'Azul Multi-Extremidades',
+  shortName: 'AZUL',
+  powers: ['Golpes rápidos (4 brazos)', 'Poder especial: ¡por definir!'],
   colors: { body: '#1ea7ff', bodyBack: '#1480c8', accent: '#1ea7ff', accent2: '#1480c8' },
   accessories: ['extraArms'],
   stats: { walkSpeed: 175 },

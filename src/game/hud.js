@@ -3,12 +3,22 @@ import { pxRect, pxText } from '../render/pixel.js';
 import { drawStickman } from '../render/stickman.js';
 import { shade } from '../render/color.js';
 
+import { WEAPON_NAMES } from '../powers/weapons.js';
+
 const HELP = [
-  'P1 A/D mover W saltar F atacar G impulso E especial Q pj',
-  'P2 flechas  K atacar  L impulso  J especial  O pj',
-  'C cpu R reinicio V escenario B hitbox P pausa H ayuda',
-  'Doble clic: pantalla completa  ·  Joystick: A salta X golpe B impulso',
+  'P1 A/D mover W saltar F golpe G impulso E poder S+E poder 2',
+  'P2 flechas  K golpe  L impulso  J poder  abajo+J poder 2',
+  'Volar: saltar en el aire (W sube, S baja)  S+W baja plataforma',
+  'Esc menu  C cpu/jugador  P pausa  H ayuda  Doble clic: pantalla',
 ];
+
+// texto corto del estado del poder de cada luchador
+function statusLabel(f) {
+  if (f.weapon) return WEAPON_NAMES[f.weapon];
+  if (f.flying) return 'VOLANDO';
+  if (f.grav !== 'down') return 'GRAVEDAD!';
+  return '';
+}
 
 // Barra inclinada (paralelogramo) dibujada fila por fila.
 function slantRect(ctx, x, y, w, h, color, slant, flip) {
@@ -80,11 +90,12 @@ export class Hud {
       pxRect(ctx, cx - 4, y + H + 6, 8, 8, '#0c0c12');
       pxRect(ctx, cx - 3, y + H + 7, 6, 6, won ? '#ffd84a' : '#3a3a48');
     }
-    const ready = f.dashCooldown <= 0;
-    const k = ready ? 1 : 1 - f.dashCooldown / f.stats.dashCooldown;
-    const dx = left ? bx + 2 : bx + W - 52;
-    pxRect(ctx, dx - 1, y + H + 17, 52, 4, '#0c0c12');
-    pxRect(ctx, dx, y + H + 18, Math.round(50 * k), 2, ready ? '#7fd4ff' : '#4a6a80');
+    // energía para poderes (y vuelo)
+    const ex = left ? bx + 2 : bx + W - 102;
+    pxRect(ctx, ex - 1, y + H + 17, 102, 5, '#0c0c12');
+    pxRect(ctx, ex, y + H + 18, Math.round(100 * (f.energy / 100)), 3, f.energy >= 30 ? '#ffd84a' : '#a08a3a');
+    const label = statusLabel(f);
+    if (label) pxText(ctx, label, left ? ex + 108 : ex - 6, y + H + 16, '#bfe8ff', left ? 'left' : 'right', 8);
   }
 
   draw(ctx, game) {
@@ -115,16 +126,18 @@ export class Hud {
     }
     if (game.paused) pxText(ctx, 'PAUSA', cx, mid, '#ffffff', 'center', 24);
 
-    if (this.showHelp) {
+    if (this.showHelp && game.time < (this.helpUntil ?? Infinity)) {
       const hh = HELP.length * 10 + 4;
       pxRect(ctx, 0, CONFIG.HEIGHT - hh, CONFIG.WIDTH, hh, 'rgba(0,0,0,0.6)');
       HELP.forEach((line, i) => pxText(ctx, line, 6, CONFIG.HEIGHT - hh + 3 + i * 10, i === 3 ? '#ffd84a' : '#e8e8e8', 'left', 8, null));
     }
 
-    // En la compu, el teclado solo responde si la página tiene el foco.
-    if (!game.isTouch && !game.hasFocus) {
-      pxRect(ctx, cx - 150, 64, 300, 26, 'rgba(0,0,0,0.75)');
-      pxText(ctx, 'HACE CLIC AQUI PARA JUGAR', cx, 73, '#ffd84a', 'center', 8);
-    }
+  }
+
+  // En la compu, el teclado solo responde si la página tiene el foco.
+  drawFocusHint(ctx) {
+    const cx = CONFIG.WIDTH / 2;
+    pxRect(ctx, cx - 150, 150, 300, 26, 'rgba(0,0,0,0.8)');
+    pxText(ctx, 'HACE CLIC AQUI PARA JUGAR', cx, 159, '#ffd84a', 'center', 8);
   }
 }

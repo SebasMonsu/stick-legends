@@ -9,8 +9,9 @@ import ninjaLapiz from './ninja-lapiz.js';
 import vaquero from './vaquero.js';
 import explorador from './explorador.js';
 import angel from './angel.js';
+import portales from './portales.js';
 
-export const CHARACTERS = [heroeCapa, sombra, azul, ninjaLapiz, vaquero, explorador, angel];
+export const CHARACTERS = [heroeCapa, angel, vaquero, ninjaLapiz, explorador, portales, azul, sombra];
 
 export function getCharacter(id) {
   return CHARACTERS.find((c) => c.id === id);

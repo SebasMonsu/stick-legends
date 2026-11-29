@@ -64,11 +64,18 @@ export class CpuController {
     }
 
     // saltar si el rival está arriba o, de vez en cuando, para variar
-    if (self.onGround && ((target.y < self.y - 45 && dist < 120) || Math.random() < 0.004)) {
+    if (self.onGround && ((target.y < self.y - 45 && dist < 160) || Math.random() < 0.004)) {
       i.jumpPressed = true;
       this.holdJump = 12;
     }
     if (this.holdJump > 0) { this.holdJump--; i.jumpHeld = true; }
+
+    // usar poderes de vez en cuando
+    if (self.def.special && self.energy > 40 && Math.random() < 0.008) {
+      i.specialPressed = true;
+      i.down = self.def.specialDown ? Math.random() < 0.35 : false;
+      if (dirToTarget !== self.forward.x) { if (dirToTarget > 0) i.right = true; else i.left = true; }
+    }
 
     // atacar si está en rango (con algo de "tiempo de reacción" aleatorio)
     const inRange = dist < 44 && Math.abs(target.y - self.y) < 38;

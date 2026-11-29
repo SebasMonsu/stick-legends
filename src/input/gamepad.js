@@ -28,9 +28,11 @@ export class GamepadInput {
         [b.attack[0]]: btn(2),
         [b.dash[0]]: btn(1) || btn(5) || btn(7),
         [b.special[0]]: btn(3),
-        [b.nextCharacter[0]]: btn(8),
       };
-      if (i === 0) now[BINDINGS.global.pause[0]] = btn(9);
+      if (i === 0) {
+        now[BINDINGS.global.pause[0]] = btn(9);
+        now[BINDINGS.global.menu[0]] = btn(8);
+      }
       const prev = this.prev[i];
       for (const [code, on] of Object.entries(now)) {
         if (on && !prev[code]) this.kb.virtualDown(code);

@@ -48,3 +48,6 @@ body {
 .touch .act.small { width: 56px; height: 56px; font-size: 7px; }
 .touch .menu button { width: auto; height: 28px; border-radius: 6px; padding: 0 8px; font-size: 7px; }
 .touch button.on { background: rgba(255, 216, 74, 0.5); }
+.touch .dir.small { width: 52px; height: 52px; font-size: 16px; }
+.touch .act.power { border-color: #c78bff; }
+body[data-scene="select"] .touch { display: none; }

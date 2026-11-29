@@ -13,18 +13,39 @@ El juego usa módulos de JavaScript, así que **hay que abrirlo con un servidor 
 
 Después de cambiar código o sprites, solo recargá la página (F5).
 
-## Controles
+## Cómo se juega
+
+Al abrir el juego aparece el **menú**: 1) elegís tu luchador, 2) el rival (CPU o Jugador 2, tecla C) y 3) el escenario.
+Durante la pelea no se puede cambiar de personaje; con **Esc** volvés al menú.
 
 | Acción | Jugador 1 | Jugador 2 |
 |---|---|---|
 | Moverse | A / D | ← / → |
 | Saltar (doble salto en el aire) | W o Espacio | ↑ |
+| Volar (Héroe, Ángel) | saltar en el aire sin saltos restantes; W sube, S baja | ↑ / ↓ |
+| Bajar de una plataforma | S + W | ↓ + ↑ |
 | Atacar (combo de 3 golpes / ataque aéreo) | F | K |
-| Impulso (dash, también en el aire) | G o Shift izq. | L |
-| Especial (reservado) | E | J |
-| Cambiar personaje | Q | O |
+| Impulso (dash) | G o Shift izq. | L |
+| Poder | E | J |
+| Poder 2 | S + E | ↓ + J |
 
-Globales: **C** CPU on/off para P2 · **R** reiniciar partida · **V** cambiar escenario (Bosque / Ciudad) · **B** ver hitboxes · **P/Esc** pausa · **H** ocultar ayuda.
+Globales: **Esc** menú · **C** CPU/Jugador 2 · **P** pausa · **B** ver hitboxes · **H** ayuda · **doble clic** pantalla completa.
+También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en **celular** con botones en pantalla.
+
+## Personajes y poderes
+
+| Personaje | Poderes |
+|---|---|
+| Héroe de Capa | Láser de los ojos (E), súper golpe (S+E), vuelo, súper fuerza |
+| Ángel Dorado | Lanza su aureola como boomerang (E), vuelo |
+| Vaquero del Aro | Gravedad: camina por paredes y techo, invierte su gravedad (E) o la del rival (S+E) |
+| Ninja del Lápiz | Dibuja un muro (E) o una plataforma (S+E), máximo 2 a la vez (`src/powers/pencil.js`) |
+| Explorador Verde | Cambia de arma (E): espada o bláster |
+| Rojo Portal | Pone portal A/B (E), borra portales (S+E) |
+| Azul Multi-Extremidades | Golpes rápidos (poder por definir) |
+| Entidad Oscura (ENEMIGO) | 4 manos con garras, ataques muy rápidos, ráfaga de garras (E) |
+
+Los poderes gastan **energía** (barra amarilla debajo de la vida), que se recarga sola.
 
 ## Dónde van tus imágenes
 
@@ -100,5 +121,6 @@ Ideas clave para seguir sumando cosas:
 
 - **Personaje nuevo**: copiar un archivo de `src/characters/`, cambiarle el `id` y sumarlo en `src/characters/index.js`.
 - **Ataques**: son datos (`startup`, `active`, `recovery`, `damage`, `knockback`, `hitbox`...). Cada personaje puede pisar valores en su campo `moves`.
-- **Escenario nuevo**: copiar `src/stages/forest.js` y sumarlo en `src/stages/index.js`.
+- **Escenario nuevo**: copiar `src/stages/forest.js` (su `geometry` define suelo, plataformas y bloques) y sumarlo en `src/stages/index.js`.
+- **Poderes**: cada personaje define `special` (E) y `specialDown` (S+E) en su archivo; la lógica de cada poder está en `src/powers/`.
 - **Poderes especiales**: cada personaje tiene un campo `special(fighter, game)` que se ejecuta con E / J.

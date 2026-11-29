@@ -11,6 +11,7 @@ export class Stage {
     this.name = def.name;
     this.back = [];
     this.front = [];
+    this.geometry = def.geometry;
     if (backgroundImage) {
       const extra = backgroundImage.width - CONFIG.WIDTH;
       const range = CONFIG.WORLD_WIDTH - CONFIG.WIDTH;
@@ -24,7 +25,9 @@ export class Stage {
       canvas.height = CONFIG.HEIGHT;
       const ctx = canvas.getContext('2d');
       ctx.imageSmoothingEnabled = false;
-      layer.paint(ctx, w, CONFIG.HEIGHT, rng(1234 + i * 977), CONFIG.GROUND_Y);
+      const rnd = rng(1234 + i * 977);
+      layer.paint(ctx, w, CONFIG.HEIGHT, rnd, CONFIG.GROUND_Y);
+      if (layer.parallax === 1 && !layer.front && def.paintGeometry) def.paintGeometry(ctx, rnd);
       (layer.front ? this.front : this.back).push({ canvas, parallax: layer.parallax, scroll: layer.scroll || 0 });
     });
   }

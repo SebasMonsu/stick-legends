@@ -2,17 +2,17 @@
 // las teclas del Jugador 1. Solo aparecen en dispositivos táctiles.
 const PAD = [
   { label: '◀', code: 'KeyA', cls: 'dir' },
+  { label: '▼', code: 'KeyS', cls: 'dir small' },
   { label: '▶', code: 'KeyD', cls: 'dir' },
 ];
 const ACTIONS = [
   { label: 'IMPULSO', code: 'KeyG', cls: 'act small' },
+  { label: 'PODER', code: 'KeyE', cls: 'act small power' },
   { label: 'GOLPE', code: 'KeyF', cls: 'act hit' },
   { label: 'SALTO', code: 'KeyW', cls: 'act' },
 ];
 const MENU = [
-  { label: 'PJ', code: 'KeyQ' },
-  { label: 'RIVAL', code: 'KeyO' },
-  { label: 'ESCENARIO', code: 'KeyV' },
+  { label: 'MENU', code: 'Escape' },
   { label: 'PAUSA', code: 'KeyP' },
 ];
 

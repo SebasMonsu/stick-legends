@@ -1,5 +1,7 @@
 import { bands, ridge, blob, canopy, tree, cloud } from '../render/paint.js';
 import { pxCircle } from '../render/pixel.js';
+import { CONFIG } from '../config.js';
+import { baseGeometry } from './geometry.js';
 
 // Escenario: bosque de día junto a un lago.
 // Cada capa tiene un "parallax" (0 = fija, 1 = se mueve con el suelo, >1 = primer plano).
@@ -7,8 +9,69 @@ const LEAVES = { dark: '#24492f', base: '#356a3f', light: '#4f8c47', highlight: 
 const LEAVES_FAR = { dark: '#3c6a55', base: '#4c7d60', light: '#62946b', highlight: null };
 const BARK = { dark: '#3a271b', base: '#5a3e29', light: '#7d5b3c' };
 
+const G = CONFIG.GROUND_Y;
+const PLANKS = [
+  { x: 240, y: 236, w: 120, h: 8, oneWay: true },
+  { x: 640, y: 236, w: 120, h: 8, oneWay: true },
+  { x: 440, y: 168, w: 120, h: 8, oneWay: true },
+];
+const ROCKS = [
+  { x: 112, y: G - 36, w: 66, h: 36 },
+  { x: 822, y: G - 36, w: 66, h: 36 },
+];
+
 export default {
   name: 'Bosque',
+  // suelo, paredes, techo de ramas, plataformas colgantes y rocas
+  geometry: [...baseGeometry(), ...PLANKS, ...ROCKS],
+  paintGeometry(ctx, rnd) {
+    // techo: rama enorme con hojas
+    ctx.fillStyle = '#4a321f';
+    ctx.fillRect(0, 40, ctx.canvas.width, 24);
+    ctx.fillStyle = '#6b4a2d';
+    ctx.fillRect(0, 42, ctx.canvas.width, 5);
+    ctx.fillStyle = '#2f1f14';
+    ctx.fillRect(0, 60, ctx.canvas.width, 4);
+    for (let x = 0; x < ctx.canvas.width; x += 6 + rnd() * 10) {
+      ctx.fillStyle = '#3a2618';
+      ctx.fillRect(Math.round(x), 48 + Math.round(rnd() * 8), 3 + Math.round(rnd() * 6), 1);
+    }
+    for (let x = 0; x < ctx.canvas.width; x += 14 + rnd() * 10) blob(ctx, x, 36 + rnd() * 6, 9 + rnd() * 5, LEAVES);
+    for (let x = 20; x < ctx.canvas.width; x += 40 + rnd() * 60) {
+      ctx.fillStyle = '#3f7d34';
+      const len = 8 + Math.round(rnd() * 26);
+      ctx.fillRect(Math.round(x), 64, 1, len);
+      ctx.fillStyle = '#5fa63f';
+      for (let k = 2; k < len; k += 4) ctx.fillRect(Math.round(x) + (k % 8 ? 1 : -1), 64 + k, 2, 2);
+    }
+    // tablones colgados con sogas
+    for (const p of PLANKS) {
+      ctx.fillStyle = '#c9b089';
+      ctx.fillRect(p.x + 6, 64, 1, p.y - 64);
+      ctx.fillRect(p.x + p.w - 7, 64, 1, p.y - 64);
+      ctx.fillStyle = '#7a5434';
+      ctx.fillRect(p.x, p.y, p.w, p.h);
+      ctx.fillStyle = '#9c7048';
+      ctx.fillRect(p.x, p.y, p.w, 2);
+      ctx.fillStyle = '#4f3420';
+      ctx.fillRect(p.x, p.y + p.h - 1, p.w, 1);
+      for (let x = p.x + 18; x < p.x + p.w; x += 20) ctx.fillRect(x, p.y + 2, 1, p.h - 3);
+    }
+    // rocas con musgo
+    for (const r of ROCKS) {
+      ctx.fillStyle = '#5d6168';
+      ctx.fillRect(r.x + 2, r.y, r.w - 4, r.h);
+      ctx.fillRect(r.x, r.y + 3, r.w, r.h - 3);
+      ctx.fillStyle = '#7d828a';
+      ctx.fillRect(r.x + 3, r.y + 2, r.w - 14, 5);
+      ctx.fillStyle = '#464950';
+      ctx.fillRect(r.x + 2, r.y + r.h - 7, r.w - 4, 7);
+      ctx.fillStyle = '#5fa63f';
+      ctx.fillRect(r.x + 2, r.y, r.w - 10, 2);
+      ctx.fillStyle = '#7cc04f';
+      for (let x = r.x + 3; x < r.x + r.w - 10; x += 3) if (rnd() < 0.6) ctx.fillRect(x, r.y - 1, 1, 2);
+    }
+  },
   layers: [
     {
       parallax: 0,

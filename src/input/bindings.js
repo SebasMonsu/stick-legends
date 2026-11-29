@@ -2,29 +2,33 @@
 // igual en teclados en español o inglés.
 export const BINDINGS = {
   p1: {
-    left: ['KeyA'], right: ['KeyD'], down: ['KeyS'],
+    left: ['KeyA'], right: ['KeyD'], down: ['KeyS'], up: ['KeyW'],
     jump: ['KeyW', 'Space'],
     attack: ['KeyF'],
     dash: ['KeyG', 'ShiftLeft'],
     special: ['KeyE'],
-    nextCharacter: ['KeyQ'],
   },
   p2: {
-    left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'],
+    left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], up: ['ArrowUp'],
     jump: ['ArrowUp'],
     attack: ['KeyK', 'Numpad1'],
     dash: ['KeyL', 'Numpad2'],
     special: ['KeyJ', 'Numpad3'],
-    nextCharacter: ['KeyO'],
   },
   global: {
     toggleCpu: ['KeyC'],
-    reset: ['KeyR'],
-    stage: ['KeyV'],
     hitboxes: ['KeyB'],
     help: ['KeyH'],
-    pause: ['KeyP', 'Escape'],
+    pause: ['KeyP'],
+    menu: ['Escape', 'KeyM'],
+  },
+  // navegación del menú de selección
+  menu: {
+    left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
+    up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
+    confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyF', 'KeyK'],
+    back: ['Escape', 'Backspace', 'KeyG'],
   },
 };
 
-export const ALL_GAME_KEYS = Object.values(BINDINGS).flatMap((b) => Object.values(b).flat());
+export const ALL_GAME_KEYS = [...new Set(Object.values(BINDINGS).flatMap((b) => Object.values(b).flat()))];

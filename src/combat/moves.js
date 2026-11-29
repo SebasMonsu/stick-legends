@@ -34,16 +34,24 @@ export const BASE_MOVES = {
   },
 };
 
-// Combina los movimientos base con los cambios propios de cada personaje.
-export function resolveMoves(overrides = {}) {
+// Combina movimientos base con los cambios de cada personaje (o de un arma).
+// Campos extra posibles en un movimiento:
+//   hitbox: null      -> no golpea cuerpo a cuerpo (ej. disparos, poderes)
+//   hitInterval       -> golpe múltiple: vuelve a pegar cada N ticks mientras está activo
+//   float             -> no cae mientras dura (ej. disparar el láser en el aire)
+//   cost / cooldown   -> energía que gasta / ticks hasta poder repetirlo
+//   onStart(f, world), onActive(f, world), onTick(f, world, tick) -> lógica del poder
+//   smear / smearColor -> estela del golpe
+export function resolveMoves(overrides = {}, base = BASE_MOVES) {
   const moves = {};
-  for (const name of new Set([...Object.keys(BASE_MOVES), ...Object.keys(overrides)])) {
-    const base = BASE_MOVES[name] || {};
+  for (const name of new Set([...Object.keys(base), ...Object.keys(overrides)])) {
+    const b = base[name] || {};
     const o = overrides[name] || {};
+    const hitbox = o.hitbox === null ? null : (b.hitbox || o.hitbox) ? { ...b.hitbox, ...o.hitbox } : null;
     moves[name] = {
-      ...base, ...o,
-      knockback: { ...base.knockback, ...o.knockback },
-      hitbox: { ...base.hitbox, ...o.hitbox },
+      ...b, ...o,
+      knockback: { x: 0, y: 0, ...b.knockback, ...o.knockback },
+      hitbox,
       name,
     };
   }

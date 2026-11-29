@@ -1,5 +1,7 @@
 import { bands } from '../render/paint.js';
 import { pxCircle } from '../render/pixel.js';
+import { CONFIG } from '../config.js';
+import { baseGeometry } from './geometry.js';
 
 // Escenario: calle de ciudad al atardecer.
 function buildings(ctx, w, base, minH, maxH, palette, windowLit, windowDark, litChance, rnd, detail) {
@@ -40,8 +42,79 @@ function buildings(ctx, w, base, minH, maxH, palette, windowLit, windowDark, lit
   }
 }
 
+const G = CONFIG.GROUND_Y;
+const BALCONIES = [
+  { x: 200, y: 244, w: 110, h: 6, oneWay: true },
+  { x: 690, y: 244, w: 110, h: 6, oneWay: true },
+  { x: 430, y: 176, w: 140, h: 6, oneWay: true },
+];
+const BLOCKS = [
+  { x: 96, y: G - 30, w: 64, h: 30, kind: 'contenedor' },
+  { x: 816, y: G - 28, w: 96, h: 28, kind: 'auto' },
+];
+
 export default {
   name: 'Ciudad',
+  // suelo, paredes, techo (autopista), balcones y obstáculos
+  geometry: [...baseGeometry(), ...BALCONIES, ...BLOCKS.map(({ kind, ...r }) => r)],
+  paintGeometry(ctx, rnd) {
+    const W = ctx.canvas.width;
+    // techo: autopista elevada
+    ctx.fillStyle = '#56525f';
+    ctx.fillRect(0, 40, W, 24);
+    ctx.fillStyle = '#6e6a78';
+    ctx.fillRect(0, 40, W, 4);
+    ctx.fillStyle = '#3d3a46';
+    ctx.fillRect(0, 58, W, 6);
+    for (let x = 10; x < W; x += 60) {
+      ctx.fillStyle = '#3d3a46';
+      ctx.fillRect(x, 46, 2, 12);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.fillRect(x + 24, 63, 8, 2);
+      ctx.globalAlpha = 0.15;
+      pxCircle(ctx, x + 28, 70, 9, '#ffe9a8');
+      ctx.globalAlpha = 1;
+    }
+    // balcones de escalera de incendio
+    for (const b of BALCONIES) {
+      ctx.fillStyle = '#2b2a35';
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+      ctx.fillStyle = '#4c4a5a';
+      ctx.fillRect(b.x, b.y, b.w, 2);
+      ctx.fillStyle = '#2b2a35';
+      ctx.fillRect(b.x, b.y - 12, b.w, 1);
+      for (let x = b.x; x <= b.x + b.w - 1; x += 8) ctx.fillRect(x, b.y - 12, 1, 12);
+      ctx.fillRect(b.x + 4, b.y + b.h, 1, 14);
+      ctx.fillRect(b.x + b.w - 5, b.y + b.h, 1, 14);
+    }
+    // contenedor y auto
+    for (const r of BLOCKS) {
+      if (r.kind === 'contenedor') {
+        ctx.fillStyle = '#2f6b4a';
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.fillStyle = '#3f8a60';
+        ctx.fillRect(r.x, r.y, r.w, 3);
+        ctx.fillStyle = '#244f38';
+        for (let x = r.x + 6; x < r.x + r.w; x += 8) ctx.fillRect(x, r.y + 5, 2, r.h - 8);
+      } else {
+        ctx.fillStyle = '#b8343a';
+        ctx.fillRect(r.x, r.y + 10, r.w, r.h - 14);
+        ctx.fillRect(r.x + 18, r.y, r.w - 40, 12);
+        ctx.fillStyle = '#9fd3ff';
+        ctx.fillRect(r.x + 22, r.y + 3, 22, 7);
+        ctx.fillRect(r.x + 48, r.y + 3, 6, 7);
+        ctx.fillStyle = '#d65a5f';
+        ctx.fillRect(r.x, r.y + 10, r.w, 2);
+        ctx.fillStyle = '#1c1b22';
+        pxCircle(ctx, r.x + 20, r.y + r.h - 3, 5, '#1c1b22');
+        pxCircle(ctx, r.x + r.w - 20, r.y + r.h - 3, 5, '#1c1b22');
+        pxCircle(ctx, r.x + 20, r.y + r.h - 3, 2, '#8d8698');
+        pxCircle(ctx, r.x + r.w - 20, r.y + r.h - 3, 2, '#8d8698');
+        ctx.fillStyle = '#ffe9a8';
+        ctx.fillRect(r.x + r.w - 3, r.y + 13, 3, 3);
+      }
+    }
+  },
   layers: [
     {
       parallax: 0,

@@ -2,21 +2,35 @@ import { CONFIG } from '../config.js';
 import { Animator } from '../engine/animator.js';
 import { resolveMoves } from '../combat/moves.js';
 import { emptyIntent } from '../input/controllers.js';
+import { overlap } from './level.js';
 
 export const STATE = {
   IDLE: 'idle', WALK: 'walk', JUMP: 'jump', FALL: 'fall',
   DASH: 'dash', ATTACK: 'attack', HURT: 'hurt', KO: 'ko',
 };
 
+// Direcciones de gravedad. ex = "adelante" sobre la superficie, ey = "hacia abajo" (hacia donde cae).
+// angle = rotación del dibujo. Esto permite caminar por paredes y techo (Vaquero).
+export const GRAVITY_DIRS = {
+  down: { ex: { x: 1, y: 0 }, ey: { x: 0, y: 1 }, angle: 0 },
+  up: { ex: { x: -1, y: 0 }, ey: { x: 0, y: -1 }, angle: Math.PI },
+  left: { ex: { x: 0, y: 1 }, ey: { x: -1, y: 0 }, angle: Math.PI / 2 },
+  right: { ex: { x: 0, y: -1 }, ey: { x: 1, y: 0 }, angle: -Math.PI / 2 },
+};
+// signo "natural" para que flecha derecha = derecha de la pantalla (o subir, en paredes)
+const NATURAL_SIGN = { down: 1, up: -1, right: 1, left: -1 };
+
 const approach = (v, target, amount) => (v < target ? Math.min(target, v + amount) : Math.max(target, v - amount));
 
-// Un luchador: posición, física, máquina de estados y ataques.
+// Un luchador: posición, física, máquina de estados, ataques y poderes.
 // No sabe nada de teclas: lee una "intención" de su controller.
 export class Fighter {
   constructor({ character, sheet, controller, x, facing, slot }) {
     this.def = character;
     this.stats = character.stats;
     this.moves = resolveMoves(character.moves);
+    this.weaponMoves = {};
+    for (const [w, ov] of Object.entries(character.weaponMoves || {})) this.weaponMoves[w] = resolveMoves(ov, this.moves);
     this.sheet = sheet;            // SpriteSheet o null (=> stickman procedural)
     this.controller = controller;
     this.slot = slot;              // 0 = P1, 1 = P2
@@ -32,9 +46,15 @@ export class Fighter {
     this.vx = 0;
     this.vy = 0;
     this.facing = this.spawnFacing;
+    this.grav = 'down';
+    this.inputSign = 1;
+    this.gravTimer = 0;
     this.onGround = true;
+    this.contacts = { left: false, right: false, up: false, down: true };
+    this.flying = false;
     this.health = this.stats.maxHealth;
-    this.displayHealth = this.health;  // barra "fantasma" que baja despacio
+    this.displayHealth = this.health;
+    this.energy = 100;
     this.state = STATE.IDLE;
     this.stateTicks = 0;
     this.airJumpsLeft = this.stats.airJumps;
@@ -42,6 +62,7 @@ export class Fighter {
     this.coyote = 0;
     this.jumpBuffer = 0;
     this.jumpHeld = false;
+    this.dropTimer = 0;
     this.dashTicks = 0;
     this.dashCooldown = 0;
     this.invuln = 0;
@@ -51,15 +72,63 @@ export class Fighter {
     this.moveTick = 0;
     this.comboQueued = false;
     this.hitTargets = new Set();
+    this.cooldowns = {};
+    this.weapon = this.def.startWeapon || null;
+    this.hidden = new Set();       // accesorios ocultos (ej. la aureola cuando está lanzada)
+    this.portalLock = null;
     this.trail = [];
     this.lastIntent = emptyIntent();
   }
 
   get isKO() { return this.state === STATE.KO; }
+  get G() { return GRAVITY_DIRS[this.grav]; }
 
   get hurtbox() {
     const { w, h } = this.def.body;
-    return { x: this.x - w / 2, y: this.y - h, w, h };
+    const G = this.G;
+    const cx = this.x - (G.ey.x * h) / 2;
+    const cy = this.y - (G.ey.y * h) / 2;
+    const hx = (Math.abs(G.ex.x) * w) / 2 + (Math.abs(G.ey.x) * h) / 2;
+    const hy = (Math.abs(G.ex.y) * w) / 2 + (Math.abs(G.ey.y) * h) / 2;
+    return { x: cx - hx, y: cy - hy, w: hx * 2, h: hy * 2 };
+  }
+
+  get center() {
+    const b = this.hurtbox;
+    return { x: b.x + b.w / 2, y: b.y + b.h / 2 };
+  }
+
+  // punto local (lx hacia adelante ya con facing aplicado, ly hacia "abajo") -> mundo
+  localToWorld(lx, ly) {
+    const G = this.G;
+    return { x: this.x + G.ex.x * lx + G.ey.x * ly, y: this.y + G.ex.y * lx + G.ey.y * ly };
+  }
+
+  // dirección hacia donde mira, en coordenadas del mundo
+  get forward() {
+    const G = this.G;
+    return { x: G.ex.x * this.facing, y: G.ex.y * this.facing };
+  }
+
+  get lvx() { const G = this.G; return this.vx * G.ex.x + this.vy * G.ex.y; }
+  get lvy() { const G = this.G; return this.vx * G.ey.x + this.vy * G.ey.y; }
+  setLocalVel(lx, ly) {
+    const G = this.G;
+    this.vx = lx * G.ex.x + ly * G.ey.x;
+    this.vy = lx * G.ex.y + ly * G.ey.y;
+  }
+
+  inputDir(inp) {
+    return ((inp.right ? 1 : 0) - (inp.left ? 1 : 0)) * this.inputSign;
+  }
+
+  setGravity(g, world, keepSign = false) {
+    if (g === this.grav) return;
+    this.grav = g;
+    if (!keepSign) this.inputSign = NATURAL_SIGN[g];
+    this.onGround = false;
+    this.flying = false;
+    this.depenetrate(world);
   }
 
   setState(s) {
@@ -79,7 +148,11 @@ export class Fighter {
     if (this.invuln > 0) this.invuln--;
     if (this.flash > 0) this.flash--;
     if (this.coyote > 0) this.coyote--;
+    if (this.dropTimer > 0) this.dropTimer--;
+    for (const k in this.cooldowns) if (this.cooldowns[k] > 0) this.cooldowns[k]--;
     this.jumpBuffer = inp.jumpPressed ? CONFIG.JUMP_BUFFER_TICKS : Math.max(0, this.jumpBuffer - 1);
+    if (!this.flying) this.energy = Math.min(100, this.energy + this.stats.energyRegen * (this.onGround ? 1 : 0.5) * dt);
+    if (this.gravTimer > 0 && --this.gravTimer === 0 && !this.stats.wallWalk) this.setGravity('down', world);
 
     switch (this.state) {
       case STATE.KO: this.updateKO(dt); break;
@@ -88,6 +161,7 @@ export class Fighter {
       case STATE.ATTACK: this.updateAttack(dt, inp, world); break;
       default: this.updateMovement(dt, inp, world);
     }
+    if (this.def.update) this.def.update(this, world, dt);
 
     this.integrate(dt, world);
     this.displayHealth = approach(this.displayHealth, this.health, 40 * dt);
@@ -96,40 +170,88 @@ export class Fighter {
     this.anim.update(dt);
   }
 
+  useSpecial(inp, world) {
+    const fn = inp.down && this.def.specialDown ? this.def.specialDown : this.def.special;
+    return typeof fn === 'function' ? fn(this, world) !== false : false;
+  }
+
   updateMovement(dt, inp, world) {
     const s = this.stats;
-    const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+    const dir = this.inputDir(inp);
     if (dir) this.facing = dir;
-    const accel = (this.onGround ? s.groundAccel : s.airAccel) * dt;
-    this.vx = approach(this.vx, dir * s.walkSpeed, accel);
 
-    // salto (con coyote time y buffer) y salto aéreo
-    if (this.jumpBuffer > 0) {
+    if (inp.specialPressed && this.useSpecial(inp, world)) return;
+    if (this.flying) return this.updateFlight(dt, inp, world, dir);
+
+    const accel = (this.onGround ? s.groundAccel : s.airAccel) * dt;
+    this.setLocalVel(approach(this.lvx, dir * s.walkSpeed, accel), this.lvy);
+
+    // bajar de una plataforma: abajo + saltar
+    if (inp.down && this.jumpBuffer > 0 && this.onGround && this.grav === 'down' && this.onOneWay(world)) {
+      this.dropTimer = 14;
+      this.jumpBuffer = 0;
+      this.onGround = false;
+      this.y += 2;
+    } else if (this.jumpBuffer > 0) {
       if (this.onGround || this.coyote > 0) {
         this.doJump(s.jumpVelocity, world, false);
       } else if (this.airJumpsLeft > 0) {
         this.airJumpsLeft--;
         this.doJump(s.jumpVelocity * 0.88, world, true);
+      } else if (s.canFly && this.energy > 15 && this.grav === 'down') {
+        this.startFlight(world);
+        return;
       }
     }
 
-    // impulso / dash
     if (inp.dashPressed && this.dashCooldown <= 0 && (this.onGround || this.airDashAvailable)) {
       return this.startDash(dir || this.facing, world);
     }
-
-    // ataque
     if (inp.attackPressed) return this.startMove(this.onGround ? 'jab1' : 'air', world);
 
-    // poder especial (cada personaje lo define en su archivo)
-    if (inp.specialPressed && typeof this.def.special === 'function') this.def.special(this, world);
+    // caminar por paredes y techo: al chocar caminando, se "pega" a esa superficie
+    if (s.wallWalk && this.onGround && dir) {
+      const m = { x: this.G.ex.x * dir, y: this.G.ex.y * dir };
+      const side = m.x > 0 ? 'right' : m.x < 0 ? 'left' : m.y > 0 ? 'down' : 'up';
+      if (this.contacts[side]) {
+        this.setGravity(side, world, true);
+        this.vx = 0; this.vy = 0;
+        world.effects.ring(this.center.x, this.center.y, this.def.colors.accent2, 14);
+      }
+    }
 
-    if (this.onGround) this.setState(Math.abs(this.vx) > 8 && dir ? STATE.WALK : STATE.IDLE);
-    else this.setState(this.vy < 0 ? STATE.JUMP : STATE.FALL);
+    if (this.onGround) this.setState(Math.abs(this.lvx) > 8 && dir ? STATE.WALK : STATE.IDLE);
+    else this.setState(this.lvy < 0 ? STATE.JUMP : STATE.FALL);
+  }
+
+  onOneWay(world) {
+    const b = this.hurtbox;
+    return world.level.solids.some((s) => s.oneWay && Math.abs(s.y - (b.y + b.h)) < 1 && b.x < s.x + s.w && b.x + b.w > s.x);
+  }
+
+  // ---- vuelo (Héroe de Capa, Ángel): saltar en el aire sin saltos restantes
+  startFlight(world) {
+    this.flying = true;
+    this.jumpBuffer = 0;
+    this.vy = Math.min(this.vy, 0) * 0.3;
+    world.effects.ring(this.x, this.y - 30, '#ffffff', 18);
+    this.setState(STATE.FALL);
+  }
+
+  updateFlight(dt, inp, world, dir) {
+    const sp = this.stats.flySpeed;
+    const ty = inp.jumpHeld ? -sp : inp.down ? sp : 0;
+    this.vx = approach(this.vx, dir * sp, 1500 * dt);
+    this.vy = approach(this.vy, ty, 1500 * dt);
+    this.energy -= this.stats.flyCost * dt;
+    if (this.energy <= 0) { this.energy = 0; this.flying = false; }
+    if (inp.dashPressed && this.dashCooldown <= 0) return this.startDash(dir || this.facing, world);
+    if (inp.attackPressed) return this.startMove('air', world);
+    this.setState(STATE.FALL);
   }
 
   doJump(velocity, world, isAirJump) {
-    this.vy = -velocity;
+    this.setLocalVel(this.lvx, -velocity);
     this.onGround = false;
     this.coyote = 0;
     this.jumpBuffer = 0;
@@ -146,46 +268,69 @@ export class Fighter {
     this.invuln = this.stats.dashInvulnTicks;
     if (!this.onGround) this.airDashAvailable = false;
     this.setState(STATE.DASH);
-    world.effects.dust(this.x, this.y, 6, -dir);
+    world.effects.dust(this.x, this.y, 6, -this.forward.x);
   }
 
   updateDash(dt, inp, world) {
-    this.vx = this.facing * this.stats.dashSpeed;
-    this.vy = 0;
+    this.setLocalVel(this.facing * this.stats.dashSpeed, 0);
     this.dashTicks--;
-    // se puede cancelar el impulso con un ataque
     if (inp.attackPressed) {
-      this.vx *= 0.6;
+      this.setLocalVel(this.lvx * 0.6, 0);
       return this.startMove(this.onGround ? 'jab1' : 'air', world);
     }
     if (this.dashTicks <= 0) {
-      this.vx *= 0.45;
+      this.setLocalVel(this.lvx * 0.45, this.lvy);
       this.setState(this.onGround ? STATE.IDLE : STATE.FALL);
     }
   }
 
+  // ---- ataques y poderes
+  getMove(name) {
+    const set = this.weapon && this.weaponMoves[this.weapon];
+    return (set && set[name]) || this.moves[name];
+  }
+
   startMove(name, world) {
-    const m = this.moves[name];
-    if (!m) return;
+    const m = this.getMove(name);
+    if (!m) return false;
+    if (m.cooldown && this.cooldowns[name] > 0) return false;
+    if (m.cost && this.energy < m.cost) {
+      world.effects.text(this.center.x, this.center.y - 40, 'SIN ENERGIA', '#9ad');
+      return false;
+    }
+    if (m.cost) this.energy -= m.cost;
+    if (m.cooldown) this.cooldowns[name] = m.cooldown;
     this.move = m;
     this.moveTick = 0;
     this.comboQueued = false;
     this.hitTargets.clear();
-    this.vx += this.facing * (m.lunge || 0);
+    if (m.lunge) this.setLocalVel(this.lvx + this.facing * m.lunge, this.lvy);
     this.setState(STATE.ATTACK);
     this.anim.restart();
     if (m.onStart) m.onStart(this, world);
+    return true;
+  }
+
+  get floating() {
+    return this.flying || (this.state === STATE.ATTACK && this.move && this.move.float);
   }
 
   updateAttack(dt, inp, world) {
     const m = this.move;
     this.moveTick++;
     if (inp.attackPressed && m.next) this.comboQueued = true;
+    if (m.onTick) m.onTick(this, world, this.moveTick);
+    if (this.moveTick === m.startup && m.onActive) m.onActive(this, world);
+    if (m.hitInterval && this.moveTick > m.startup && (this.moveTick - m.startup) % m.hitInterval === 0) this.hitTargets.clear();
 
-    if (this.onGround) this.vx = approach(this.vx, 0, 1300 * dt);
-    else {
-      const dir = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
-      this.vx = approach(this.vx, dir * this.stats.walkSpeed, this.stats.airAccel * 0.5 * dt);
+    if (this.floating) {
+      this.vx = approach(this.vx, 0, 900 * dt);
+      this.vy = approach(this.vy, 0, 900 * dt);
+    } else if (this.onGround) {
+      this.setLocalVel(approach(this.lvx, 0, 1300 * dt), this.lvy);
+    } else {
+      const dir = this.inputDir(inp);
+      this.setLocalVel(approach(this.lvx, dir * this.stats.walkSpeed, this.stats.airAccel * 0.5 * dt), this.lvy);
     }
 
     const total = m.startup + m.active + m.recovery;
@@ -205,46 +350,48 @@ export class Fighter {
     return Math.min(1, this.moveTick / (m.startup + m.active + m.recovery));
   }
 
-  // Hitbox activo en coordenadas de mundo (o null).
+  // Hitbox activo en coordenadas de mundo (o null). Se rota según la gravedad.
   getActiveHitbox() {
     const m = this.move;
-    if (this.state !== STATE.ATTACK || !m) return null;
+    if (this.state !== STATE.ATTACK || !m || !m.hitbox) return null;
     if (this.moveTick < m.startup || this.moveTick >= m.startup + m.active) return null;
     const hb = m.hitbox;
-    const x = this.facing > 0 ? this.x + hb.x : this.x - hb.x - hb.w;
-    return { x, y: this.y + hb.y, w: hb.w, h: hb.h };
+    const a = this.localToWorld(this.facing * hb.x, hb.y);
+    const b = this.localToWorld(this.facing * (hb.x + hb.w), hb.y + hb.h);
+    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
   }
 
   updateHurt(dt) {
     this.hitstun--;
-    if (this.onGround) this.vx = approach(this.vx, 0, 1000 * dt);
+    if (this.onGround) this.setLocalVel(approach(this.lvx, 0, 1000 * dt), this.lvy);
     if (this.hitstun <= 0) this.setState(this.onGround ? STATE.IDLE : STATE.FALL);
   }
 
   updateKO(dt) {
-    if (this.onGround) this.vx = approach(this.vx, 0, 720 * dt);
+    if (this.onGround) this.setLocalVel(approach(this.lvx, 0, 720 * dt), this.lvy);
   }
 
-  // Recibir un golpe. Devuelve true si conectó.
-  takeHit(attacker, move, world) {
+  // Recibir un golpe. hit = { damage, knockback, hitstun }. Devuelve true si conectó.
+  takeHit(attacker, hit, world, dirOverride) {
     if (this.invuln > 0 || this.isKO) return false;
-    const dir = Math.sign(this.x - attacker.x) || attacker.facing;
-    this.health = Math.max(0, this.health - move.damage);
+    const dir = dirOverride || Math.sign(this.center.x - (attacker ? attacker.center.x : this.x)) || (attacker ? attacker.forward.x : 1) || 1;
+    this.health = Math.max(0, this.health - hit.damage);
     this.flash = 6;
-    // cuanto menos vida, más retroceso (estilo "smash")
+    this.flying = false;
     const scale = (1 + (1 - this.health / this.stats.maxHealth) * 0.6) / this.stats.weight;
-    this.vx = dir * move.knockback.x * scale;
-    if (move.knockback.y) {
-      this.vy = -move.knockback.y * scale;
+    this.vx = dir * hit.knockback.x * scale;
+    if (hit.knockback.y) {
+      this.vy = -hit.knockback.y * scale;
       this.onGround = false;
     }
-    this.facing = -dir;
+    if (this.grav === 'down') this.facing = -dir;
     this.move = null;
-    this.hitstun = move.hitstun;
+    this.hitstun = hit.hitstun || 12;
     this.setState(STATE.HURT);
     this.anim.restart();
 
     if (this.health <= 0) {
+      this.setGravity('down', world);
       this.setState(STATE.KO);
       this.vy = -460;
       this.vx = dir * 380;
@@ -255,45 +402,78 @@ export class Fighter {
 
   // ---------------------------------------------------------------- física
   integrate(dt, world) {
-    if (this.state !== STATE.DASH) {
+    if (!this.floating && this.state !== STATE.DASH) {
       let g = CONFIG.GRAVITY;
-      if (this.vy > 0) g *= CONFIG.FALL_GRAVITY_MULT;
+      const lvy = this.lvy;
+      if (lvy > 0) g *= CONFIG.FALL_GRAVITY_MULT;
       else if (!this.jumpHeld && this.state === STATE.JUMP) g *= CONFIG.JUMP_CUT_GRAVITY_MULT;
-      this.vy = Math.min(CONFIG.MAX_FALL_SPEED, this.vy + g * dt);
+      this.setLocalVel(this.lvx, Math.min(CONFIG.MAX_FALL_SPEED, lvy + g * dt));
     }
-    this.x += this.vx * dt;
-    this.y += this.vy * dt;
 
-    // suelo
     const wasOnGround = this.onGround;
-    if (this.y >= CONFIG.GROUND_Y && this.vy >= 0) {
-      this.y = CONFIG.GROUND_Y;
-      if (!wasOnGround) this.land(world);
-      this.vy = 0;
-      this.onGround = true;
-    } else if (this.y < CONFIG.GROUND_Y) {
-      if (wasOnGround) this.coyote = this.vy < 0 ? 0 : CONFIG.COYOTE_TICKS;
-      this.onGround = false;
-    }
+    this.contacts = { left: false, right: false, up: false, down: false };
+    const prevBox = this.hurtbox;
+    this.x += this.vx * dt;
+    this.collideAxis('x', world, prevBox);
+    this.y += this.vy * dt;
+    this.collideAxis('y', world, prevBox);
 
-    // paredes (rebote si sale volando)
-    const half = this.def.body.w / 2;
-    const minX = CONFIG.STAGE_LEFT + half;
-    const maxX = CONFIG.STAGE_RIGHT - half;
-    if (this.x < minX || this.x > maxX) {
-      this.x = Math.max(minX, Math.min(maxX, this.x));
-      if ((this.state === STATE.HURT || this.isKO) && Math.abs(this.vx) > 220) {
-        this.vx *= -0.45;
-        world.effects.spark(this.x, this.y - 30, Math.sign(this.vx), 8, '#ffffff');
-        world.camera.addShake(2);
-      } else this.vx = 0;
+    // red de seguridad: nunca salir del mundo
+    this.x = Math.max(0, Math.min(CONFIG.WORLD_WIDTH, this.x));
+    if (this.y > CONFIG.HEIGHT + 80 || this.y < -80) { this.x = CONFIG.WORLD_WIDTH / 2; this.y = 100; this.vx = 0; this.vy = 0; }
+
+    this.onGround = this.contacts[this.grav];
+    if (this.onGround && !wasOnGround) this.land(world);
+    if (!this.onGround && wasOnGround) this.coyote = this.lvy < 0 ? 0 : CONFIG.COYOTE_TICKS;
+  }
+
+  collideAxis(axis, world, prevBox) {
+    let box = this.hurtbox;
+    for (const s of world.level.solids) {
+      if (!overlap(box, s)) continue;
+      if (s.oneWay) {
+        if (axis !== 'y' || this.grav !== 'down' || this.vy < 0 || this.dropTimer > 0) continue;
+        if (prevBox.y + prevBox.h > s.y + 1) continue;
+      }
+      if (axis === 'x') {
+        const v = this.vx;
+        const pushLeft = v > 0 || (v === 0 && box.x + box.w / 2 < s.x + s.w / 2);
+        if (pushLeft) { this.x -= box.x + box.w - s.x; this.contacts.right = true; } else { this.x += s.x + s.w - box.x; this.contacts.left = true; }
+        if ((this.state === STATE.HURT || this.isKO) && Math.abs(v) > 220) {
+          this.vx = -v * 0.45;
+          world.effects.spark(this.center.x, this.center.y, Math.sign(this.vx), 8, '#ffffff');
+          world.camera.addShake(2);
+        } else this.vx = 0;
+      } else {
+        const v = this.vy;
+        const pushUp = v > 0 || (v === 0 && box.y + box.h / 2 < s.y + s.h / 2);
+        if (pushUp) { this.y -= box.y + box.h - s.y; this.contacts.down = true; } else { this.y += s.y + s.h - box.y; this.contacts.up = true; }
+        this.vy = 0;
+      }
+      box = this.hurtbox;
+    }
+  }
+
+  // empuja hacia afuera si quedó dentro de un sólido (al cambiar gravedad, teletransportarse...)
+  depenetrate(world) {
+    for (let i = 0; i < 4; i++) {
+      const b = this.hurtbox;
+      const s = world.level.solids.find((q) => !q.oneWay && overlap(b, q));
+      if (!s) return;
+      const pushes = [
+        { dx: s.x - (b.x + b.w), dy: 0 }, { dx: s.x + s.w - b.x, dy: 0 },
+        { dx: 0, dy: s.y - (b.y + b.h) }, { dx: 0, dy: s.y + s.h - b.y },
+      ].sort((p, q) => Math.abs(p.dx + p.dy) - Math.abs(q.dx + q.dy));
+      this.x += pushes[0].dx;
+      this.y += pushes[0].dy;
     }
   }
 
   land(world) {
     this.airJumpsLeft = this.stats.airJumps;
     this.airDashAvailable = true;
-    world.effects.dust(this.x, this.y, this.vy > 600 ? 9 : 4);
+    this.flying = false;
+    world.effects.dust(this.x, this.y, this.lvy > 600 ? 9 : 4);
     if (this.state === STATE.JUMP || this.state === STATE.FALL) this.setState(STATE.IDLE);
     if (this.state === STATE.ATTACK && this.move && this.move.name === 'air') this.endMove();
     if (this.isKO) world.camera.addShake(2);
@@ -302,12 +482,15 @@ export class Fighter {
   // ---------------------------------------------------------------- animación
   animName() {
     if (this.state === STATE.ATTACK && this.move) return this.move.anim;
+    if (this.flying && this.state !== STATE.HURT && this.state !== STATE.DASH) {
+      return Math.abs(this.vx) > 60 ? 'fly' : 'hover';
+    }
     return this.state;
   }
 
   updateTrail() {
-    if (this.state === STATE.DASH) {
-      this.trail.push({ x: this.x, y: this.y, facing: this.facing, anim: 'dash', time: this.anim.time, life: 10 });
+    if (this.state === STATE.DASH || (this.flying && Math.abs(this.vx) > 150)) {
+      this.trail.push({ x: this.x, y: this.y, facing: this.facing, angle: this.G.angle, anim: this.animName(), time: this.anim.time, life: 10 });
     }
     for (const t of this.trail) t.life--;
     this.trail = this.trail.filter((t) => t.life > 0);

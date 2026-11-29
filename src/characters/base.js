@@ -11,6 +11,12 @@ export const DEFAULT_STATS = {
   dashCooldown: 30,
   dashInvulnTicks: 5,
   weight: 1.0,        // más peso = menos retroceso
+  strength: 1.0,      // multiplica daño y retroceso de sus golpes (súper fuerza > 1)
+  energyRegen: 14,    // energía por segundo (la gastan los poderes)
+  canFly: false,      // vuela al saltar en el aire sin saltos restantes
+  flySpeed: 230,
+  flyCost: 22,        // energía por segundo volando
+  wallWalk: false,    // camina por paredes y techo
 };
 
 // Formato ESTÁNDAR de hoja de sprites: una fila por animación, frames de izquierda
@@ -47,9 +53,13 @@ export function defineCharacter(def) {
     animations: { ...STANDARD_ANIMATIONS, ...(def.sprite && def.sprite.animations) },
   };
   return {
+    shortName: def.name,
+    powers: [],          // texto que se muestra en el menú
+    role: null,          // 'enemigo' para el villano
     accessories: [],
     moves: {},
-    special: null,
+    special: null,       // poder con E / J
+    specialDown: null,   // poder con abajo + E / J
     ...def,
     colors: { body: '#111', bodyBack: '#2a2a2a', accent: '#c22', accent2: '#ffd23f', outline: null, ...def.colors },
     stats: { ...DEFAULT_STATS, ...def.stats },

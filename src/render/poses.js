@@ -77,6 +77,38 @@ export const POSES = {
   attack3: (t, p) => keyframes([[0, GUARD], [0.2, KICK_WIND], [0.27, KICK_HIT], [0.45, KICK_HIT], [1, GUARD]], p),
   airAttack: (t, p) => keyframes([[0, AIR_WIND], [0.25, AIR_HIT], [0.6, AIR_HIT], [1, AIR_WIND]], p),
 
+  // vuelo estilo superhéroe (horizontal) y flotando quieto
+  fly: (t) => {
+    const w = Math.sin(t * 12) * 0.08;
+    return P(1.3, [-1.25 + w, -1.35], [-1.45 - w, -1.6], [2.7, 2.8], [-0.4, -0.3], { airborne: true, headTilt: -0.7 });
+  },
+  hover: (t) => {
+    const w = Math.sin(t * 4) * 0.12;
+    return P(0.05, [0.25, 0.05], [-0.15, -0.35], [1.1 + w, 1.7], [-1.0 - w, -1.4], { airborne: true, bob: Math.sin(t * 4) });
+  },
+
+  // poderes
+  laser: (t) => P(-0.12, [0.55, 0.0], [-0.3, -0.6], [0.6, 2.0], [0.2, 1.6], { headTilt: 0.35 }),
+  throw: (t, p) => keyframes([
+    [0, GUARD],
+    [0.35, P(-0.25, [0.5, 0.0], [-0.3, -0.6], [3.0, 3.3], [-0.6, -0.3])],
+    [0.5, P(0.35, [0.7, 0.1], [-0.4, -0.7], [1.7, 1.6], [-0.8, -0.5])],
+    [1, GUARD],
+  ], p),
+  superPunch: (t, p) => keyframes([
+    [0, GUARD],
+    [0.38, P(-0.3, [0.8, 0.2], [-0.5, -0.8], [-1.4, -0.7], [1.0, 2.5], { headTilt: 0.2 })],
+    [0.45, P(0.5, [1.0, 0.4], [-0.8, -1.0], [1.57, 1.57], [-0.6, -0.2], { headTilt: -0.2 })],
+    [0.7, P(0.5, [1.0, 0.4], [-0.8, -1.0], [1.57, 1.57], [-0.6, -0.2], { headTilt: -0.2 })],
+    [1, GUARD],
+  ], p),
+  flurry: (t) => {
+    const a = Math.sin(t * 50);
+    return P(0.3, [0.7, 0.05], [-0.4, -0.7],
+      [1.4 + a * 0.35, 1.5 + a * 0.5], [1.4 - a * 0.35, 1.5 - a * 0.5], { headTilt: -0.1 });
+  },
+  shoot: () => P(0.02, [0.55, 0.0], [-0.25, -0.55], [1.57, 1.57], [0.5, 1.9]),
+
   hurt: (t) => {
     const s = Math.sin(t * 20) * 0.1;
     return P(-0.4, [0.35, 0.1], [-0.2, -0.3], [-0.7 + s, -0.2], [-1.3 - s, -0.8], { headTilt: -0.35 });

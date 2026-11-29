@@ -9,10 +9,15 @@ import { STAGES } from '../stages/index.js';
 import { Fighter } from './fighter.js';
 import { Effects } from './effects.js';
 import { Stage } from './stage.js';
+import { Level } from './level.js';
+import { Projectiles } from './projectiles.js';
+import { PortalSystem } from '../powers/portals.js';
 import { Hud } from './hud.js';
+import { SelectScreen } from './select.js';
 import { resolveHits, separateFighters } from '../combat/combat.js';
 import { drawFighter } from '../render/fighterRenderer.js';
 
+// La partida. Tiene dos "escenas": 'select' (menú) y 'fight' (la pelea).
 export class Game {
   constructor(canvas, assets) {
     this.canvas = canvas;
@@ -22,42 +27,56 @@ export class Game {
 
     this.keyboard = new Keyboard(ALL_GAME_KEYS);
     this.gamepads = new GamepadInput(this.keyboard);
-    this.isTouch = false;
     this.controllers = [
       new KeyboardController(this.keyboard, BINDINGS.p1),
       new KeyboardController(this.keyboard, BINDINGS.p2),
     ];
     this.cpu = new CpuController();
     this.cpu.isCpu = true;
-    this.cpuEnabled = true;
+    this.isTouch = false;
+    this.hasFocus = true;
 
     this.camera = new Camera();
     this.effects = new Effects();
-    this.stageIndex = 0;
-    this.stage = this.buildStage();
+    this.projectiles = new Projectiles();
+    this.portals = new PortalSystem();
     this.hud = new Hud();
+    this.select = new SelectScreen(this);
 
-    this.charIndex = [0, 1];
-    this.fighters = [this.createFighter(0), this.createFighter(1)];
     this.time = 0;
     this.hitstop = 0;
     this.slowmo = 0;
     this.screenFlash = 0;
     this.paused = false;
     this.debug = false;
+    this.setScene('select');
+  }
+
+  setScene(scene) {
+    this.scene = scene;
+    document.body.dataset.scene = scene; // el CSS oculta los botones táctiles en el menú
+  }
+
+  // ---- empezar una pelea con lo elegido en el menú
+  startMatch(p1, p2, stageIndex, cpu) {
+    this.charIndex = [p1, p2];
+    this.cpuEnabled = cpu;
+    this.stageIndex = stageIndex;
+    const def = STAGES[stageIndex];
+    const img = stageIndex === 0 ? this.assets.getImage('background') : null;
+    this.stage = new Stage(def, img);
+    this.level = new Level(def.geometry);
+    this.fighters = [this.createFighter(0), this.createFighter(1)];
     this.wins = [0, 0];
     this.round = 1;
+    this.paused = false;
+    this.hud.helpUntil = this.isTouch ? 0 : this.time + 8; // la ayuda se ve 8 segundos al empezar
+    this.setScene('fight');
     this.startRound();
   }
 
-  buildStage() {
-    // una imagen propia en assets/backgrounds/escenario.png reemplaza al primer escenario
-    const img = this.stageIndex === 0 ? this.assets.getImage('background') : null;
-    return new Stage(STAGES[this.stageIndex], img);
-  }
-
   createFighter(slot) {
-    const character = CHARACTERS[this.charIndex[slot] % CHARACTERS.length];
+    const character = CHARACTERS[this.charIndex[slot]];
     const controller = slot === 1 && this.cpuEnabled ? this.cpu : this.controllers[slot];
     const mid = CONFIG.WORLD_WIDTH / 2;
     return new Fighter({
@@ -70,17 +89,11 @@ export class Game {
     });
   }
 
-  swapCharacter(slot) {
-    this.charIndex[slot] = (this.charIndex[slot] + 1) % CHARACTERS.length;
-    const old = this.fighters[slot];
-    const f = this.createFighter(slot);
-    f.x = old.x; f.y = old.y; f.facing = old.facing;
-    this.fighters[slot] = f;
-    this.effects.ring(f.x, f.y - 30, f.def.colors.accent, 24);
-  }
-
   startRound() {
     this.fighters.forEach((f) => f.reset());
+    this.level.dynamic = [];
+    this.projectiles.clear();
+    this.portals.clearAll();
     this.effects.clear();
     this.camera.snap(this.fighters);
     this.hitstop = 0;
@@ -89,44 +102,49 @@ export class Game {
     this.roundTimer = CONFIG.ROUND_INTRO_TICKS;
   }
 
-  resetMatch() {
-    this.wins = [0, 0];
-    this.round = 1;
-    this.startRound();
+  backToMenu() {
+    this.paused = false;
+    this.select.step = 0;
+    this.setScene('select');
   }
 
   get inputLocked() {
     return this.roundState === 'intro';
   }
 
-  handleGlobalKeys() {
+  handleFightKeys() {
     const kb = this.keyboard;
     const g = BINDINGS.global;
+    if (kb.wasPressed(g.menu)) return this.backToMenu();
     if (kb.wasPressed(g.pause)) this.paused = !this.paused;
     if (kb.wasPressed(g.hitboxes)) this.debug = !this.debug;
-    if (kb.wasPressed(g.help)) this.hud.showHelp = !this.hud.showHelp;
-    if (kb.wasPressed(g.reset)) this.resetMatch();
-    if (kb.wasPressed(g.stage)) {
-      this.stageIndex = (this.stageIndex + 1) % STAGES.length;
-      this.stage = this.buildStage();
+    if (kb.wasPressed(g.help)) {
+      const visible = this.time < this.hud.helpUntil;
+      this.hud.helpUntil = visible ? 0 : Infinity;
     }
     if (kb.wasPressed(g.toggleCpu)) {
       this.cpuEnabled = !this.cpuEnabled;
       this.fighters[1].controller = this.cpuEnabled ? this.cpu : this.controllers[1];
     }
-    if (kb.wasPressed(BINDINGS.p1.nextCharacter)) this.swapCharacter(0);
-    if (kb.wasPressed(BINDINGS.p2.nextCharacter)) this.swapCharacter(1);
+  }
+
+  // clic / toque sobre el canvas (coordenadas internas)
+  onPointer(x, y) {
+    if (this.scene === 'select') this.select.onPointer(x, y);
   }
 
   update(dt) {
     this.gamepads.poll();
-    this.handleGlobalKeys();
-    if (!this.paused) this.step(dt);
+    this.time += dt;
+    if (this.scene === 'select') this.select.update();
+    else {
+      this.handleFightKeys();
+      if (this.scene === 'fight' && !this.paused) this.step(dt);
+    }
     this.keyboard.endTick();
   }
 
   step(dt) {
-    this.time += dt;
     if (this.screenFlash > 0) this.screenFlash--;
     this.camera.update(this.fighters);
 
@@ -146,10 +164,14 @@ export class Game {
       if (this.slowmo % 3) return;
     }
 
+    this.level.update();
     for (const f of this.fighters) f.update(dt, this);
     separateFighters(this.fighters);
     this.limitSeparation();
+    for (const f of this.fighters) f.depenetrate(this);
+    this.portals.update(this);
     resolveHits(this.fighters, this);
+    this.projectiles.update(dt, this);
     this.effects.update(dt);
     this.updateRound();
   }
@@ -163,8 +185,6 @@ export class Game {
       const s = Math.sign(d);
       a.x += (s * excess) / 2;
       b.x -= (s * excess) / 2;
-      if (Math.sign(a.vx) === -s) a.vx = 0;
-      if (Math.sign(b.vx) === s) b.vx = 0;
     }
   }
 
@@ -184,7 +204,7 @@ export class Game {
         this.camera.addShake(8);
       }
     } else if (this.roundState === 'ko' && --this.roundTimer <= 0) {
-      if (this.wins.some((w) => w >= CONFIG.ROUNDS_TO_WIN)) this.resetMatch();
+      if (this.wins.some((w) => w >= CONFIG.ROUNDS_TO_WIN)) this.backToMenu();
       else {
         this.round++;
         this.startRound();
@@ -194,17 +214,24 @@ export class Game {
 
   render() {
     const ctx = this.ctx;
-    const camX = this.camera.viewX;
     ctx.imageSmoothingEnabled = false;
+    if (this.scene === 'select') {
+      this.select.draw(ctx, this.time);
+      this.drawFocusHint(ctx);
+      return;
+    }
+    const camX = this.camera.viewX;
     ctx.save();
     ctx.translate(this.camera.ox, this.camera.oy);
     this.stage.drawBack(ctx, camX, this.time);
 
     ctx.save();
     ctx.translate(-camX, 0);
-    // el que ataca se dibuja adelante
+    this.level.drawDynamic(ctx);
+    this.portals.draw(ctx, this.time);
     const order = [...this.fighters].sort((a, b) => (a.state === 'attack') - (b.state === 'attack'));
-    for (const f of order) drawFighter(ctx, f, this.time);
+    for (const f of order) drawFighter(ctx, f, this.time, this);
+    this.projectiles.draw(ctx, this.time);
     this.effects.draw(ctx);
     if (this.debug) this.drawDebug(ctx);
     ctx.restore();
@@ -217,9 +244,19 @@ export class Game {
       ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
     }
     this.hud.draw(ctx, this);
+    this.drawFocusHint(ctx);
+  }
+
+  drawFocusHint(ctx) {
+    if (this.isTouch || this.hasFocus) return;
+    this.hud.drawFocusHint(ctx);
   }
 
   drawDebug(ctx) {
+    for (const s of this.level.solids) {
+      ctx.strokeStyle = s.oneWay ? '#7fff7f' : '#ff9f2a';
+      ctx.strokeRect(Math.round(s.x) + 0.5, Math.round(s.y) + 0.5, s.w - 1, s.h - 1);
+    }
     for (const f of this.fighters) {
       const h = f.hurtbox;
       ctx.strokeStyle = '#2ad1ff';
@@ -229,8 +266,6 @@ export class Game {
         ctx.fillStyle = 'rgba(255,40,40,0.45)';
         ctx.fillRect(Math.round(hb.x), Math.round(hb.y), hb.w, hb.h);
       }
-      ctx.fillStyle = '#ff0';
-      ctx.fillRect(Math.round(f.x), Math.round(f.y), 1, 1);
     }
   }
 }

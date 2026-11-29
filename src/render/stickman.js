@@ -85,8 +85,11 @@ export function drawStickman(ctx, character, x, y, facing, anim, time, progress,
   const HR = Math.round(BONES.headR * k); // radio de la cabeza
 
   setAccessoryScale(k);
-  const info = { ctx, sk, S, T, facing, time: opts.globalTime ?? time, colors, pose, vx: opts.vx || 0, anim, k };
-  const acc = (character.accessories || []).map((n) => ACCESSORIES[n]).filter(Boolean);
+  const info = { ctx, sk, S, T, facing, time: opts.globalTime ?? time, colors, pose, vx: opts.vx || 0, anim, k, fighter: opts.fighter || null };
+  const hidden = opts.hidden;
+  const acc = (character.accessories || [])
+    .filter((n) => !(hidden && hidden.has(n)))
+    .map((n) => ACCESSORIES[n]).filter(Boolean);
 
   const backParts = [['shoulder', 'elbowB', 'handB'], ['hip', 'kneeB', 'footB', 'toeB']];
   const frontParts = [['hip', 'kneeF', 'footF', 'toeF'], ['shoulder', 'elbowF', 'handF']];

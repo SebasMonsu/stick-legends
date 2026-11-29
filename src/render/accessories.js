@@ -100,6 +100,64 @@ export const ACCESSORIES = {
     },
   },
 
+  // Dos brazos extra con garras (la Entidad ataca con 4 manos)
+  clawArms: {
+    layer: 'back',
+    draw({ ctx, sk, T, time, colors, anim }) {
+      const root = lerpP(sk.shoulder, sk.hip, 0.15);
+      const fast = anim === 'flurry';
+      [0, 1].forEach((i) => {
+        const ph = time * (fast ? 50 : 3) + i * Math.PI + Math.PI / 2;
+        const u = fast ? 1.45 + Math.sin(ph) * 0.4 : (i ? -0.4 : 1.1) + Math.sin(ph) * 0.1;
+        const l = fast ? 1.55 + Math.sin(ph) * 0.5 : (i ? 0.5 : 2.4);
+        const el = { x: root.x + Math.sin(u) * 7, y: root.y + Math.cos(u) * 7 };
+        const ha = { x: el.x + Math.sin(l) * 7, y: el.y + Math.cos(l) * 7 };
+        line(ctx, T(root), T(el), 2, colors.bodyBack);
+        line(ctx, T(el), T(ha), 2, colors.bodyBack);
+        for (const sp of [-0.5, 0, 0.5]) {
+          const ca = l + sp;
+          line(ctx, T(ha), T({ x: ha.x + Math.sin(ca) * 3.5, y: ha.y + Math.cos(ca) * 3.5 }), 1, colors.accent);
+        }
+      });
+    },
+  },
+
+  // Mira en la cabeza (Rojo Portal)
+  crosshair: {
+    layer: 'front',
+    draw({ ctx, sk, T, S, colors }) {
+      const h = sk.head;
+      pxRing(ctx, S.head.x, S.head.y, 3.2 * K, 3.2 * K, colors.accent, 1);
+      line(ctx, T(off(h, 0, -4)), T(off(h, 0, 4)), 1, colors.accent);
+      line(ctx, T(off(h, -4, 0)), T(off(h, 4, 0)), 1, colors.accent);
+    },
+  },
+
+  // Arma equipada (Explorador): espada o bláster en la mano delantera
+  weapon: {
+    layer: 'front',
+    draw({ ctx, sk, T, fighter }) {
+      const w = fighter && fighter.weapon;
+      if (!w) return;
+      const dx = sk.handF.x - sk.elbowF.x;
+      const dy = sk.handF.y - sk.elbowF.y;
+      const L = Math.hypot(dx, dy) || 1;
+      const u = { x: dx / L, y: dy / L };
+      const at = (k2, n = 0) => T(off(sk.handF, u.x * k2 - u.y * n, u.y * k2 + u.x * n));
+      if (w === 'espada') {
+        line(ctx, at(-2, -2), at(-2, 2), 1, '#c9a040');   // guarda
+        line(ctx, at(-4), at(-2), 2, '#5a3d20');           // mango
+        line(ctx, at(0), at(17), 2, '#bfe8ff');            // hoja
+        line(ctx, at(1, -0.6), at(16, -0.6), 1, '#ffffff');
+      } else {
+        line(ctx, at(0), at(6), 2, '#3a4a55');             // cañón
+        line(ctx, at(1, 1.5), at(1, 3.5), 2, '#2a343c');   // empuñadura
+        const tip = at(6.5);
+        pxRect(ctx, tip.x, tip.y, 2, 2, '#9fe8ff');
+      }
+    },
+  },
+
   // Garras en las manos
   claws: {
     layer: 'front',
@@ -123,6 +181,7 @@ export const ACCESSORIES = {
   eyes: {
     layer: 'front',
     draw({ ctx, sk, T, colors, facing }) {
+      // (la Entidad)
       for (const dx of [0.5, 3]) {
         const e = T(off(sk.head, dx, -1));
         pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y, 2, 2, colors.accent2);

@@ -53,7 +53,12 @@ if (setupTouchControls(game.keyboard)) { // en celular/tablet: botones en pantal
 game.hasFocus = document.hasFocus();
 addEventListener('focus', () => { game.hasFocus = true; });
 addEventListener('blur', () => { game.hasFocus = false; });
-canvas.addEventListener('pointerdown', () => { window.focus(); game.hasFocus = true; });
+canvas.addEventListener('pointerdown', (e) => {
+  window.focus();
+  game.hasFocus = true;
+  const r = canvas.getBoundingClientRect();
+  game.onPointer(((e.clientX - r.left) / r.width) * CONFIG.WIDTH, ((e.clientY - r.top) / r.height) * CONFIG.HEIGHT);
+});
 canvas.addEventListener('dblclick', () => {
   const el = document.documentElement;
   if (document.fullscreenElement) document.exitFullscreen?.();
