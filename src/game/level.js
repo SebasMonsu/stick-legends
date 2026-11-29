@@ -80,6 +80,31 @@ export class Level {
       ctx.fillRect(x, y, 1, d.h);
       ctx.fillRect(x + d.w - 1, y, 1, d.h);
       ctx.fillRect(x - 1, y + 2, 1, Math.max(1, d.h - 5)); // trazo "a mano" doble
+      if (d.kind === 'casa') {
+        // techo, puerta y ventana dibujados a lápiz
+        for (let i = 0; i <= d.w / 2; i++) {
+          const ry = Math.round(y - (i * 22) / (d.w / 2));
+          ctx.fillRect(x + i, ry, 1, 1);
+          ctx.fillRect(x + d.w - i, ry, 1, 1);
+        }
+        ctx.fillStyle = '#c94a4a';
+        for (let i = 2; i < d.w / 2; i++) {
+          const ry = Math.round(y - (i * 22) / (d.w / 2)) + 1;
+          ctx.fillRect(x + i, ry, d.w - i * 2, 1);
+        }
+        ctx.fillStyle = '#34343c';
+        ctx.fillRect(x + 8, y + d.h - 18, 12, 18);
+        ctx.fillRect(x + 9, y + d.h - 17, 10, 16);
+        ctx.fillStyle = '#8a5a3a';
+        ctx.fillRect(x + 9, y + d.h - 17, 10, 16);
+        ctx.fillStyle = '#34343c';
+        ctx.fillRect(x + 30, y + 8, 14, 12);
+        ctx.fillStyle = '#9fd3ff';
+        ctx.fillRect(x + 31, y + 9, 12, 10);
+        ctx.fillStyle = '#34343c';
+        ctx.fillRect(x + 36, y + 9, 1, 10);
+        ctx.fillRect(x + 31, y + 14, 12, 1);
+      }
       ctx.restore();
     }
   }

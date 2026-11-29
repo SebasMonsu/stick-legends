@@ -6,9 +6,9 @@ import { shade } from '../render/color.js';
 import { WEAPON_NAMES } from '../powers/weapons.js';
 
 const HELP = [
-  'P1 A/D mover W saltar F golpe G impulso E poder S+E poder 2',
-  'P2 flechas  K golpe  L impulso  J poder  abajo+J poder 2',
-  'Volar: saltar en el aire (W sube, S baja)  S+W baja plataforma',
+  'P1 A/D mover W saltar F golpe G impulso E poder Q poder 2 R volar',
+  'P2 flechas K golpe L impulso J poder U poder 2 I volar',
+  'Volando: W sube, S baja.  S+W baja de una plataforma',
   'Esc menu  C cpu/jugador  P pausa  H ayuda  Doble clic: pantalla',
 ];
 

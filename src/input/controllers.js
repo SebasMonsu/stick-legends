@@ -2,9 +2,10 @@
 // INTENCIÓN. El luchador solo lee intenciones, nunca teclas directamente.
 export function emptyIntent() {
   return {
-    left: false, right: false, down: false,
+    left: false, right: false, down: false, up: false,
     jumpPressed: false, jumpHeld: false,
     attackPressed: false, dashPressed: false, specialPressed: false,
+    special2Pressed: false, flyPressed: false,
   };
 }
 
@@ -20,11 +21,14 @@ export class KeyboardController {
       left: kb.isHeld(b.left),
       right: kb.isHeld(b.right),
       down: kb.isHeld(b.down),
+      up: kb.isHeld(b.up),
       jumpPressed: kb.wasPressed(b.jump),
       jumpHeld: kb.isHeld(b.jump),
       attackPressed: kb.wasPressed(b.attack),
       dashPressed: kb.wasPressed(b.dash),
       specialPressed: kb.wasPressed(b.special),
+      special2Pressed: kb.wasPressed(b.special2),
+      flyPressed: kb.wasPressed(b.fly),
     };
   }
 }

@@ -8,6 +8,7 @@ export default defineCharacter({
   shortName: 'ENTIDAD',
   role: 'enemigo',
   powers: ['Ataca con 4 manos', 'Golpes muy rápidos', 'Ráfaga de garras (E, recarga 4s)'],
+  buttons: ['RAFAGA', null],
   colors: { body: '#2a2a31', bodyBack: '#1b1b21', accent: '#5c5c68', accent2: '#ff2626', smear: '#ff6a6a' },
   accessories: ['bigTentacle', 'clawArms', 'claws', 'eyes'],
   stats: { maxHealth: 120, walkSpeed: 150, weight: 1.15, jumpVelocity: 610, dashSpeed: 520 },

@@ -270,7 +270,8 @@ export const ACCESSORIES = {
   // Lápiz común en la mano delantera
   pencil: {
     layer: 'front',
-    draw({ ctx, sk, T }) {
+    draw({ ctx, sk, T, fighter }) {
+      if (fighter && fighter.weapon) return; // tiene la espada en la mano
       const dx = sk.handF.x - sk.elbowF.x;
       const dy = sk.handF.y - sk.elbowF.y;
       const L = Math.hypot(dx, dy) || 1;

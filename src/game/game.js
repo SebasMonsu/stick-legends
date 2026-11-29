@@ -14,6 +14,9 @@ import { Projectiles } from './projectiles.js';
 import { PortalSystem } from '../powers/portals.js';
 import { Hud } from './hud.js';
 import { SelectScreen } from './select.js';
+import { DeviceScreen } from './device.js';
+import { DrawPad } from '../input/drawpad.js';
+import { isTouchDevice } from '../input/touch.js';
 import { resolveHits, separateFighters } from '../combat/combat.js';
 import { drawFighter } from '../render/fighterRenderer.js';
 
@@ -42,6 +45,11 @@ export class Game {
     this.portals = new PortalSystem();
     this.hud = new Hud();
     this.select = new SelectScreen(this);
+    this.device = new DeviceScreen(this, isTouchDevice());
+    this.drawPad = new DrawPad();
+    this.drawing = false;
+    this.touch = null; // controles táctiles (los conecta main.js)
+    this.mode = null;
 
     this.time = 0;
     this.hitstop = 0;
@@ -49,7 +57,30 @@ export class Game {
     this.screenFlash = 0;
     this.paused = false;
     this.debug = false;
+    this.setScene('device');
+  }
+
+  // 'pc' o 'mobile' (se elige en la primera pantalla)
+  chooseMode(mode) {
+    this.mode = mode;
+    this.isTouch = mode === 'mobile';
+    document.body.dataset.mode = mode;
+    if (this.isMobile) this.select.cpu = true; // en el celular solo contra la CPU
     this.setScene('select');
+  }
+
+  get isMobile() {
+    return this.mode === 'mobile';
+  }
+
+  // hoja de dibujo del Ninja (pausa la pelea mientras dibujás)
+  openDrawPad(onDone) {
+    this.drawing = true;
+    this.drawPad.open((result) => {
+      this.drawing = false;
+      onDone(result);
+    });
+    return true;
   }
 
   setScene(scene) {
@@ -60,13 +91,14 @@ export class Game {
   // ---- empezar una pelea con lo elegido en el menú
   startMatch(p1, p2, stageIndex, cpu) {
     this.charIndex = [p1, p2];
-    this.cpuEnabled = cpu;
+    this.cpuEnabled = cpu || this.isMobile;
     this.stageIndex = stageIndex;
     const def = STAGES[stageIndex];
     const img = stageIndex === 0 ? this.assets.getImage('background') : null;
     this.stage = new Stage(def, img);
     this.level = new Level(def.geometry);
     this.fighters = [this.createFighter(0), this.createFighter(1)];
+    if (this.touch) this.touch.setFighter(this.fighters[0].def);
     this.wins = [0, 0];
     this.round = 1;
     this.paused = false;
@@ -122,7 +154,7 @@ export class Game {
       const visible = this.time < this.hud.helpUntil;
       this.hud.helpUntil = visible ? 0 : Infinity;
     }
-    if (kb.wasPressed(g.toggleCpu)) {
+    if (kb.wasPressed(g.toggleCpu) && !this.isMobile) {
       this.cpuEnabled = !this.cpuEnabled;
       this.fighters[1].controller = this.cpuEnabled ? this.cpu : this.controllers[1];
     }
@@ -131,13 +163,15 @@ export class Game {
   // clic / toque sobre el canvas (coordenadas internas)
   onPointer(x, y) {
     if (this.scene === 'select') this.select.onPointer(x, y);
+    else if (this.scene === 'device') this.device.onPointer(x, y);
   }
 
   update(dt) {
     this.gamepads.poll();
     this.time += dt;
-    if (this.scene === 'select') this.select.update();
-    else {
+    if (this.scene === 'device') this.device.update();
+    else if (this.scene === 'select') this.select.update();
+    else if (!this.drawing) {
       this.handleFightKeys();
       if (this.scene === 'fight' && !this.paused) this.step(dt);
     }
@@ -215,6 +249,10 @@ export class Game {
   render() {
     const ctx = this.ctx;
     ctx.imageSmoothingEnabled = false;
+    if (this.scene === 'device') {
+      this.device.draw(ctx, this.time);
+      return;
+    }
     if (this.scene === 'select') {
       this.select.draw(ctx, this.time);
       this.drawFocusHint(ctx);

@@ -55,6 +55,7 @@ export function defineCharacter(def) {
   return {
     shortName: def.name,
     powers: [],          // texto que se muestra en el menú
+    buttons: ['PODER', null], // nombre de los botones de poder en el celular (null = sin botón)
     role: null,          // 'enemigo' para el villano
     accessories: [],
     moves: {},

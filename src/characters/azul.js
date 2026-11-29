@@ -6,6 +6,7 @@ export default defineCharacter({
   name: 'Azul Multi-Extremidades',
   shortName: 'AZUL',
   powers: ['Puño gigante (E): la mano crece, golpea lejos y vuelve', 'Golpes rápidos'],
+  buttons: ['PUÑO', null],
   colors: { body: '#1ea7ff', bodyBack: '#1480c8', accent: '#1ea7ff', accent2: '#1480c8' },
   accessories: ['extraArms', 'giantFist'],
   stats: { walkSpeed: 175 },

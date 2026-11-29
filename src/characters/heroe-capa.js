@@ -7,6 +7,7 @@ export default defineCharacter({
   name: 'Héroe de Capa',
   shortName: 'HÉROE',
   powers: ['Láser de los ojos (E, recarga 4s)', 'Súper golpe (abajo+E)', 'Vuelo', 'Súper fuerza'],
+  buttons: ['LASER', 'SUPER GOLPE'],
   colors: { body: '#0d0d0d', bodyBack: '#2a2a2a', accent: '#d61f1f', accent2: '#8e1010', smear: '#ffe2a0' },
   accessories: ['cape'],
   stats: { strength: 1.25, canFly: true, flySpeed: 250 },

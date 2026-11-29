@@ -173,7 +173,8 @@ export class Fighter {
   }
 
   useSpecial(inp, world) {
-    const fn = inp.down && this.def.specialDown ? this.def.specialDown : this.def.special;
+    const second = inp.special2Pressed || (inp.down && inp.specialPressed);
+    const fn = second && this.def.specialDown ? this.def.specialDown : this.def.special;
     return typeof fn === 'function' ? fn(this, world) !== false : false;
   }
 
@@ -182,7 +183,15 @@ export class Fighter {
     const dir = this.inputDir(inp);
     if (dir) this.facing = dir;
 
-    if (inp.specialPressed && this.useSpecial(inp, world)) return;
+    if ((inp.specialPressed || inp.special2Pressed) && this.useSpecial(inp, world)) return;
+    // botón VOLAR: despega directo (y si ya vuela, deja de volar)
+    if (inp.flyPressed && s.canFly && this.grav === 'down') {
+      if (this.flying) { this.flying = false; this.setState(STATE.FALL); return; }
+      if (this.energy > 15) {
+        if (this.onGround) this.doJump(s.jumpVelocity * 0.6, world, false);
+        return this.startFlight(world);
+      }
+    }
     if (this.flying) return this.updateFlight(dt, inp, world, dir);
 
     const accel = (this.onGround ? s.groundAccel : s.airAccel) * dt;
@@ -242,11 +251,12 @@ export class Fighter {
 
   updateFlight(dt, inp, world, dir) {
     const sp = this.stats.flySpeed;
-    const ty = inp.jumpHeld ? -sp : inp.down ? sp : 0;
+    const ty = inp.jumpHeld || inp.up ? -sp : inp.down ? sp : 0;
     this.vx = approach(this.vx, dir * sp, 1500 * dt);
     this.vy = approach(this.vy, ty, 1500 * dt);
     this.energy -= this.stats.flyCost * dt;
     if (this.energy <= 0) { this.energy = 0; this.flying = false; }
+    if (inp.flyPressed) { this.flying = false; return; }
     if (inp.dashPressed && this.dashCooldown <= 0) return this.startDash(dir || this.facing, world);
     if (inp.attackPressed) return this.startMove('air', world);
     this.setState(STATE.FALL);

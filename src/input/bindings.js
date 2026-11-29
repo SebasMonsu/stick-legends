@@ -2,11 +2,13 @@
 // igual en teclados en español o inglés.
 export const BINDINGS = {
   p1: {
-    left: ['KeyA'], right: ['KeyD'], down: ['KeyS'], up: ['KeyW'],
+    left: ['KeyA'], right: ['KeyD'], down: ['KeyS'], up: ['KeyW', 'StickUp'],
     jump: ['KeyW', 'Space'],
     attack: ['KeyF'],
     dash: ['KeyG', 'ShiftLeft'],
     special: ['KeyE'],
+    special2: ['KeyQ'],
+    fly: ['KeyR'],
   },
   p2: {
     left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], up: ['ArrowUp'],
@@ -14,6 +16,8 @@ export const BINDINGS = {
     attack: ['KeyK', 'Numpad1'],
     dash: ['KeyL', 'Numpad2'],
     special: ['KeyJ', 'Numpad3'],
+    special2: ['KeyU', 'Numpad4'],
+    fly: ['KeyI', 'Numpad5'],
   },
   global: {
     toggleCpu: ['KeyC'],

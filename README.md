@@ -15,7 +15,9 @@ Después de cambiar código o sprites, solo recargá la página (F5).
 
 ## Cómo se juega
 
-Al abrir el juego aparece el **menú**: 1) elegís tu luchador, 2) el rival (CPU o Jugador 2, tecla C) y 3) el escenario.
+Al abrir el juego te pregunta si jugás en **COMPUTADORA** o **CELULAR**. Después: 1) elegís tu luchador, 2) el rival (CPU o Jugador 2; en celular solo CPU) y 3) el escenario.
+
+En **celular** hay un joystick y un botón para cada cosa: GOLPE, PODER 1, PODER 2, SALTO, IMPULSO y VOLAR (Héroe y Ángel). El **Ninja** abre una hoja para dibujar con el dedo: si dibujás una espada, casa, muro, plataforma o pelota, aparece eso (plantillas en `src/powers/recognizer.js`).
 Durante la pelea no se puede cambiar de personaje; con **Esc** volvés al menú.
 
 | Acción | Jugador 1 | Jugador 2 |
@@ -27,7 +29,8 @@ Durante la pelea no se puede cambiar de personaje; con **Esc** volvés al menú.
 | Atacar (combo de 3 golpes / ataque aéreo) | F | K |
 | Impulso (dash) | G o Shift izq. | L |
 | Poder | E | J |
-| Poder 2 | S + E | ↓ + J |
+| Poder 2 | Q (o S + E) | U (o ↓ + J) |
+| Volar / dejar de volar (Héroe, Ángel) | R | I |
 
 Globales: **Esc** menú · **C** CPU/Jugador 2 · **P** pausa · **B** ver hitboxes · **H** ayuda · **doble clic** pantalla completa.
 También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en **celular** con botones en pantalla.

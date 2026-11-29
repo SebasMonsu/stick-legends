@@ -9,6 +9,7 @@ export default defineCharacter({
   name: 'Explorador Verde',
   shortName: 'EXPLORADOR',
   powers: ['Cambiar arma (E): espada o bláster', 'Espada: más alcance y daño', 'Bláster: 3 tiros y recarga 2s (mientras, golpea)'],
+  buttons: ['ARMA', null],
   colors: { body: '#2f6f5a', bodyBack: '#1f4a3d', accent: '#4aa8ff', accent2: '#d8f0ff', smear: '#bfe8ff' },
   accessories: ['helmet', 'visor', 'weapon'],
   stats: { jumpVelocity: 690, airAccel: 1600 },

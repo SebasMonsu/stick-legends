@@ -7,6 +7,7 @@ export default defineCharacter({
   name: 'Vaquero del Aro',
   shortName: 'VAQUERO',
   powers: ['Camina por paredes y techo', 'Invertir su gravedad (E)', 'Invertir la del rival (abajo+E)'],
+  buttons: ['GRAVEDAD', 'GRAV. RIVAL'],
   colors: { body: '#8a7b6c', bodyBack: '#6b5e51', accent: '#6b5442', accent2: '#c78bff' },
   accessories: ['hat', 'hoop'],
   stats: { walkSpeed: 150, weight: 1.2, jumpVelocity: 610, wallWalk: true },

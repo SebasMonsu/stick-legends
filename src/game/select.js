@@ -96,6 +96,7 @@ export class SelectScreen {
 
   back() {
     if (this.step > 0) this.step--;
+    else this.game.setScene('device'); // volver a elegir computadora / celular
   }
 
   update() {
@@ -107,14 +108,14 @@ export class SelectScreen {
     if (kb.wasPressed(m.down)) this.move(0, 1);
     if (kb.wasPressed(m.confirm)) this.confirm();
     else if (kb.wasPressed(m.back)) this.back();
-    if (this.step === 1 && kb.wasPressed(BINDINGS.global.toggleCpu)) this.cpu = !this.cpu;
+    if (this.step === 1 && !this.game.isMobile && kb.wasPressed(BINDINGS.global.toggleCpu)) this.cpu = !this.cpu;
   }
 
   // clic o toque (coordenadas internas del juego)
   onPointer(x, y) {
-    if (inside(BTN_BACK, x, y) && this.step > 0) return this.back();
+    if (inside(BTN_BACK, x, y)) return this.back();
     if (inside(BTN_OK, x, y)) return this.confirm();
-    if (this.step === 1 && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
+    if (this.step === 1 && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
     for (let i = 0; i < this.count; i++) {
       if (!inside(this.cardRect(i), x, y)) continue;
       if (this.cursor[this.step] === i) this.confirm();
@@ -146,9 +147,12 @@ export class SelectScreen {
     if (this.step === 2) this.drawMaps(ctx, time);
     else this.drawCharacters(ctx, time);
 
-    if (this.step > 0) this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
+    this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
     this.drawButton(ctx, BTN_OK, this.step === 2 ? 'PELEAR' : BTN_OK.label);
-    if (this.step === 1) this.drawButton(ctx, BTN_CPU, this.cpu ? 'RIVAL: CPU  (C)' : 'RIVAL: JUGADOR 2 (C)', this.cpu ? '#ff7a6a' : '#7fd4ff');
+    if (this.step === 1) {
+      if (this.game.isMobile) this.drawButton(ctx, BTN_CPU, 'RIVAL: CPU', '#ff7a6a');
+      else this.drawButton(ctx, BTN_CPU, this.cpu ? 'RIVAL: CPU  (C)' : 'RIVAL: JUGADOR 2 (C)', this.cpu ? '#ff7a6a' : '#7fd4ff');
+    }
   }
 
   drawCharacters(ctx, time) {

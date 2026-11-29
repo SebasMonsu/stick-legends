@@ -44,10 +44,7 @@ await Promise.all([
 ]);
 
 const game = new Game(canvas, assets);
-if (setupTouchControls(game.keyboard)) { // en celular/tablet: botones en pantalla
-  game.isTouch = true;
-  game.hud.showHelp = false;
-}
+game.touch = setupTouchControls(game.keyboard); // se muestran solo en modo CELULAR
 
 // Foco del teclado (dentro de un iframe hace falta un clic) y pantalla completa con doble clic.
 game.hasFocus = document.hasFocus();
