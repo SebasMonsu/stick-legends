@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Plantilla de sprites — Stick Legends</title>
+<style>
+  body { background:#1a1a20; color:#ddd; font:14px system-ui, sans-serif; margin:20px; }
+  canvas { image-rendering: pixelated; background:
+    repeating-conic-gradient(#2a2a32 0 25%, #222228 0 50%) 0 0 / 16px 16px; }
+  .row { display:flex; gap:12px; align-items:center; margin-bottom:12px; flex-wrap:wrap; }
+  #labels { display:flex; flex-direction:column; font:12px monospace; color:#9ad; }
+  #labels div { display:flex; align-items:center; }
+  button, select { font-size:14px; padding:4px 10px; }
+  code { color:#ffd27a; }
+</style>
+</head>
+<body>
+<h2>Plantilla de hoja de sprites</h2>
+<p>Esta es la grilla <b>exacta</b> que lee el juego: frames de <code>64×64</code>, una fila por animación,
+personaje mirando a la <b>derecha</b>, pies sobre el punto rojo (ancla <code>32,63</code>).
+Descargá el PNG, dibujá encima en tu editor de pixel art (Aseprite, Piskel, LibreSprite...) y guardalo como
+<code>assets/sprites/&lt;id&gt;/sheet.png</code>.</p>
+<div class="row">
+  <label>Personaje: <select id="sel"></select></label>
+  <label><input type="checkbox" id="guides" checked> mostrar guías (solo en pantalla)</label>
+  <button id="dl">Descargar PNG (sin guías)</button>
+</div>
+<div class="row" style="align-items:flex-start">
+  <div id="labels"></div>
+  <canvas id="view"></canvas>
+</div>
+<script type="module">
+import { CHARACTERS } from '../src/characters/index.js';
+import { STANDARD_ANIMATIONS, DEFAULT_SPRITE } from '../src/characters/base.js';
+import { normalizeAnimation } from '../src/engine/spritesheet.js';
+import { drawStickman } from '../src/render/stickman.js';
+
+const ZOOM = 3;
+const { frameWidth: FW, frameHeight: FH, anchorX: AX, anchorY: AY } = DEFAULT_SPRITE;
+const names = Object.keys(STANDARD_ANIMATIONS);
+const anims = names.map((n) => [n, normalizeAnimation(STANDARD_ANIMATIONS[n])]);
+const cols = Math.max(...anims.map(([, a]) => Math.max(...a.frames.map((f) => f.col)) + 1));
+const rows = Math.max(...anims.map(([, a]) => Math.max(...a.frames.map((f) => f.row)) + 1));
+
+const sel = document.getElementById('sel');
+CHARACTERS.forEach((c, i) => sel.add(new Option(`${c.name} (${c.id})`, i)));
+
+function renderSheet(ch) {
+  const cv = document.createElement('canvas');
+  cv.width = cols * FW; cv.height = rows * FH;
+  const ctx = cv.getContext('2d');
+  for (const [name, a] of anims) {
+    a.frames.forEach((f, i) => {
+      const n = a.frames.length;
+      const progress = a.loop ? null : (i + 0.5) / n;
+      const time = i / a.fps;
+      drawStickman(ctx, ch, f.col * FW + AX, f.row * FH + AY, 1, name, time, progress ?? 0, { globalTime: time });
+    });
+  }
+  return cv;
+}
+
+function draw() {
+  const ch = CHARACTERS[sel.value];
+  const sheet = renderSheet(ch);
+  const view = document.getElementById('view');
+  view.width = sheet.width * ZOOM; view.height = sheet.height * ZOOM;
+  const ctx = view.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sheet, 0, 0, view.width, view.height);
+  if (document.getElementById('guides').checked) {
+    ctx.strokeStyle = 'rgba(120,170,255,0.5)';
+    for (let x = 0; x <= cols; x++) { ctx.beginPath(); ctx.moveTo(x * FW * ZOOM + 0.5, 0); ctx.lineTo(x * FW * ZOOM + 0.5, view.height); ctx.stroke(); }
+    for (let y = 0; y <= rows; y++) { ctx.beginPath(); ctx.moveTo(0, y * FH * ZOOM + 0.5); ctx.lineTo(view.width, y * FH * ZOOM + 0.5); ctx.stroke(); }
+    ctx.fillStyle = 'red';
+    for (const [, a] of anims) for (const f of a.frames) ctx.fillRect((f.col * FW + AX) * ZOOM, (f.row * FH + AY) * ZOOM, ZOOM, ZOOM);
+  }
+  const labels = document.getElementById('labels');
+  labels.innerHTML = '';
+  for (let r = 0; r < rows; r++) {
+    const entry = anims.find(([, a]) => a.frames[0].row === r);
+    const d = document.createElement('div');
+    d.style.height = `${FH * ZOOM}px`;
+    d.textContent = entry ? `fila ${r}: ${entry[0]} (${entry[1].frames.length})` : `fila ${r}`;
+    labels.appendChild(d);
+  }
+  document.getElementById('dl').onclick = () => {
+    const a = document.createElement('a');
+    a.download = `${ch.id}-plantilla.png`;
+    a.href = sheet.toDataURL('image/png');
+    a.click();
+  };
+}
+sel.onchange = draw;
+document.getElementById('guides').onchange = draw;
+draw();
+</script>
+</body>
+</html>

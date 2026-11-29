@@ -1,0 +1,15 @@
+import { defineCharacter } from './base.js';
+
+// Personaje azul multi-extremidades
+export default defineCharacter({
+  id: 'azul',
+  name: 'Azul Multi-Extremidades',
+  colors: { body: '#1ea7ff', bodyBack: '#1480c8', accent: '#1ea7ff', accent2: '#1480c8' },
+  accessories: ['extraArms'],
+  stats: { walkSpeed: 120 },
+  moves: {
+    // más brazos = golpes más rápidos
+    jab1: { startup: 3, recovery: 8 },
+    jab2: { startup: 3, recovery: 9 },
+  },
+});

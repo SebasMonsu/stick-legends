@@ -1,0 +1,59 @@
+// Valores por defecto compartidos por todos los personajes.
+export const DEFAULT_STATS = {
+  maxHealth: 100,
+  walkSpeed: 115,     // px/s
+  groundAccel: 1500,
+  airAccel: 950,
+  jumpVelocity: 440,
+  airJumps: 1,        // saltos extra en el aire (1 = doble salto)
+  dashSpeed: 330,     // "impulso"
+  dashTicks: 10,
+  dashCooldown: 30,
+  dashInvulnTicks: 5,
+  weight: 1.0,        // más peso = menos retroceso
+};
+
+// Formato ESTÁNDAR de hoja de sprites: una fila por animación, frames de izquierda
+// a derecha, el personaje mirando a la DERECHA, pies apoyados en el ancla.
+// Podés cambiar cualquier fila/cantidad desde el archivo de cada personaje.
+export const STANDARD_ANIMATIONS = {
+  idle:      { row: 0,  count: 4, fps: 6 },
+  walk:      { row: 1,  count: 6, fps: 10 },
+  jump:      { row: 2,  count: 2, fps: 8, loop: false },
+  fall:      { row: 3,  count: 2, fps: 8 },
+  dash:      { row: 4,  count: 3, fps: 18, loop: false },
+  attack1:   { row: 5,  count: 4, loop: false },
+  attack2:   { row: 6,  count: 4, loop: false },
+  attack3:   { row: 7,  count: 5, loop: false },
+  airAttack: { row: 8,  count: 4, loop: false },
+  hurt:      { row: 9,  count: 2, fps: 8, loop: false },
+  ko:        { row: 10, count: 3, fps: 6, loop: false },
+};
+
+export const DEFAULT_SPRITE = {
+  frameWidth: 64,
+  frameHeight: 64,
+  anchorX: 32,  // punto entre los pies, dentro del frame
+  anchorY: 63,
+  scale: 1,
+};
+
+// Arma la definición final de un personaje a partir de lo que escribas en su archivo.
+export function defineCharacter(def) {
+  const sprite = def.sprite === false ? null : {
+    src: `assets/sprites/${def.id}/sheet.png`,
+    ...DEFAULT_SPRITE,
+    ...def.sprite,
+    animations: { ...STANDARD_ANIMATIONS, ...(def.sprite && def.sprite.animations) },
+  };
+  return {
+    accessories: [],
+    moves: {},
+    special: null,
+    ...def,
+    colors: { body: '#111', bodyBack: '#2a2a2a', accent: '#c22', accent2: '#ffd23f', outline: null, ...def.colors },
+    stats: { ...DEFAULT_STATS, ...def.stats },
+    body: { w: 14, h: 38, ...def.body },
+    sprite,
+  };
+}

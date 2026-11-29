@@ -1,0 +1,9 @@
+{
+  "name": "stick-legends",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Juego 2D de combate de stickmen en pixel art (HTML5 Canvas + JS)",
+  "scripts": {
+    "start": "node tools/server.mjs"
+  }
+}

@@ -1,0 +1,95 @@
+// Poses del stickman procedural. Cada pose son ángulos (en radianes) medidos desde
+// "apuntando hacia abajo": 0 = abajo, +PI/2 = adelante, PI = arriba, -PI/2 = atrás.
+// [superior, inferior] = muslo/canilla o brazo/antebrazo (ángulos absolutos).
+//
+// Estas poses son el "reemplazo" mientras no haya hoja de sprites, y también se
+// usan para generar la plantilla de sprites (tools/plantilla-sprites.html).
+
+const lerp = (a, b, k) => a + (b - a) * k;
+const smooth = (k) => k * k * (3 - 2 * k);
+
+function P(lean, legF, legB, armF, armB, extra = {}) {
+  return { lean, legF, legB, armF, armB, headTilt: 0, airborne: false, rot: 0, ...extra };
+}
+
+function mixPose(a, b, k) {
+  const m2 = (x, y) => [lerp(x[0], y[0], k), lerp(x[1], y[1], k)];
+  return {
+    lean: lerp(a.lean, b.lean, k),
+    legF: m2(a.legF, b.legF), legB: m2(a.legB, b.legB),
+    armF: m2(a.armF, b.armF), armB: m2(a.armB, b.armB),
+    headTilt: lerp(a.headTilt, b.headTilt, k),
+    rot: lerp(a.rot, b.rot, k),
+    airborne: k < 0.5 ? a.airborne : b.airborne,
+  };
+}
+
+function keyframes(frames, p) {
+  if (p <= frames[0][0]) return frames[0][1];
+  for (let i = 0; i < frames.length - 1; i++) {
+    const [p0, a] = frames[i];
+    const [p1, b] = frames[i + 1];
+    if (p <= p1) return mixPose(a, b, smooth((p - p0) / (p1 - p0 || 1)));
+  }
+  return frames[frames.length - 1][1];
+}
+
+const GUARD = P(0.1, [0.5, -0.05], [-0.15, -0.5], [0.7, 2.3], [0.3, 2.0]);
+
+// --- ataques -------------------------------------------------------------
+const JAB_WIND = P(0.02, [0.5, -0.05], [-0.2, -0.5], [0.4, 1.9], [0.3, 2.1]);
+const JAB_HIT = P(0.25, [0.6, 0.0], [-0.3, -0.6], [1.57, 1.57], [0.2, 2.2], { headTilt: -0.1 });
+
+const CROSS_WIND = P(-0.05, [0.5, -0.05], [-0.2, -0.5], [0.8, 2.4], [-0.3, 1.0]);
+const CROSS_HIT = P(0.35, [0.7, 0.05], [-0.45, -0.7], [0.4, 2.2], [1.6, 1.57], { headTilt: -0.15 });
+
+const KICK_WIND = P(-0.1, [0.9, -0.4], [-0.05, -0.2], [0.9, 2.4], [-0.6, -0.2]);
+const KICK_HIT = P(-0.3, [1.95, 1.95], [0.05, -0.05], [0.4, 1.2], [-1.2, -0.9], { headTilt: 0.15 });
+
+const AIR_WIND = P(0.0, [1.2, -0.6], [0.6, -0.9], [1.0, 2.5], [-0.7, -0.2], { airborne: true });
+const AIR_HIT = P(-0.15, [1.2, 1.3], [0.4, -0.8], [-0.4, 0.3], [-1.3, -1.0], { airborne: true });
+
+export const POSES = {
+  idle: (t) => {
+    const b = Math.sin(t * 3);
+    return P(0.1 + b * 0.02, [0.5, -0.05], [-0.15, -0.5], [0.7 + b * 0.06, 2.3 + b * 0.05], [0.3 + b * 0.05, 2.0]);
+  },
+  walk: (t) => {
+    const s = Math.sin(t * 9);
+    const c = Math.cos(t * 9);
+    const tf = 0.55 * s;
+    const tb = -0.55 * s;
+    return P(0.15,
+      [tf, tf - 0.6 * Math.max(0, c)],
+      [tb, tb - 0.6 * Math.max(0, -c)],
+      [0.6 - 0.25 * s, 2.0], [0.2 + 0.35 * s, 1.5]);
+  },
+  jump: () => P(0.1, [1.1, 0.1], [0.2, -0.7], [2.4, 2.7], [-0.9, -0.4], { airborne: true }),
+  fall: (t) => {
+    const w = Math.sin(t * 10) * 0.1;
+    return P(0.05, [0.45, 0.05], [-0.3, -0.45], [1.9 + w, 2.3], [-1.4 - w, -1.0], { airborne: true });
+  },
+  dash: () => P(0.65, [1.0, 0.2], [-0.9, -0.7], [-1.0, -0.6], [-1.4, -1.1], { airborne: true, headTilt: -0.2 }),
+
+  attack1: (t, p) => keyframes([[0, GUARD], [0.18, JAB_WIND], [0.26, JAB_HIT], [0.5, JAB_HIT], [1, GUARD]], p),
+  attack2: (t, p) => keyframes([[0, GUARD], [0.18, CROSS_WIND], [0.25, CROSS_HIT], [0.45, CROSS_HIT], [1, GUARD]], p),
+  attack3: (t, p) => keyframes([[0, GUARD], [0.2, KICK_WIND], [0.27, KICK_HIT], [0.45, KICK_HIT], [1, GUARD]], p),
+  airAttack: (t, p) => keyframes([[0, AIR_WIND], [0.25, AIR_HIT], [0.6, AIR_HIT], [1, AIR_WIND]], p),
+
+  hurt: (t) => {
+    const s = Math.sin(t * 20) * 0.1;
+    return P(-0.4, [0.35, 0.1], [-0.2, -0.3], [-0.7 + s, -0.2], [-1.3 - s, -0.8], { headTilt: -0.35 });
+  },
+  ko: (t) => {
+    const k = smooth(Math.min(1, t / 0.45));
+    return mixPose(
+      P(-0.4, [0.35, 0.1], [-0.2, -0.3], [-0.7, -0.2], [-1.3, -0.8], { headTilt: -0.35 }),
+      P(0, [0.1, 0.05], [-0.1, -0.05], [-0.5, -0.3], [0.4, 0.6], { rot: -Math.PI / 2 }),
+      k,
+    );
+  },
+};
+
+export function getPose(anim, time, progress = 0) {
+  return (POSES[anim] || POSES.idle)(time, progress);
+}
