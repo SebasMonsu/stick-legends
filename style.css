@@ -17,3 +17,34 @@ body {
   background: #000;
   box-shadow: 0 0 40px rgba(0, 0, 0, 0.6);
 }
+
+/* ---- controles táctiles (solo aparecen en celular/tablet) ---- */
+.touch {
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.touch .pad, .touch .actions, .touch .menu { display: flex; gap: 10px; align-items: flex-end; pointer-events: auto; }
+.touch .menu { flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 40vw; }
+.touch button {
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  font: 10px "Press Start 2P", monospace;
+  color: #fff;
+  background: rgba(20, 20, 32, 0.45);
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  width: 64px; height: 64px;
+}
+.touch .dir { font-size: 22px; }
+.touch .act.hit { width: 76px; height: 76px; border-color: #ffd84a; }
+.touch .act.small { width: 56px; height: 56px; font-size: 7px; }
+.touch .menu button { width: auto; height: 28px; border-radius: 6px; padding: 0 8px; font-size: 7px; }
+.touch button.on { background: rgba(255, 216, 74, 0.5); }

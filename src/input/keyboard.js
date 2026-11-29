@@ -17,6 +17,16 @@ export class Keyboard {
   isHeld(codes) { return codes.some((c) => this.held.has(c)); }
   wasPressed(codes) { return codes.some((c) => this.pressed.has(c)); }
 
+  // Botones virtuales (controles táctiles): simulan apretar/soltar una tecla.
+  virtualDown(code) {
+    if (!this.held.has(code)) this.pressed.add(code);
+    this.held.add(code);
+  }
+
+  virtualUp(code) {
+    this.held.delete(code);
+  }
+
   // Se llama al final de cada tick de lógica.
   endTick() { this.pressed.clear(); }
 }

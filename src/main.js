@@ -3,14 +3,21 @@ import { AssetLoader } from './engine/assets.js';
 import { startLoop } from './engine/loop.js';
 import { CHARACTERS } from './characters/index.js';
 import { Game } from './game/game.js';
+import { setupTouchControls } from './input/touch.js';
 
 const canvas = document.getElementById('game');
 canvas.width = CONFIG.WIDTH;
 canvas.height = CONFIG.HEIGHT;
 
 // Escala entera (x2, x3, x4...) => píxeles perfectamente cuadrados y nítidos.
+// En pantallas chicas (celular) se usa una escala fraccionaria para que entre.
 function resize() {
-  const scale = Math.max(1, Math.floor(Math.min(innerWidth / CONFIG.WIDTH, innerHeight / CONFIG.HEIGHT)));
+  const bs = getComputedStyle(document.body);
+  const rs = getComputedStyle(document.documentElement);
+  const w = document.body.clientWidth - parseFloat(bs.paddingLeft) - parseFloat(bs.paddingRight) - 8;
+  const h = innerHeight - parseFloat(rs.paddingTop) - parseFloat(rs.paddingBottom) - 8;
+  const fit = Math.min(w / CONFIG.WIDTH, h / CONFIG.HEIGHT);
+  const scale = fit >= 1 ? Math.floor(fit) : fit;
   canvas.style.width = `${CONFIG.WIDTH * scale}px`;
   canvas.style.height = `${CONFIG.HEIGHT * scale}px`;
 }
@@ -36,5 +43,6 @@ await Promise.all([
 ]);
 
 const game = new Game(canvas, assets);
+if (setupTouchControls(game.keyboard)) game.hud.showHelp = false; // en celular, botones en pantalla
 window.game = game; // para inspeccionar desde la consola del navegador (F12)
 startLoop((dt) => game.update(dt), () => game.render(), CONFIG.FIXED_DT);
