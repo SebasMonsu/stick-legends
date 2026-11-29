@@ -40,6 +40,7 @@ export class Projectiles {
         continue;
       }
       for (const f of world.fighters) {
+        if (p.noHit) break;
         if (f === p.owner || f.isKO) continue;
         const last = p.hits.get(f);
         if (last !== undefined && (!p.rehit || p.age - last < p.rehit)) continue;

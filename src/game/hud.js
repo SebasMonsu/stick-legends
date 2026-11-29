@@ -14,7 +14,12 @@ const HELP = [
 
 // texto corto del estado del poder de cada luchador
 function statusLabel(f) {
+  if (f.weapon === 'blaster') return f.reload > 0 ? `RECARGA ${Math.ceil(f.reload / 60)}S` : `BLASTER ${f.ammo ?? 3}`;
   if (f.weapon) return WEAPON_NAMES[f.weapon];
+  for (const [name, t] of Object.entries(f.cooldowns)) {
+    const m = f.moves[name];
+    if (t > 0 && m && m.label) return `${m.label} ${Math.ceil(t / 60)}S`;
+  }
   if (f.flying) return 'VOLANDO';
   if (f.grav !== 'down') return 'GRAVEDAD!';
   return '';
@@ -81,7 +86,7 @@ export class Hud {
 
     // nombre
     const tag = `${left ? 'P1' : 'P2'}${f.controller.isCpu ? '·CPU' : ''}`;
-    pxText(ctx, `${tag} ${f.def.name.toUpperCase()}`, left ? bx + 2 : bx + W - 2, y + H + 6, '#ffffff', left ? 'left' : 'right', 8);
+    pxText(ctx, `${tag} ${(f.def.name.length > 18 ? f.def.shortName : f.def.name).toUpperCase()}`, left ? bx + 2 : bx + W - 2, y + H + 6, '#ffffff', left ? 'left' : 'right', 8);
 
     // rondas ganadas (rombos) y barra de impulso
     for (let i = 0; i < CONFIG.ROUNDS_TO_WIN; i++) {

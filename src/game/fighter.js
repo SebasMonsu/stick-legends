@@ -76,6 +76,8 @@ export class Fighter {
     this.weapon = this.def.startWeapon || null;
     this.hidden = new Set();       // accesorios ocultos (ej. la aureola cuando está lanzada)
     this.portalLock = null;
+    this.ammo = undefined;
+    this.reload = 0;
     this.trail = [];
     this.lastIntent = emptyIntent();
   }
@@ -286,7 +288,9 @@ export class Fighter {
 
   // ---- ataques y poderes
   getMove(name) {
-    const set = this.weapon && this.weaponMoves[this.weapon];
+    // sin balas (recargando): ataca normal cuerpo a cuerpo
+    const reloading = this.weapon === 'blaster' && this.ammo !== undefined && this.ammo <= 0;
+    const set = !reloading && this.weapon && this.weaponMoves[this.weapon];
     return (set && set[name]) || this.moves[name];
   }
 

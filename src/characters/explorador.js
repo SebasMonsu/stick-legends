@@ -1,5 +1,5 @@
 import { defineCharacter } from './base.js';
-import { cycleWeapon, fireBullet } from '../powers/weapons.js';
+import { cycleWeapon, fireBullet, updateAmmo } from '../powers/weapons.js';
 
 // Explorador verde con visor: usa armas (espada o bláster).
 const SHOT = { anim: 'shoot', startup: 3, active: 1, recovery: 9, hitbox: null, smear: false, next: null, lunge: 0, onActive: fireBullet };
@@ -8,7 +8,7 @@ export default defineCharacter({
   id: 'explorador',
   name: 'Explorador Verde',
   shortName: 'EXPLORADOR',
-  powers: ['Cambiar arma (E): espada o bláster', 'Espada: más alcance y daño', 'Bláster: dispara'],
+  powers: ['Cambiar arma (E): espada o bláster', 'Espada: más alcance y daño', 'Bláster: 3 tiros y recarga 2s (mientras, golpea)'],
   colors: { body: '#2f6f5a', bodyBack: '#1f4a3d', accent: '#4aa8ff', accent2: '#d8f0ff', smear: '#bfe8ff' },
   accessories: ['helmet', 'visor', 'weapon'],
   stats: { jumpVelocity: 690, airAccel: 1600 },
@@ -23,4 +23,5 @@ export default defineCharacter({
     blaster: { jab1: SHOT, air: { ...SHOT, float: false } },
   },
   special: cycleWeapon,
+  update: updateAmmo,
 });

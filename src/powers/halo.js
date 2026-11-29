@@ -5,15 +5,18 @@ export function throwHalo(f, world) {
   if (f.haloOut) return;
   f.haloOut = true;
   f.hidden.add('halo');
-  const start = f.localToWorld(f.facing * 4, -64);
+  const start = f.localToWorld(f.facing * 12, -36); // sale a la altura del pecho
   const d = f.forward;
   world.projectiles.add({
-    owner: f, kind: 'halo', x: start.x, y: start.y, w: 16, h: 10,
+    owner: f, kind: 'halo', x: start.x, y: start.y, w: 18, h: 18,
     vx: d.x * 520, vy: d.y * 520, life: 240, solid: false, pierce: true,
     hit: { damage: 6, knockback: { x: 220, y: 140 }, hitstun: 18, hitstop: 4, shake: 1.5 },
-    update(p, dt) {
+    update(p, dt, world) {
       if (p.age < 32) {
         p.vx *= 0.975; p.vy *= 0.975;
+        // se acomoda a la altura del rival para no pasarle por arriba
+        const rival = world.fighters.find((o) => o !== f && !o.isKO);
+        if (rival && f.grav === 'down') p.vy = (rival.center.y - p.y) * 4;
       } else {
         if (!p.returning) { p.returning = true; p.hits.clear(); }
         const target = f.localToWorld(0, -64);

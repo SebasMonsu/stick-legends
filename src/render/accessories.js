@@ -122,6 +122,36 @@ export const ACCESSORIES = {
     },
   },
 
+  // Puño gigante del Azul: el brazo se estira, la mano crece, golpea y vuelve
+  giantFist: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors, anim, fighter }) {
+      if (anim !== 'giantPunch' || !fighter || !fighter.move) return;
+      const m = fighter.move;
+      const t = fighter.moveTick;
+      const total = m.startup + m.active + m.recovery;
+      let ext; // 0..1 cuánto está estirado
+      if (t < m.startup) ext = (t / m.startup) * 0.15;
+      else if (t < m.startup + 4) ext = 0.15 + ((t - m.startup) / 4) * 0.85;
+      else if (t < m.startup + m.active) ext = 1;
+      else ext = Math.max(0, 1 - (t - m.startup - m.active) / (total - m.startup - m.active - 4));
+      const grow = 1 + ext * 2.4;
+      const reach = 8 + ext * 56;
+      const hand = { x: sk.shoulder.x + reach, y: sk.shoulder.y - 1 };
+      line(ctx, T(sk.shoulder), T(hand), 3, colors.body);
+      line(ctx, T(off(sk.shoulder, 0, -1)), T(off(hand, 0, -1)), 1, colors.accent2);
+      const c = T(hand);
+      const R = Math.round(3 * K * grow);
+      pxCircle(ctx, c.x, c.y, R + 1, '#0b2a55');
+      pxCircle(ctx, c.x, c.y, R, colors.body);
+      pxCircle(ctx, c.x - 2, c.y - 2, Math.max(1, R - 3), '#7fd0ff');
+      // nudillos
+      const kx = T(off(hand, 2.2 * grow, 0));
+      for (let i = -1; i <= 1; i++) pxRect(ctx, kx.x, kx.y + i * Math.round(R / 2), 2, 2, '#0b2a55');
+      if (ext > 0.95) pxRing(ctx, c.x, c.y, R + 4, R + 4, '#ffffff', 1);
+    },
+  },
+
   // Mira en la cabeza (Rojo Portal)
   crosshair: {
     layer: 'front',

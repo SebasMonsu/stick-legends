@@ -5,8 +5,8 @@ import { pxLine, pxRect } from '../render/pixel.js';
 export function fireLaser(f, world) {
   world.projectiles.add({
     owner: f, kind: 'laser', x: f.x, y: f.y, w: 1, h: 1, life: 999,
-    solid: false, pierce: true, rehit: 6,
-    hit: { damage: 3, knockback: { x: 70, y: 0 }, hitstun: 12, hitstop: 1, shake: 0.6 },
+    solid: false, pierce: true, rehit: 8,
+    hit: { damage: 1.6, knockback: { x: 50, y: 0 }, hitstun: 10, hitstop: 1, shake: 0.5 },
     update(p, dt, w) {
       if (f.state !== 'attack' || !f.move || f.move.name !== 'laser' || f.isKO) { p.dead = true; return; }
       const eye = f.localToWorld(f.facing * 9, -53);

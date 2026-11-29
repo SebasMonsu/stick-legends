@@ -7,7 +7,7 @@ export default defineCharacter({
   name: 'Entidad Oscura',
   shortName: 'ENTIDAD',
   role: 'enemigo',
-  powers: ['Ataca con 4 manos', 'Golpes muy rápidos', 'Ráfaga de garras (E)'],
+  powers: ['Ataca con 4 manos', 'Golpes muy rápidos', 'Ráfaga de garras (E, recarga 4s)'],
   colors: { body: '#2a2a31', bodyBack: '#1b1b21', accent: '#5c5c68', accent2: '#ff2626', smear: '#ff6a6a' },
   accessories: ['bigTentacle', 'clawArms', 'claws', 'eyes'],
   stats: { maxHealth: 120, walkSpeed: 150, weight: 1.15, jumpVelocity: 610, dashSpeed: 520 },
@@ -19,7 +19,7 @@ export default defineCharacter({
     flurry: {
       anim: 'flurry', startup: 3, active: 30, recovery: 10, hitInterval: 3, smear: false,
       damage: 2, knockback: { x: 40, y: 0 }, hitstun: 10, hitstop: 1, shake: 0.4, lunge: 80,
-      hitbox: { x: 4, y: -56, w: 32, h: 32 }, cost: 25, cooldown: 45,
+      hitbox: { x: 4, y: -56, w: 32, h: 32 }, cost: 25, cooldown: 240, label: 'RAFAGA', // recarga: 4 segundos
     },
   },
   special: (f, world) => f.startMove('flurry', world),

@@ -12,7 +12,22 @@ export function cycleWeapon(f, world) {
   world.effects.text(c.x, c.y - 44, f.weapon ? WEAPON_NAMES[f.weapon] : 'SIN ARMA', '#bfe8ff');
 }
 
+export const MAG_SIZE = 3;          // disparos antes de recargar
+export const RELOAD_TICKS = 120;    // 2 segundos
+
+// se llama cada tick (desde el archivo del Explorador)
+export function updateAmmo(f) {
+  if (f.ammo === undefined) f.ammo = MAG_SIZE;
+  if (f.reload > 0 && --f.reload === 0) f.ammo = MAG_SIZE;
+}
+
 export function fireBullet(f, world) {
+  if (f.ammo <= 0) return;
+  f.ammo--;
+  if (f.ammo === 0) {
+    f.reload = RELOAD_TICKS;
+    world.effects.text(f.center.x, f.center.y - 44, 'RECARGANDO', '#9fe8ff');
+  }
   const hand = f.localToWorld(f.facing * 26, -42);
   const d = f.forward;
   world.effects.burst(hand.x, hand.y, 8, '#9fe8ff');
