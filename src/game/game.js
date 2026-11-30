@@ -193,6 +193,7 @@ export class Game {
 
   step(dt) {
     if (this.screenFlash > 0) this.screenFlash--;
+    if (this.impact && this.impact.ticks > 0) this.impact.ticks--;
     this.camera.update(this.fighters);
 
     // "hitstop": congelamos a los luchadores unos frames al impactar,
@@ -249,6 +250,9 @@ export class Game {
         this.slowmo = 60;
         this.screenFlash = 4;
         this.camera.addShake(8);
+        const c = loser.center;
+        this.effects.explosion(c.x, c.y, 46);
+        this.impact = { x: c.x, y: c.y, ticks: 6 };
       }
     } else if (this.roundState === 'ko' && --this.roundTimer <= 0) {
       if (this.wins.some((w) => w >= CONFIG.ROUNDS_TO_WIN)) this.backToMenu();
@@ -298,8 +302,27 @@ export class Game {
       ctx.fillStyle = `rgba(255,255,255,${0.12 * this.screenFlash})`;
       ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
     }
+    if (this.impact && this.impact.ticks > 0) this.drawImpactFrame(ctx, camX);
     this.hud.draw(ctx, this);
     this.drawFocusHint(ctx);
+  }
+
+  // "impact frame": la pantalla se oscurece un instante y salen líneas desde el golpe
+  drawImpactFrame(ctx, camX) {
+    const im = this.impact;
+    const x = im.x - camX;
+    const y = im.y;
+    ctx.fillStyle = im.ticks > 2 ? 'rgba(0,0,0,0.6)' : 'rgba(255,255,255,0.25)';
+    ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
+    ctx.fillStyle = im.ticks > 2 ? '#ffffff' : '#111111';
+    for (let i = 0; i < 28; i++) {
+      const a = (i / 28) * Math.PI * 2 + ((i * 7) % 5) * 0.05;
+      const r0 = 26 + ((i * 13) % 20);
+      const len = 120 + ((i * 37) % 260);
+      for (let r = r0; r < r0 + len; r += 2) {
+        ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 2, 2);
+      }
+    }
   }
 
   drawFocusHint(ctx) {

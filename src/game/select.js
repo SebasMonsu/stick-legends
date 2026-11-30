@@ -8,12 +8,13 @@ import { pxRect, pxText } from '../render/pixel.js';
 import { drawStickman } from '../render/stickman.js';
 
 // Menú: 1) elegí tu luchador  2) elegí el rival (CPU o Jugador 2)  3) elegí el escenario.
-const COLS = 4;
-const CW = 140;
-const CH = 100;
-const GAP = 10;
+const COLS = 6;
+const CW = 94;
+const CH = 72;
+const GAP = 8;
 const GX = (CONFIG.WIDTH - (COLS * CW + (COLS - 1) * GAP)) / 2;
-const GY = 54;
+const GY = 50;
+const ROWS = 3;
 const MAP_W = 190;
 const MAP_H = 107;
 const MAP_COLS = 3;
@@ -217,12 +218,12 @@ export class SelectScreen {
       ctx.beginPath();
       ctx.rect(r.x, r.y + bob, r.w, r.h - 16);
       ctx.clip();
-      drawStickman(ctx, ch, r.x + r.w / 2, r.y + r.h - 18 + bob, 1, on ? 'idle' : 'idle', on ? time : 0.4, 0, { globalTime: time });
+      drawStickman(ctx, ch, r.x + r.w / 2, r.y + r.h - 18 + bob, 1, 'idle', on ? time : 0.4, 0, { globalTime: time, scale: 1.1 });
       ctx.restore();
       pxText(ctx, ch.shortName.toUpperCase(), r.x + r.w / 2, r.y + r.h - 12 + bob, on ? '#ffd84a' : '#ffffff', 'center', 8);
       if (ch.role === 'enemigo') {
-        pxRect(ctx, r.x + 3, r.y + 3 + bob, 66, 12, '#b81d1d');
-        pxText(ctx, 'ENEMIGO', r.x + 6, r.y + 5 + bob, '#ffffff', 'left', 8, null);
+        pxRect(ctx, r.x + 2, r.y + 2 + bob, 62, 11, '#b81d1d');
+        pxText(ctx, 'ENEMIGO', r.x + 4, r.y + 4 + bob, '#ffffff', 'left', 8, null);
       }
       if (this.step === 1 && this.picks[0] === i) {
         pxRect(ctx, r.x + r.w - 27, r.y + 3 + bob, 24, 12, '#2a7fff');
@@ -232,12 +233,12 @@ export class SelectScreen {
 
     // panel de información del seleccionado
     const ch = CHARACTERS[sel];
-    const y = GY + 2 * (CH + GAP) - 2;
-    pxRect(ctx, GX, y, W_PANEL(), 54, '#0c0c12');
-    pxRect(ctx, GX + 1, y + 1, W_PANEL() - 2, 52, '#1a1f38');
-    pxText(ctx, ch.name.toUpperCase(), GX + 8, y + 6, ch.colors.accent2 && ch.role !== 'enemigo' ? '#ffffff' : '#ff6a6a', 'left', 8);
-    const lines = wrap(`PODERES: ${ch.powers.join(' · ')}`, 70);
-    lines.slice(0, 3).forEach((l, i) => pxText(ctx, l, GX + 8, y + 20 + i * 10, '#cfd6ff', 'left', 8, null));
+    const y = GY + ROWS * (CH + GAP);
+    pxRect(ctx, GX, y, W_PANEL(), 38, '#0c0c12');
+    pxRect(ctx, GX + 1, y + 1, W_PANEL() - 2, 36, '#1a1f38');
+    pxText(ctx, ch.name.toUpperCase(), GX + 6, y + 4, ch.role !== 'enemigo' ? '#ffffff' : '#ff6a6a', 'left', 8);
+    const lines = wrap(`PODERES: ${ch.powers.join(' · ')}`, 73);
+    lines.slice(0, 2).forEach((l, i) => pxText(ctx, l, GX + 6, y + 15 + i * 10, '#cfd6ff', 'left', 8, null));
   }
 
   drawMaps(ctx, time) {

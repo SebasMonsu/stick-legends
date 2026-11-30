@@ -16,6 +16,11 @@ export function applyHit(attacker, target, hit, world, ix, iy, dir) {
   if (h.damage >= 4) world.effects.burst(ix, iy, 10 + h.damage * 1.5);
   world.effects.text(ix, iy - 18, String(h.damage), h.damage >= 10 ? '#ffb02e' : '#ffffff');
   if (h.damage >= 10) world.screenFlash = 3;
+  // golpes muy fuertes: explosión + "impact frame" (pantalla oscura con líneas de impacto)
+  if (h.damage >= 12 || hit.explode) {
+    world.effects.explosion(ix, iy, 14 + h.damage * 1.4);
+    world.impact = { x: ix, y: iy, ticks: 4 };
+  }
   if (hit.onHit) hit.onHit(attacker, target, world);
   return true;
 }

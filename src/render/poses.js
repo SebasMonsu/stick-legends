@@ -114,6 +114,12 @@ export const POSES = {
     [0.7, P(0.4, [1.0, 0.4], [-0.8, -1.0], [1.57, 1.57], [-0.5, -0.2])],
     [1, GUARD],
   ], p),
+  // en moto: sentado, brazos al manubrio
+  ride: (t) => P(0.4, [1.45, 0.25], [1.3, 0.15], [1.25, 1.65], [1.15, 1.55], { bob: Math.sin(t * 30) * 0.3, headTilt: -0.3 }),
+  // cayendo con fuerza: rodillas arriba y puños hacia abajo
+  slam: () => P(0.15, [1.7, -0.2], [1.2, -0.6], [0.3, 0.1], [-0.2, -0.1], { airborne: true, headTilt: 0.3 }),
+  // tirando el gancho hacia arriba
+  grappleUp: () => P(0.0, [0.5, -0.05], [-0.25, -0.55], [2.4, 2.45], [0.4, 1.8], { headTilt: -0.3 }),
   shoot: () => P(0.02, [0.55, 0.0], [-0.25, -0.55], [1.57, 1.57], [0.5, 1.9]),
 
   hurt: (t) => {

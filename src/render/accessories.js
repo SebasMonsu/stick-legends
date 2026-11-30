@@ -1,4 +1,5 @@
 import { pxLine, pxRect, pxRing, pxCircle } from './pixel.js';
+import { shade } from './color.js';
 
 // Accesorios del stickman procedural. Cada uno se dibuja en una capa:
 //   'back'  (detrás del cuerpo), 'mid' (entre torso y extremidades delanteras), 'front'.
@@ -152,6 +153,148 @@ export const ACCESSORIES = {
     },
   },
 
+  // Pelota en la mano (Verde Fútbol)
+  ballHand: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const c = T(off(sk.handF, 2.5, 0));
+      pxCircle(ctx, c.x, c.y, Math.round(3.6 * K), '#1d5a3c');
+      pxCircle(ctx, c.x, c.y, Math.round(3.6 * K) - 1, colors.accent2);
+      pxRing(ctx, c.x, c.y, 2.2 * K, 2.2 * K, colors.accent, 1);
+    },
+  },
+
+  // Sombrero de paja con rayas
+  strawHat: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const h = sk.head;
+      line(ctx, T(off(h, -8, -2.5)), T(off(h, 8, -2.5)), 2, colors.accent);
+      line(ctx, T(off(h, -7, -1.5)), T(off(h, 7, -1.5)), 1, '#8a6a2a');
+      for (let y = -3.5; y >= -7; y -= 1) line(ctx, T(off(h, -4 + (y + 7) * 0.2, y)), T(off(h, 4 - (y + 7) * 0.2, y)), 1, y % 2 ? colors.accent : '#a88038');
+    },
+  },
+
+  // Círculos dorados / rosas en manos y pies
+  handOrbs: {
+    layer: 'front',
+    draw({ ctx, S, colors }) {
+      const r = Math.round(1.6 * K);
+      for (const p of [S.handF, S.handB, S.footF, S.footB]) {
+        pxCircle(ctx, p.x, p.y, r + 1, shade(colors.accent2, -0.45));
+        pxCircle(ctx, p.x, p.y, r, colors.accent2);
+      }
+    },
+  },
+
+  // Moto del Piloto Azul (solo mientras maneja)
+  motorcycle: {
+    layer: 'mid',
+    draw({ ctx, T, colors, fighter, time }) {
+      if (!fighter || !(fighter.riding > 0)) return;
+      const P = (x, y) => T({ x, y });
+      const spin = time * 30;
+      for (const wx of [-12, 12]) {
+        const c = P(wx, -5);
+        pxCircle(ctx, c.x, c.y, Math.round(5.2 * K), '#1c1c24');
+        pxCircle(ctx, c.x, c.y, Math.round(2.6 * K), '#8a93a3');
+        pxCircle(ctx, c.x, c.y, Math.round(1.2 * K), '#3a4250');
+        const a = spin + wx;
+        pxRect(ctx, c.x + Math.cos(a) * 2 * K, c.y + Math.sin(a) * 2 * K, 2, 2, '#ffffff');
+      }
+      // cuerpo de la moto
+      line(ctx, P(-14, -9), P(12, -9), 3.5, colors.accent);
+      line(ctx, P(-7, -12), P(10, -12), 3, '#7a8598');
+      line(ctx, P(2, -13.5), P(14, -13), 2, colors.accent2);
+      line(ctx, P(11, -9), P(12, -5), 2, '#3a4250');
+      line(ctx, P(-14, -9), P(-12, -5), 2, '#3a4250');
+      line(ctx, P(8, -12), P(9, -16), 1, '#2a2f38');   // manubrio
+      const head = P(14.5, -11);
+      pxRect(ctx, head.x - 1, head.y - 1, 3, 3, '#ffe9a8');
+      if (Math.floor(time * 20) % 2) {
+        const ex = P(-16, -8);
+        pxRect(ctx, ex.x - 2, ex.y, 3, 2, '#9aa0a8');
+      }
+    },
+  },
+
+  // Bufanda roja con puntas al viento
+  scarf: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors, time, vx }) {
+      const n = sk.neck;
+      const flow = Math.min(8, Math.abs(vx) / 40);
+      line(ctx, T(off(n, -2, 0)), T(off(n, 3, 0)), 2, colors.accent);
+      line(ctx, T(off(n, -2, -1)), T(off(n, 2, -1)), 2, shade(colors.accent, -0.25));
+      const w = Math.sin(time * 9);
+      line(ctx, T(off(n, -2, 0)), T(off(n, -9 - flow, 2 + w)), 2, colors.accent);
+      line(ctx, T(off(n, -2, 1)), T(off(n, -8 - flow, 5 - w)), 2, shade(colors.accent, -0.2));
+    },
+  },
+
+  // Mochila en la espalda
+  backpack: {
+    layer: 'back',
+    draw({ ctx, sk, T, colors }) {
+      const top = lerpP(sk.neck, sk.hip, 0.15);
+      const bot = lerpP(sk.neck, sk.hip, 0.85);
+      line(ctx, T(off(top, -3.5, 0)), T(off(bot, -3.5, 0)), 5, colors.accent2);
+      line(ctx, T(off(top, -5, 1)), T(off(bot, -5, -1)), 1, shade(colors.accent2, -0.35));
+      line(ctx, T(off(top, -1, 0)), T(off(top, -4, 0)), 1, '#1a1a1a');
+    },
+  },
+
+  // Brazo gigante y musculoso (Rojo Fuerte)
+  bigArm: {
+    layer: 'front',
+    draw({ ctx, sk, T, S, colors }) {
+      const dark = shade(colors.body, -0.45);
+      line(ctx, T(sk.shoulder), T(sk.elbowF), 4.2, dark);
+      line(ctx, T(sk.elbowF), T(sk.handF), 3.6, dark);
+      line(ctx, T(sk.shoulder), T(sk.elbowF), 3.4, colors.body);
+      line(ctx, T(sk.elbowF), T(sk.handF), 2.8, colors.body);
+      const bicep = T(lerpP(sk.shoulder, sk.elbowF, 0.5));
+      pxCircle(ctx, bicep.x, bicep.y, Math.round(2.6 * K) + 1, dark);
+      pxCircle(ctx, bicep.x, bicep.y, Math.round(2.6 * K), colors.body);
+      pxCircle(ctx, bicep.x - 1, bicep.y - 1, Math.round(1.2 * K), colors.accent2);
+      const sh = S.shoulder;
+      pxCircle(ctx, sh.x, sh.y, Math.round(2.4 * K), colors.body);
+      const fist = S.handF;
+      pxCircle(ctx, fist.x, fist.y, Math.round(2.7 * K) + 1, dark);
+      pxCircle(ctx, fist.x, fist.y, Math.round(2.7 * K), colors.body);
+      pxRect(ctx, fist.x - 2, fist.y - 3, 2, 2, colors.accent2);
+    },
+  },
+
+  // Máscara con rejilla de puntitos
+  gridMask: {
+    layer: 'front',
+    draw({ ctx, S, facing }) {
+      const r = Math.round(4.2 * K);
+      pxCircle(ctx, S.head.x, S.head.y, r + 1, '#1e1c1a');
+      pxCircle(ctx, S.head.x, S.head.y, r, '#3a3633');
+      const fx = S.head.x + facing * 1;
+      pxRect(ctx, fx - 4, S.head.y - 4, 9, 8, '#8a8078');
+      for (let y = -3; y <= 2; y += 2) for (let x = -3; x <= 3; x += 2) pxRect(ctx, fx + x, S.head.y + y, 1, 1, '#1e1c1a');
+    },
+  },
+
+  // Cuerdas enrolladas en los brazos y colgando
+  ropeArms: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors, time }) {
+      for (const [e, h] of [['elbowF', 'handF'], ['elbowB', 'handB']]) {
+        for (let k = 0.2; k < 0.95; k += 0.25) {
+          const p = T(lerpP(sk[e], sk[h], k));
+          pxRect(ctx, p.x - 2, p.y - 1, 4, 2, colors.accent2);
+        }
+      }
+      const sw = Math.sin(time * 4) * 1.5;
+      line(ctx, T(sk.elbowF), T(off(sk.elbowF, -1 + sw, 8)), 1, colors.accent2);
+      line(ctx, T(sk.elbowB), T(off(sk.elbowB, 1 - sw, 9)), 1, colors.accent2);
+    },
+  },
+
   // Mira en la cabeza (Rojo Portal)
   crosshair: {
     layer: 'front',
@@ -174,6 +317,15 @@ export const ACCESSORIES = {
       const L = Math.hypot(dx, dy) || 1;
       const u = { x: dx / L, y: dy / L };
       const at = (k2, n = 0) => T(off(sk.handF, u.x * k2 - u.y * n, u.y * k2 + u.x * n));
+      if (w === 'sable') {
+        // sable gigante: hoja ancha y larga
+        line(ctx, at(-3, -3), at(-3, 3), 1, '#c9a040');
+        line(ctx, at(-6), at(-3), 2, '#8a1a1a');
+        line(ctx, at(0, 0.5), at(26, 0.5), 4, '#c9ced8');
+        line(ctx, at(0, -1.3), at(26, -1.3), 1, '#ffffff');
+        line(ctx, at(24, 0), at(29, -1), 2, '#c9ced8');
+        return;
+      }
       if (w === 'espada') {
         line(ctx, at(-2, -2), at(-2, 2), 1, '#c9a040');   // guarda
         line(ctx, at(-4), at(-2), 2, '#5a3d20');           // mango

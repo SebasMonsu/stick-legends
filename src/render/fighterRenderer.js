@@ -56,7 +56,7 @@ function drawSmear(ctx, f) {
 
 export function drawFighter(ctx, f, globalTime, world) {
   // sombra en el piso que tenga debajo
-  if (f.grav === 'down' && world) {
+  if (f.grav === 'down' && world && !(f.invisible > 0)) {
     const gy = world.level.groundBelow(f.x, f.y - 1);
     if (gy !== null) {
       const sh = Math.max(4, 13 - Math.max(0, (gy - f.y) / 12));
@@ -74,7 +74,9 @@ export function drawFighter(ctx, f, globalTime, world) {
 
   const anim = f.animName();
   const progress = f.move ? f.moveProgress : null;
-  const alpha = f.invuln > 0 && f.state !== 'dash' && Math.floor(globalTime * 30) % 2 ? 0.5 : 1;
+  let alpha = f.invuln > 0 && f.state !== 'dash' && Math.floor(globalTime * 30) % 2 ? 0.5 : 1;
+  // invisible: casi no se ve (un brillito de vez en cuando)
+  if (f.invisible > 0) alpha = f.invisible < 40 && Math.floor(globalTime * 15) % 2 ? 0.5 : Math.floor(globalTime * 4) % 5 === 0 ? 0.14 : 0.07;
   withFrame(ctx, f.x, f.y, f.G.angle, () => {
     drawPose(ctx, f, anim, f.anim.time, progress, {
       facing: f.facing, alpha, flash: f.flash > 0, vx: f.vx, globalTime, fighter: f, hidden: f.hidden,

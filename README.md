@@ -50,6 +50,13 @@ Hay 5 escenarios: Bosque, Ciudad, Templo del Cielo, Volcán y Laboratorio. En la
 | Explorador Verde | Cambia de arma (E): espada o bláster |
 | Rojo Portal | Pone portal A/B (E), agujero negro que atrae a todos (Q, 1 vez por partido) |
 | Azul Multi-Extremidades | Golpes rápidos (poder por definir) |
+| Verde Fútbol | Patea su pelota, que rebota unas veces (E) |
+| Sombrero Invisible | Invisible 4 s (E), tira su sombrero que vuelve (Q) |
+| Rosa Veloz | Modo velocidad 5 s: más rápida y pega más fuerte (E) |
+| Piloto Azul | Moto (E): si choca al rival o apretás golpe, explota |
+| Sable Rojo | Sable gigante 6 s: ancho, muy fuerte y corre más rápido (E) |
+| Rojo Fuerte | Súper fuerza, golpe de fuerza (E), en el aire sin saltos: cae con fuerza al piso |
+| Máscara de Cuerdas | Lazo que atrapa y trae al rival (E), gancho para colgarse (Q) |
 | Entidad Oscura (ENEMIGO) | 4 manos con garras, ataques muy rápidos, ráfaga de garras (E) |
 
 Los poderes gastan **energía** (barra amarilla debajo de la vida), que se recarga sola.

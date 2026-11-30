@@ -14,6 +14,9 @@ const HELP = [
 
 // texto corto del estado del poder de cada luchador
 function statusLabel(f, game) {
+  if (f.invisible > 0) return `INVISIBLE ${Math.ceil(f.invisible / 60)}S`;
+  if (f.riding > 0) return `MOTO ${Math.ceil(f.riding / 60)}S`;
+  if (f.buff) return `${f.buff.label} ${Math.ceil(f.buff.ticks / 60)}S`;
   if (f.stats.wallWalk && f.grav !== 'down') return `GRAVEDAD ${Math.ceil((f.stats.wallTime - f.wallTicks) / 60)}S`;
   if (f.weapon === 'blaster') return f.reload > 0 ? `RECARGA ${Math.ceil(f.reload / 60)}S` : `BLASTER ${f.ammo ?? 3}`;
   if (f.weapon) return WEAPON_NAMES[f.weapon];

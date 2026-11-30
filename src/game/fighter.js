@@ -27,7 +27,8 @@ const approach = (v, target, amount) => (v < target ? Math.min(target, v + amoun
 export class Fighter {
   constructor({ character, sheet, controller, x, facing, slot }) {
     this.def = character;
-    this.stats = character.stats;
+    this.baseStats = character.stats;
+    this.stats = { ...character.stats };
     this.moves = resolveMoves(character.moves);
     this.weaponMoves = {};
     for (const [w, ov] of Object.entries(character.weaponMoves || {})) this.weaponMoves[w] = resolveMoves(ov, this.moves);
@@ -52,6 +53,12 @@ export class Fighter {
     this.onGround = true;
     this.contacts = { left: false, right: false, up: false, down: true };
     this.flying = false;
+    this.stats = { ...this.baseStats };
+    this.buff = null;           // mejora temporal (velocidad, sable...)
+    this.invisible = 0;         // ticks de invisibilidad
+    this.riding = 0;            // ticks en moto
+    this.animOverride = null;
+    this.ropeOut = false;
     this.health = this.stats.maxHealth;
     this.displayHealth = this.health;
     this.energy = 100;
@@ -135,6 +142,25 @@ export class Fighter {
     this.depenetrate(world);
   }
 
+  // ---- mejoras temporales: { ticks, label, stats: {...}, weapon, trail }
+  applyBuff(buff, world) {
+    this.buff = { ...buff };
+    this.stats = { ...this.baseStats, ...(buff.stats || {}) };
+    if (buff.weapon) this.weapon = buff.weapon;
+    const c = this.center;
+    world.effects.ring(c.x, c.y, buff.color || '#ffffff', 30);
+    world.effects.burst(c.x, c.y, 24, buff.color || '#ffffff');
+    if (buff.label) world.effects.text(c.x, c.y - 44, `¡${buff.label}!`, buff.color || '#ffffff');
+  }
+
+  endBuff(world) {
+    if (!this.buff) return;
+    if (this.buff.weapon && this.weapon === this.buff.weapon) this.weapon = null;
+    this.buff = null;
+    this.stats = { ...this.baseStats };
+    world.effects.dust(this.x, this.y, 5);
+  }
+
   setState(s) {
     if (this.state !== s) {
       this.state = s;
@@ -157,6 +183,8 @@ export class Fighter {
     this.jumpBuffer = inp.jumpPressed ? CONFIG.JUMP_BUFFER_TICKS : Math.max(0, this.jumpBuffer - 1);
     if (!this.flying) this.energy = Math.min(100, this.energy + this.stats.energyRegen * (this.onGround ? 1 : 0.5) * dt);
     if (this.gravTimer > 0 && --this.gravTimer === 0 && !this.stats.wallWalk) this.setGravity('down', world);
+    if (this.invisible > 0 && --this.invisible === 0) world.effects.dust(this.x, this.y - 20, 6);
+    if (this.buff && --this.buff.ticks <= 0) this.endBuff(world);
     // Vaquero: tiempo límite en paredes / techo
     if (this.wallBlock > 0) this.wallBlock--;
     if (this.stats.wallWalk) {
@@ -225,6 +253,11 @@ export class Fighter {
         this.doJump(s.jumpVelocity * 0.88, world, true);
       } else if (s.canFly && this.energy > 15 && this.grav === 'down') {
         this.startFlight(world);
+        return;
+      } else if (this.def.groundPound && this.grav === 'down') {
+        // sin saltos en el aire: cae con fuerza contra el piso (Rojo Fuerte)
+        this.jumpBuffer = 0;
+        this.def.groundPound(this, world);
         return;
       }
     }
@@ -509,12 +542,16 @@ export class Fighter {
     this.flying = false;
     world.effects.dust(this.x, this.y, this.lvy > 600 ? 9 : 4);
     if (this.state === STATE.JUMP || this.state === STATE.FALL) this.setState(STATE.IDLE);
-    if (this.state === STATE.ATTACK && this.move && this.move.name === 'air') this.endMove();
+    if (this.state === STATE.ATTACK && this.move && this.move.onLand) {
+      this.move.onLand(this, world);
+      this.endMove();
+    } else if (this.state === STATE.ATTACK && this.move && this.move.name === 'air') this.endMove();
     if (this.isKO) world.camera.addShake(2);
   }
 
   // ---------------------------------------------------------------- animación
   animName() {
+    if (this.animOverride && this.state !== STATE.KO) return this.animOverride;
     if (this.state === STATE.ATTACK && this.move) return this.move.anim;
     if (this.flying && this.state !== STATE.HURT && this.state !== STATE.DASH) {
       return Math.abs(this.vx) > 60 ? 'fly' : 'hover';
@@ -523,7 +560,8 @@ export class Fighter {
   }
 
   updateTrail() {
-    if (this.state === STATE.DASH || (this.flying && Math.abs(this.vx) > 150)) {
+    const fast = this.buff && this.buff.trail && Math.abs(this.vx) > 60 && this.stateTicks % 2 === 0;
+    if (this.state === STATE.DASH || fast || (this.flying && Math.abs(this.vx) > 150)) {
       this.trail.push({ x: this.x, y: this.y, facing: this.facing, angle: this.G.angle, anim: this.animName(), time: this.anim.time, life: 10 });
     }
     for (const t of this.trail) t.life--;

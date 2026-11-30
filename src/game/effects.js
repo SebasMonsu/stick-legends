@@ -8,10 +8,55 @@ export class Effects {
     this.rings = [];
     this.bursts = [];
     this.texts = [];
+    this.blasts = [];
+    this.smoke = [];
   }
 
   clear() {
-    for (const k of ['particles', 'puffs', 'rings', 'bursts', 'texts']) this[k].length = 0;
+    for (const k of ['particles', 'puffs', 'rings', 'bursts', 'texts', 'blasts', 'smoke']) this[k].length = 0;
+  }
+
+  // EXPLOSIÓN: bola de fuego, humo, escombros y onda expansiva
+  explosion(x, y, size = 30) {
+    this.blasts.push({ x, y, r: size * 0.3, max: size, life: 16, maxLife: 16 });
+    this.ring(x, y, '#ffffff', size * 1.4);
+    this.ring(x, y, '#ffb02e', size * 1.0);
+    for (let i = 0; i < size * 0.8; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 80 + Math.random() * size * 9;
+      this.particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120,
+        life: 18 + Math.random() * 20, size: Math.random() < 0.4 ? 3 : 2,
+        color: ['#ffd84a', '#ff8a2a', '#ff4a1a', '#3a3030'][Math.floor(Math.random() * 4)], gravity: 700,
+      });
+    }
+    for (let i = 0; i < size * 0.35; i++) {
+      this.smoke.push({
+        x: x + (Math.random() - 0.5) * size, y: y + (Math.random() - 0.5) * size * 0.6,
+        vx: (Math.random() - 0.5) * 40, vy: -20 - Math.random() * 50,
+        r: 3 + Math.random() * size * 0.25, life: 40 + Math.random() * 30, max: 70,
+      });
+    }
+  }
+
+  // onda de golpe contra el piso (polvo hacia los costados)
+  groundSlam(x, y, size = 60) {
+    this.ring(x, y, '#ffffff', size);
+    this.ring(x, y, '#e9e2d6', size * 0.7);
+    for (let i = 0; i < 18; i++) {
+      const dir = i % 2 ? 1 : -1;
+      this.puffs.push({
+        x: x + dir * Math.random() * 10, y: y - 2,
+        vx: dir * (120 + Math.random() * 260), vy: -20 - Math.random() * 60,
+        r: 2 + Math.random() * 3, life: 26 + Math.random() * 14, max: 40,
+      });
+    }
+    for (let i = 0; i < 14; i++) {
+      this.particles.push({
+        x, y: y - 2, vx: (Math.random() - 0.5) * 360, vy: -150 - Math.random() * 300,
+        life: 24 + Math.random() * 16, size: 2, color: '#6a5a4a', gravity: 900,
+      });
+    }
   }
 
   spark(x, y, dir, count = 8, color = '#fff6a0') {
@@ -59,6 +104,10 @@ export class Effects {
     }
     for (const r of this.rings) { r.r += (r.maxR - r.r) * 0.3; r.life--; }
     for (const b of this.bursts) b.life--;
+    for (const b of this.blasts) { b.r += (b.max - b.r) * 0.35; b.life--; }
+    for (const s of this.smoke) { s.x += s.vx * dt; s.y += s.vy * dt; s.vy *= 0.97; s.r += 0.12; s.life--; }
+    this.blasts = this.blasts.filter((b) => b.life > 0);
+    this.smoke = this.smoke.filter((s) => s.life > 0);
     for (const t of this.texts) { t.y += t.vy * dt; t.vy *= 0.9; t.life--; }
     this.particles = this.particles.filter((p) => p.life > 0);
     this.puffs = this.puffs.filter((p) => p.life > 0);
@@ -68,6 +117,18 @@ export class Effects {
   }
 
   draw(ctx) {
+    for (const s of this.smoke) {
+      ctx.globalAlpha = Math.min(0.75, s.life / s.max);
+      pxCircle(ctx, s.x, s.y, s.r, s.life > s.max * 0.75 ? '#6a5a50' : '#4a4444');
+      pxCircle(ctx, s.x - s.r * 0.3, s.y - s.r * 0.3, s.r * 0.5, '#7a706a');
+    }
+    for (const b of this.blasts) {
+      const k = b.life / b.maxLife; // 1 -> 0
+      ctx.globalAlpha = Math.min(1, k * 1.5);
+      pxCircle(ctx, b.x, b.y, b.r, k > 0.75 ? '#ffffff' : '#ff6a1a');
+      pxCircle(ctx, b.x, b.y, b.r * 0.75, k > 0.6 ? '#ffffff' : '#ffb02e');
+      pxCircle(ctx, b.x, b.y, b.r * 0.45, k > 0.4 ? '#ffffff' : '#ffe48a');
+    }
     for (const p of this.puffs) {
       ctx.globalAlpha = Math.min(0.8, p.life / p.max);
       pxCircle(ctx, p.x, p.y, p.r, '#e9e2d6');

@@ -46,6 +46,13 @@ export class CpuController {
     const target = world.fighters.find((f) => f !== self);
     if (!target || target.isKO || self.isKO) return i;
 
+    // si el rival es invisible, la CPU no sabe dónde está: se mueve al azar
+    if (target.invisible > 0) {
+      if (--this.thinkTimer <= 0) { this.thinkTimer = 20 + Math.floor(Math.random() * 30); this.wander = Math.random() < 0.5 ? -1 : 1; }
+      if (this.wander > 0) i.right = true; else i.left = true;
+      if (Math.random() < 0.03) i.attackPressed = true;
+      return i;
+    }
     const dx = target.x - self.x;
     const dist = Math.abs(dx);
     const dirToTarget = Math.sign(dx) || 1;
