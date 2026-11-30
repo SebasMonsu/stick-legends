@@ -1,5 +1,6 @@
 import { Animator } from '../engine/animator.js';
 import { drawStickman } from './stickman.js';
+import { pxRing } from './pixel.js';
 
 // Dibuja un luchador: usa su hoja de sprites si existe la animación,
 // si no, el stickman procedural. Todo se dibuja en el "marco local" del luchador
@@ -86,6 +87,18 @@ export function drawFighter(ctx, f, globalTime, world) {
     });
     drawSmear(ctx, f);
   });
+  // escudo
+  if (f.shield > 0) {
+    const c = f.center;
+    const b = f.hurtbox;
+    ctx.save();
+    ctx.globalAlpha = f.shield < 30 && Math.floor(globalTime * 15) % 2 ? 0.3 : 0.7;
+    pxRing(ctx, c.x, c.y, b.w / 2 + 12, b.h / 2 + 8, f.shieldColor || '#7fd4ff', 2);
+    ctx.globalAlpha = 0.15;
+    ctx.fillStyle = f.shieldColor || '#7fd4ff';
+    ctx.fillRect(Math.round(b.x - 8), Math.round(b.y - 6), Math.round(b.w + 16), Math.round(b.h + 12));
+    ctx.restore();
+  }
   // congelado: burbuja cian y el símbolo de pausa
   if (f.frozen > 0) {
     const c = f.center;

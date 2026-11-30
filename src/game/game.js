@@ -98,6 +98,7 @@ export class Game {
     if (typeof def === 'number') def = STAGES[def];
     this.matchType = 'versus';
     this.reserve = null;
+    this.reserves = [null, null];
     this.charIndex = [p1, p2];
     this.cpuEnabled = !!cpu || this.isMobile;
     this.usedOnce = new Set();
@@ -116,7 +117,8 @@ export class Game {
 
   // MODO JEFE: 1 jugador con 2 personajes (cuando muere uno, entra el otro)
   // o 2 jugadores juntos contra el JEFE.
-  startBoss(a, b, def, twoPlayers) {
+  // picks: [p1, p1Reserva] o [p1, p1Reserva, p2, p2Reserva]
+  startBoss(picks, def, twoPlayers) {
     if (typeof def === 'number') def = STAGES[def];
     twoPlayers = twoPlayers && !this.isMobile;
     this.matchType = 'boss';
@@ -130,16 +132,18 @@ export class Game {
     const make = (charDef, controller, x, facing, slot, team) => new Fighter({
       character: charDef, sheet: this.assets.getSheet(charDef.id), controller, x, facing, slot, team,
     });
-    const p1 = make(CHARACTERS[a], this.controllers[0], mid - 170, 1, 0, 0);
+    const p1 = make(CHARACTERS[picks[0]], this.controllers[0], mid - 170, 1, 0, 0);
     const boss = make(buildBoss(twoPlayers), this.cpu, mid + 170, -1, 2, 1);
+    // cada jugador tiene un personaje de reserva que entra cuando cae el primero
+    this.reserves = [make(CHARACTERS[picks[1]], this.controllers[0], mid - 170, 1, 0, 0), null];
     if (twoPlayers) {
-      const p2 = make(CHARACTERS[b], this.controllers[1], mid - 110, 1, 1, 0);
+      const p2 = make(CHARACTERS[picks[2]], this.controllers[1], mid - 110, 1, 1, 0);
+      this.reserves[1] = make(CHARACTERS[picks[3]], this.controllers[1], mid - 110, 1, 1, 0);
       this.fighters = [p1, p2, boss];
-      this.reserve = null;
     } else {
       this.fighters = [p1, boss];
-      this.reserve = make(CHARACTERS[b], this.controllers[0], mid - 170, 1, 0, 0);
     }
+    this.reserve = this.reserves[0]; // (compatibilidad con el HUD)
     this.boss = boss;
     if (this.touch) this.touch.setFighter(p1.def);
     this.wins = [0, 0];
@@ -154,8 +158,9 @@ export class Game {
   // 1 jugador: entra el segundo personaje cuando el primero cae
   swapInReserve(index) {
     const old = this.fighters[index];
-    const r = this.reserve;
-    this.reserve = null;
+    const r = this.reserves[old.slot];
+    this.reserves[old.slot] = null;
+    this.reserve = this.reserves[0];
     r.x = Math.max(60, Math.min(CONFIG.WORLD_WIDTH - 60, old.x));
     r.y = 120;
     r.onGround = false;
@@ -164,7 +169,7 @@ export class Game {
     this.fighters[index] = r;
     old.benched = true;
     this.benched = old;
-    if (this.touch) this.touch.setFighter(r.def);
+    if (this.touch && r.slot === 0) this.touch.setFighter(r.def);
     this.effects.explosion(r.x, r.y, 20);
     this.effects.text(r.x, r.y - 40, `¡ENTRA ${r.def.shortName.toUpperCase()}!`, '#ffd84a');
     this.camera.addShake(4);
@@ -317,19 +322,18 @@ export class Game {
         this.impact = { x: c.x, y: c.y, ticks: 8 };
         return;
       }
-      const players = this.fighters.filter((f) => f !== this.boss);
-      const down = players.findIndex((f) => f.isKO && !f.koHandled);
-      if (down >= 0) {
-        const f = players[down];
+      for (const f of this.fighters) {
+        if (f === this.boss || !f.isKO || f.koHandled) continue;
         f.koHandled = true;
         this.effects.explosion(f.center.x, f.center.y, 30);
-        if (this.reserve) this.swapTimer = 90;
+        if (this.reserves[f.slot]) f.swapTimer = 90; // en 1.5 s entra su reserva
       }
-      if (this.swapTimer > 0 && --this.swapTimer === 0 && this.reserve) {
-        this.swapInReserve(this.fighters.findIndex((f) => f !== this.boss && f.isKO));
-      }
+      this.fighters.forEach((f, i) => {
+        if (f.swapTimer > 0 && --f.swapTimer === 0) this.swapInReserve(i);
+      });
       const nowPlayers = this.fighters.filter((f) => f !== this.boss); // (puede haber entrado la reserva)
-      if (nowPlayers.every((f) => f.isKO) && !this.reserve && !(this.swapTimer > 0)) {
+      const pending = nowPlayers.some((f) => f.swapTimer > 0);
+      if (nowPlayers.every((f) => f.isKO) && !pending) {
         this.roundState = 'lose';
         this.roundTimer = 260;
         this.slowmo = 60;

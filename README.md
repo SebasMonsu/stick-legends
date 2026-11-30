@@ -38,7 +38,7 @@ También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en *
 ## Modos de juego
 
 - **VERSUS**: 1 contra 1, contra la CPU o contra un amigo.
-- **MODO JEFE**: contra la Entidad GIGANTE (más alta, más fuerte, con mucha más vida y un latigazo de tentáculo). Con 1 jugador elegís 2 personajes: cuando cae el primero, entra el segundo. Con 2 jugadores pelean juntos (no se pueden pegar entre ellos).
+- **MODO JEFE**: contra la Entidad GIGANTE (más alta, más fuerte, con mucha más vida y un latigazo de tentáculo). Cada jugador elige 2 personajes: cuando cae el primero, entra el segundo. Se puede jugar de 1 o de 2 jugadores (juntos, no se pueden pegar entre ellos).
 
 ## Escenarios y editor de mapas
 
@@ -63,6 +63,24 @@ Hay 5 escenarios: Bosque, Ciudad, Templo del Cielo, Volcán y Laboratorio. En la
 | Rojo Fuerte | Súper fuerza, golpe de fuerza (E), en el aire sin saltos: cae con fuerza al piso |
 | Máscara de Cuerdas | Lazo que atrapa y trae al rival (E, después espera 5 s), gancho para colgarse (Q) |
 | Reloj del Tiempo (creado por Claude) | Burbuja que congela al rival 2 s (E), rebobinar: vuelve 2 s atrás y recupera vida (Q) |
+| Llama Ardiente | Bola de fuego que quema (E), explosión de fuego (Q) |
+| Escarcha | Dardo que congela (E), escudo de hielo (Q) |
+| Rayo Amarillo | Rayo del cielo (E), carrera eléctrica (Q) |
+| Fantasma | Aparece detrás del rival (E), atravesar golpes (Q) |
+| Robot X | Misil teledirigido (E), escudo de energía (Q) |
+| Doctora Cura | Curarse (E), dardo de veneno (Q) |
+| Rey Púrpura | Onda real que empuja (E), furia real (Q) |
+| Pirata | Bala de cañón (E), gancho (Q) |
+| Mago Azul | 3 misiles mágicos (E), teletransporte (Q) |
+| Vampiro | Mordida que roba vida (E), murciélagos (Q) |
+| Samurái | Corte veloz (E), guardia (Q) |
+| Boxeador | Gancho al cielo (E), ráfaga de piñas (Q) |
+| Astronauta | Vuela, láser (E), rayo tractor (Q) |
+| Enredadera | Raíz que atrapa (E), se cura (Q) |
+| Bombardero | Bomba (E), autoexplosión (Q) |
+| Imán | Atraer (E), repeler (Q) |
+| Cristal | Escudo espejo que devuelve proyectiles (E), lluvia de cristales (Q) |
+| Gólem de Piedra | Terremoto (E), roca (Q), muy resistente |
 | Entidad Oscura (ENEMIGO) | 4 manos con garras, ataques muy rápidos, ráfaga de garras (E) |
 
 Los poderes gastan **energía** (barra amarilla debajo de la vida), que se recarga sola.

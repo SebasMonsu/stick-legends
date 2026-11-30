@@ -17,6 +17,9 @@ const GAP = 8;
 const GX = (CONFIG.WIDTH - (COLS * CW + (COLS - 1) * GAP)) / 2;
 const GY = 50;
 const ROWS = 3;
+const PER_PAGE = COLS * ROWS; // 18 personajes por página
+const BTN_PREV = { x: 12, y: 28, w: 40, h: 18 };
+const BTN_NEXT = { x: CONFIG.WIDTH - 52, y: 28, w: 40, h: 18 };
 const MAP_W = 190;
 const MAP_H = 107;
 const MAP_COLS = 3;
@@ -46,8 +49,9 @@ export class SelectScreen {
     this.game = game;
     this.step = 0;
     const enemy = CHARACTERS.findIndex((c) => c.role === 'enemigo');
-    this.cursor = [0, enemy >= 0 ? enemy : 1, 0];
-    this.picks = [null, null];
+    this.cursor = [0, enemy >= 0 ? enemy : 1, 2, 3];
+    this.mapIdx = 0;
+    this.picks = [null, null, null, null];
     this.cpu = true;            // versus: rival CPU · modo jefe: 1 jugador
     this.phase = 'mode';        // 'mode' (elegir modo) o 'pick' (personajes y escenario)
     this.mode = 'versus';
@@ -80,9 +84,9 @@ export class SelectScreen {
     this.thumbs = this.maps.map((m) => (m.def ? this.makeThumb(m.def) : null));
     if (selectId !== null) {
       const i = this.maps.findIndex((m) => m.custom && m.custom.id === selectId);
-      if (i >= 0) this.cursor[2] = i;
+      if (i >= 0) this.mapIdx = i;
     }
-    this.cursor[2] = Math.min(this.cursor[2], this.maps.length - 1);
+    this.mapIdx = Math.min(this.mapIdx, this.maps.length - 1);
   }
 
   makeThumb(def) {
@@ -103,49 +107,72 @@ export class SelectScreen {
     return t;
   }
 
+  // en MODO JEFE con 2 jugadores se eligen 4 personajes (2 por jugador)
+  get mapStep() {
+    return this.mode === 'boss' && !this.cpu ? 4 : 2;
+  }
+
+  get cur() {
+    return this.step === this.mapStep ? this.mapIdx : this.cursor[this.step];
+  }
+
+  set cur(v) {
+    if (this.step === this.mapStep) this.mapIdx = v;
+    else this.cursor[this.step] = v;
+  }
+
   get count() {
-    return this.step === 2 ? this.maps.length : CHARACTERS.length;
+    return this.step === this.mapStep ? this.maps.length : CHARACTERS.length;
   }
 
   cardRect(i) {
-    if (this.step === 2) {
-      const page = Math.floor(this.cursor[2] / MAPS_PER_PAGE);
+    if (this.step === this.mapStep) {
+      const page = Math.floor(this.mapIdx / MAPS_PER_PAGE);
       const k = i - page * MAPS_PER_PAGE;
       if (k < 0 || k >= MAPS_PER_PAGE) return { x: -999, y: -999, w: 0, h: 0 };
       const gap = 15;
       const x0 = (CONFIG.WIDTH - (MAP_COLS * MAP_W + (MAP_COLS - 1) * gap)) / 2;
       return { x: x0 + (k % MAP_COLS) * (MAP_W + gap), y: 54 + Math.floor(k / MAP_COLS) * (MAP_H + 30), w: MAP_W, h: MAP_H };
     }
-    return { x: GX + (i % COLS) * (CW + GAP), y: GY + Math.floor(i / COLS) * (CH + GAP), w: CW, h: CH };
+    const page = Math.floor(this.cur / PER_PAGE);
+    const k = i - page * PER_PAGE;
+    if (k < 0 || k >= PER_PAGE) return { x: -999, y: -999, w: 0, h: 0 };
+    return { x: GX + (k % COLS) * (CW + GAP), y: GY + Math.floor(k / COLS) * (CH + GAP), w: CW, h: CH };
   }
 
   move(dx, dy) {
     const n = this.count;
-    let c = this.cursor[this.step];
-    if (this.step === 2) {
+    let c = this.cur;
+    if (this.step === this.mapStep) {
       c += dx + dy * MAP_COLS;
       c = ((c % n) + n) % n;
     } else {
       c += dx + dy * COLS;
       c = ((c % n) + n) % n;
     }
-    this.cursor[this.step] = c;
+    this.cur = c;
+  }
+
+  changePage(d) {
+    const pages = Math.ceil(CHARACTERS.length / PER_PAGE);
+    const page = (Math.floor(this.cur / PER_PAGE) + d + pages) % pages;
+    this.cur = Math.min(CHARACTERS.length - 1, page * PER_PAGE + (this.cur % PER_PAGE));
   }
 
   confirm() {
-    if (this.step < 2) {
+    if (this.step < this.mapStep) {
       this.picks[this.step] = this.cursor[this.step];
       this.step++;
     } else {
-      const m = this.maps[this.cursor[2]];
+      const m = this.maps[this.mapIdx];
       if (m.create) return this.game.openEditor(null);
-      if (this.mode === 'boss') this.game.startBoss(this.picks[0], this.picks[1], m.def, !this.cpu);
+      if (this.mode === 'boss') this.game.startBoss(this.picks.slice(0, this.mapStep), m.def, !this.cpu);
       else this.game.startMatch(this.picks[0], this.picks[1], m.def, this.cpu);
     }
   }
 
   get selectedCustom() {
-    return this.step === 2 ? this.maps[this.cursor[2]].custom : null;
+    return this.step === this.mapStep ? this.maps[this.mapIdx].custom : null;
   }
 
   deleteSelected() {
@@ -180,6 +207,8 @@ export class SelectScreen {
     if (kb.wasPressed(m.confirm)) this.confirm();
     else if (kb.wasPressed(m.back)) this.back();
     if (this.step === 1 && !this.game.isMobile && kb.wasPressed(BINDINGS.global.toggleCpu)) this.cpu = !this.cpu;
+    if (this.step !== this.mapStep && kb.wasPressed(['PageDown', 'KeyN'])) this.changePage(1);
+    if (this.step !== this.mapStep && kb.wasPressed(['PageUp', 'KeyB'])) this.changePage(-1);
   }
 
   // clic o toque (coordenadas internas del juego)
@@ -191,12 +220,14 @@ export class SelectScreen {
     }
     if (inside(BTN_OK, x, y)) return this.confirm();
     if (this.step === 1 && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
+    if (this.step !== this.mapStep && inside(BTN_PREV, x, y)) return this.changePage(-1);
+    if (this.step !== this.mapStep && inside(BTN_NEXT, x, y)) return this.changePage(1);
     if (this.selectedCustom && inside(BTN_EDIT, x, y)) return this.game.openEditor(this.selectedCustom);
     if (this.selectedCustom && inside(BTN_DEL, x, y)) return this.deleteSelected();
     for (let i = 0; i < this.count; i++) {
       if (!inside(this.cardRect(i), x, y)) continue;
-      if (this.cursor[this.step] === i) this.confirm();
-      else this.cursor[this.step] = i;
+      if (this.cur === i) this.confirm();
+      else this.cur = i;
       return;
     }
   }
@@ -225,17 +256,25 @@ export class SelectScreen {
       return;
     }
     const boss = this.mode === 'boss';
-    const titles = boss
-      ? ['ELEGI TU PERSONAJE', this.cpu ? 'ELEGI TU 2do PERSONAJE (RESERVA)' : 'JUGADOR 2: ELEGI TU PERSONAJE', 'ELEGI EL ESCENARIO']
-      : ['ELEGI TU LUCHADOR', 'ELEGI TU RIVAL', 'ELEGI EL ESCENARIO'];
-    pxText(ctx, `${boss ? 'MODO JEFE  ' : ''}${this.step + 1}/3  ${titles[this.step]}`, W / 2, 34, boss ? '#ff9a8a' : '#ffffff', 'center', 8);
+    const titles = !boss ? ['ELEGI TU LUCHADOR', 'ELEGI TU RIVAL', 'ELEGI EL ESCENARIO']
+      : this.cpu ? ['ELEGI TU PERSONAJE', 'ELEGI TU 2do PERSONAJE (RESERVA)', 'ELEGI EL ESCENARIO']
+        : ['JUGADOR 1: PERSONAJE 1', 'JUGADOR 1: 2do (RESERVA)', 'JUGADOR 2: PERSONAJE 1', 'JUGADOR 2: 2do (RESERVA)', 'ELEGI EL ESCENARIO'];
+    pxText(ctx, `${boss ? 'JEFE ' : ''}${this.step + 1}/${this.mapStep + 1} ${titles[this.step]}`, W / 2, 34, boss ? '#ff9a8a' : '#ffffff', 'center', 8);
 
-    if (this.step === 2) this.drawMaps(ctx, time);
-    else this.drawCharacters(ctx, time);
+    if (this.step === this.mapStep) this.drawMaps(ctx, time);
+    else {
+      this.drawCharacters(ctx, time);
+      const pages = Math.ceil(CHARACTERS.length / PER_PAGE);
+      if (pages > 1) {
+        this.drawButton(ctx, BTN_PREV, '<', '#8da2ff');
+        this.drawButton(ctx, BTN_NEXT, '>', '#8da2ff');
+        pxText(ctx, `PAG ${Math.floor(this.cur / PER_PAGE) + 1}/${pages}`, BTN_NEXT.x - 6, 32, '#8da2ff', 'right', 8, null);
+      }
+    }
 
     this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
-    const creating = this.step === 2 && this.maps[this.cursor[2]].create;
-    this.drawButton(ctx, BTN_OK, this.step === 2 ? (creating ? 'CREAR' : 'PELEAR') : BTN_OK.label);
+    const creating = this.step === this.mapStep && this.maps[this.mapIdx].create;
+    this.drawButton(ctx, BTN_OK, this.step === this.mapStep ? (creating ? 'CREAR' : 'PELEAR') : BTN_OK.label);
     if (this.selectedCustom) {
       this.drawButton(ctx, BTN_EDIT, 'EDITAR', '#c78bff');
       this.drawButton(ctx, BTN_DEL, this.confirmDelete === this.selectedCustom.id ? '¿SEGURO?' : 'BORRAR', '#ff7a6a');
@@ -284,9 +323,11 @@ export class SelectScreen {
   }
 
   drawCharacters(ctx, time) {
-    const sel = this.cursor[this.step];
+    const sel = this.cur;
+    const tags = this.mode === 'boss' && !this.cpu ? ['P1', 'P1', 'P2', 'P2'] : this.mode === 'boss' ? ['1', '2'] : ['P1'];
     CHARACTERS.forEach((ch, i) => {
       const r = this.cardRect(i);
+      if (r.x < -100) return;
       const on = i === sel;
       const bob = on ? Math.round(Math.sin(time * 6)) - 1 : 0;
       pxRect(ctx, r.x - 2, r.y - 2 + bob, r.w + 4, r.h + 4, on ? '#ffd84a' : '#0c0c12');
@@ -303,9 +344,11 @@ export class SelectScreen {
         pxRect(ctx, r.x + 2, r.y + 2 + bob, 62, 11, '#b81d1d');
         pxText(ctx, 'ENEMIGO', r.x + 4, r.y + 4 + bob, '#ffffff', 'left', 8, null);
       }
-      if (this.step === 1 && this.picks[0] === i) {
-        pxRect(ctx, r.x + r.w - 27, r.y + 3 + bob, 24, 12, '#2a7fff');
-        pxText(ctx, 'P1', r.x + r.w - 23, r.y + 5 + bob, '#ffffff', 'left', 8, null);
+      // marcas de los personajes ya elegidos
+      for (let k = 0; k < this.step && k < tags.length; k++) {
+        if (this.picks[k] !== i) continue;
+        pxRect(ctx, r.x + r.w - 27, r.y + 3 + bob, 24, 12, tags[k] === 'P2' ? '#ff4a3a' : '#2a7fff');
+        pxText(ctx, tags[k], r.x + r.w - 15, r.y + 5 + bob, '#ffffff', 'center', 8, null);
       }
     });
 
@@ -320,7 +363,7 @@ export class SelectScreen {
   }
 
   drawMaps(ctx, time) {
-    const sel = this.cursor[2];
+    const sel = this.mapIdx;
     if (this.confirmDelete && (!this.selectedCustom || this.selectedCustom.id !== this.confirmDelete)) this.confirmDelete = null;
     this.maps.forEach((m, i) => {
       const r = this.cardRect(i);
@@ -350,7 +393,7 @@ export class SelectScreen {
     });
     const pages = Math.ceil(this.maps.length / MAPS_PER_PAGE);
     const p1 = CHARACTERS[this.picks[0]];
-    const p2 = CHARACTERS[this.picks[1]];
+    const p2 = this.mode === 'boss' ? { shortName: 'JEFE' } : CHARACTERS[this.picks[1]];
     const vs = `${p1.shortName.toUpperCase()}  VS  ${p2.shortName.toUpperCase()}${this.cpu ? ' (CPU)' : ''}`;
     pxText(ctx, pages > 1 ? `${vs}    PAGINA ${Math.floor(sel / MAPS_PER_PAGE) + 1}/${pages}` : vs, CONFIG.WIDTH / 2, 321, '#cfd6ff', 'center', 8, null);
   }

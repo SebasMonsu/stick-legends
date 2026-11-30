@@ -68,6 +68,8 @@ export class Fighter {
     this.riding = 0;            // ticks en moto
     this.plane = 0;             // ticks en avión
     this.frozen = 0;            // ticks congelado (burbuja del tiempo)
+    this.shield = 0;            // ticks de escudo (bloquea golpes)
+    this.poison = null;         // { ticks, dmg, color } daño en el tiempo
     this.noGravity = false;
     this.animOverride = null;
     this.ropeOut = false;
@@ -203,6 +205,14 @@ export class Fighter {
     if (!this.flying) this.energy = Math.min(100, this.energy + this.stats.energyRegen * (this.onGround ? 1 : 0.5) * dt);
     if (this.gravTimer > 0 && --this.gravTimer === 0 && !this.stats.wallWalk) this.setGravity('down', world);
     if (this.invisible > 0 && --this.invisible === 0) world.effects.dust(this.x, this.y - 20, 6);
+    if (this.shield > 0) this.shield--;
+    if (this.poison) {
+      if (this.poison.ticks % 30 === 0 && !this.isKO) {
+        this.health = Math.max(1, this.health - this.poison.dmg);
+        world.effects.particles.push({ x: this.center.x, y: this.center.y, vx: 0, vy: -40, life: 20, size: 2, color: this.poison.color, gravity: 0 });
+      }
+      if (--this.poison.ticks <= 0) this.poison = null;
+    }
     if (this.buff && --this.buff.ticks <= 0) this.endBuff(world);
     // Vaquero: tiempo límite en paredes / techo
     if (this.wallBlock > 0) this.wallBlock--;
@@ -460,6 +470,11 @@ export class Fighter {
   // Recibir un golpe. hit = { damage, knockback, hitstun }. Devuelve true si conectó.
   takeHit(attacker, hit, world, dirOverride) {
     if (this.invuln > 0 || this.isKO) return false;
+    if (this.shield > 0) {
+      world.effects.ring(this.center.x, this.center.y, this.shieldColor || '#7fd4ff', 34);
+      world.effects.text(this.center.x, this.center.y - 50, 'BLOQUEADO', this.shieldColor || '#7fd4ff');
+      return false;
+    }
     const dir = dirOverride || Math.sign(this.center.x - (attacker ? attacker.center.x : this.x)) || (attacker ? attacker.forward.x : 1) || 1;
     this.health = Math.max(0, this.health - hit.damage);
     this.flash = 6;

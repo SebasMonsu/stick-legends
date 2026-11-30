@@ -45,6 +45,12 @@ export class Projectiles {
         const last = p.hits.get(f);
         if (last !== undefined && (!p.rehit || p.age - last < p.rehit)) continue;
         if (!overlap(box, f.hurtbox)) continue;
+        // escudo espejo: devuelve el proyectil
+        if (f.shield > 0 && f.shieldReflect && !p.noReflect) {
+          p.vx = -p.vx; p.vy = -p.vy; p.owner = f; p.hits.clear(); p.portalLock = null;
+          world.effects.ring(p.x, p.y, '#bff6ff', 16);
+          break;
+        }
         p.hits.set(f, p.age);
         const dir = p.dir || Math.sign(p.vx) || Math.sign(f.center.x - p.x) || 1;
         applyHit(p.owner, f, p.hit, world, f.center.x - dir * 6, p.y, dir);

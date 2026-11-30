@@ -350,6 +350,180 @@ export const ACCESSORIES = {
     },
   },
 
+  // ===== accesorios del pack de 18 personajes =====
+  // Pelo de fuego que flamea
+  flameHead: {
+    layer: 'front',
+    draw({ ctx, sk, T, time, colors }) {
+      for (let i = -2; i <= 2; i++) {
+        const h = 6 + Math.sin(time * 14 + i * 1.7) * 2 + (2 - Math.abs(i));
+        line(ctx, T(off(sk.head, i * 1.6, -3)), T(off(sk.head, i * 1.6 - 1.5, -3 - h)), 2, i % 2 ? colors.accent2 : colors.accent);
+      }
+    },
+  },
+  // Cristal de hielo sobre la cabeza
+  crystalHead: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const top = off(sk.head, 0, -11);
+      line(ctx, T(off(sk.head, -3, -4)), T(top), 2, colors.accent);
+      line(ctx, T(off(sk.head, 3, -4)), T(top), 2, colors.accent);
+      line(ctx, T(off(sk.head, 0, -4)), T(top), 1, '#ffffff');
+    },
+  },
+  // Rayo en la cabeza
+  boltHead: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const h = sk.head;
+      line(ctx, T(off(h, 1, -4)), T(off(h, -2, -8)), 2, colors.accent2);
+      line(ctx, T(off(h, -2, -8)), T(off(h, 2, -8)), 2, colors.accent2);
+      line(ctx, T(off(h, 2, -8)), T(off(h, -1, -13)), 2, colors.accent2);
+    },
+  },
+  // Ojos de fantasma
+  ghostEyes: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors, facing }) {
+      for (const dx of [0.5, 3]) {
+        const e = T(off(sk.head, dx, -1));
+        pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y - 1, 2, 3, colors.accent2);
+      }
+    },
+  },
+  // Antena de robot
+  antenna: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors, time }) {
+      const tip = T(off(sk.head, -1, -10));
+      line(ctx, T(off(sk.head, 0, -4)), tip, 1, '#3a4250');
+      pxRect(ctx, tip.x - 1, tip.y - 1, 3, 3, Math.floor(time * 3) % 2 ? colors.accent2 : '#ffffff');
+    },
+  },
+  // Cruz de médico en el pecho
+  medCross: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const c = T(lerpP(sk.neck, sk.hip, 0.35));
+      pxRect(ctx, c.x - 1, c.y - 3, 3, 7, colors.accent);
+      pxRect(ctx, c.x - 3, c.y - 1, 7, 3, colors.accent);
+    },
+  },
+  // Corona
+  crown: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const h = sk.head;
+      line(ctx, T(off(h, -4, -4)), T(off(h, 4, -4)), 2, colors.accent2);
+      for (const dx of [-4, 0, 4]) line(ctx, T(off(h, dx, -4)), T(off(h, dx, -7.5)), 1, colors.accent2);
+      const g = T(off(h, 0, -5));
+      pxRect(ctx, g.x - 1, g.y - 1, 2, 2, '#ff4a8a');
+    },
+  },
+  // Parche en el ojo
+  eyepatch: {
+    layer: 'front',
+    draw({ ctx, sk, T }) {
+      const e = T(off(sk.head, 2.5, -1));
+      pxRect(ctx, e.x - 2, e.y - 2, 4, 4, '#111111');
+      line(ctx, T(off(sk.head, -4, -3)), T(off(sk.head, 4, 0)), 1, '#111111');
+    },
+  },
+  // Sombrero de mago
+  wizardHat: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const h = sk.head;
+      line(ctx, T(off(h, -7, -3)), T(off(h, 7, -3)), 2, colors.accent);
+      for (let y = 0; y < 12; y++) {
+        const w = 5 - y * 0.4;
+        line(ctx, T(off(h, -w - y * 0.3, -4 - y)), T(off(h, w - y * 0.3, -4 - y)), 1, colors.accent);
+      }
+      const s = T(off(h, -2, -8));
+      pxRect(ctx, s.x, s.y, 2, 2, colors.accent2);
+    },
+  },
+  // Colmillos
+  fangs: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const m = T(off(sk.head, 2.5, 2));
+      pxRect(ctx, m.x - 2, m.y, 1, 2, colors.accent2);
+      pxRect(ctx, m.x + 1, m.y, 1, 2, colors.accent2);
+    },
+  },
+  // Rodete de samurái
+  topknot: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const b = T(off(sk.head, -2, -6));
+      pxCircle(ctx, b.x, b.y, Math.round(1.6 * K), colors.accent);
+      line(ctx, T(off(sk.head, -4, -1)), T(off(sk.head, 4, -1)), 1, colors.accent2);
+    },
+  },
+  // Guantes de boxeo
+  gloves: {
+    layer: 'front',
+    draw({ ctx, S, colors }) {
+      for (const p of [S.handB, S.handF]) {
+        pxCircle(ctx, p.x, p.y, Math.round(2.6 * K) + 1, '#5a0a0a');
+        pxCircle(ctx, p.x, p.y, Math.round(2.6 * K), colors.accent);
+        pxRect(ctx, p.x - 2, p.y - 3, 2, 2, '#ff8a8a');
+      }
+    },
+  },
+  // Casco de astronauta
+  spaceHelmet: {
+    layer: 'front',
+    draw({ ctx, S, colors, facing }) {
+      const r = Math.round(5 * K);
+      pxRing(ctx, S.head.x, S.head.y, r, r, '#d9dee6', 2);
+      pxRect(ctx, S.head.x + (facing > 0 ? 0 : -7), S.head.y - 3, 7, 5, colors.accent2);
+      pxRect(ctx, S.head.x + (facing > 0 ? 1 : -6), S.head.y - 3, 2, 1, '#ffffff');
+    },
+  },
+  // Hojas en la cabeza
+  leafHead: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors, time }) {
+      const w = Math.sin(time * 3) * 0.8;
+      line(ctx, T(off(sk.head, 0, -4)), T(off(sk.head, -5 + w, -9)), 2, colors.accent2);
+      line(ctx, T(off(sk.head, 0, -4)), T(off(sk.head, 4 + w, -10)), 2, colors.accent2);
+      const fl = T(off(sk.head, 4 + w, -10));
+      pxRect(ctx, fl.x - 1, fl.y - 1, 3, 3, colors.accent);
+    },
+  },
+  // Bomba en la mano
+  bombHand: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors, time }) {
+      const c = T(off(sk.handF, 2.5, 0));
+      pxCircle(ctx, c.x, c.y, Math.round(3 * K), '#111111');
+      pxRect(ctx, c.x - 2, c.y - 3, 2, 2, '#5a5a5a');
+      const f2 = T(off(sk.handF, 3.5, -4));
+      pxRect(ctx, f2.x, f2.y, 2, 2, Math.floor(time * 10) % 2 ? colors.accent2 : colors.accent);
+    },
+  },
+  // Imán en la cabeza (herradura)
+  magnetHead: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const h = sk.head;
+      line(ctx, T(off(h, -4, -3)), T(off(h, -4, -9)), 2, colors.body);
+      line(ctx, T(off(h, 4, -3)), T(off(h, 4, -9)), 2, colors.accent);
+      line(ctx, T(off(h, -4, -9)), T(off(h, 4, -9)), 2, '#d9dee6');
+    },
+  },
+  // Manchas de piedra y musgo
+  rockSpots: {
+    layer: 'front',
+    draw({ ctx, S, colors }) {
+      for (const [p, c] of [[S.kneeF, colors.accent], [S.elbowF, colors.accent2], [S.head, colors.accent], [S.hip, colors.accent2]]) {
+        pxRect(ctx, p.x - 2, p.y - 2, 3, 3, c);
+      }
+    },
+  },
+
   // Mira en la cabeza (Rojo Portal)
   crosshair: {
     layer: 'front',

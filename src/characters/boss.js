@@ -29,7 +29,7 @@ export function buildBoss(twoPlayers) {
     body: { w: 30, h: 84 },
     stats: {
       ...sombra.stats,
-      maxHealth: twoPlayers ? 650 : 450,
+      maxHealth: twoPlayers ? 320 : 220,
       walkSpeed: 135, jumpVelocity: 760, weight: 2.6, strength: 1.3, dashSpeed: 520, energyRegen: 18,
     },
     moves: {

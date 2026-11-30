@@ -15,6 +15,8 @@ const HELP = [
 // texto corto del estado del poder de cada luchador
 function statusLabel(f, game) {
   if (f.invisible > 0) return `INVISIBLE ${Math.ceil(f.invisible / 60)}S`;
+  if (f.shield > 0) return `ESCUDO ${Math.ceil(f.shield / 60)}S`;
+  if (f.poison) return 'ENVENENADO';
   if (f.riding > 0) return `MOTO ${Math.ceil(f.riding / 60)}S`;
   if (f.plane > 0) return `AVION ${Math.ceil(f.plane / 60)}S`;
   if (f.buff) return `${f.buff.label} ${Math.ceil(f.buff.ticks / 60)}S`;
@@ -133,8 +135,11 @@ export class Hud {
       const players = game.fighters.filter((f) => !f.def.boss);
       this.drawPlayer(ctx, players[0], true, game);
       this.drawPlayer(ctx, game.boss, false, game);
-      if (players[1]) this.drawMini(ctx, players[1], 8, 66, 'P2', game);
-      if (game.reserve) this.drawMini(ctx, game.reserve, 8, 66, 'RESERVA', game);
+      let my = 66;
+      if (players[1]) { this.drawMini(ctx, players[1], 8, my, 'P2', game); my += 26; }
+      const res = game.reserves || [];
+      if (res[0]) { this.drawMini(ctx, res[0], 8, my, players[1] ? 'RES P1' : 'RESERVA', game); my += 26; }
+      if (res[1]) this.drawMini(ctx, res[1], 8, my, 'RES P2', game);
       pxRect(ctx, cx0 - 24, 8, 48, 22, '#0c0c12');
       pxRect(ctx, cx0 - 22, 10, 44, 18, '#3a1418');
       pxText(ctx, 'JEFE', cx0, 15, '#ff6a6a', 'center', 8);
