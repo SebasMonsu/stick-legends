@@ -70,7 +70,7 @@ function hitsRival(f, world) {
   const box = f.hurtbox;
   const front = { x: box.x - 16, y: box.y + box.h / 2, w: box.w + 32, h: box.h / 2 };
   for (const o of world.fighters) {
-    if (o === f || o.isKO) continue;
+    if (o.team === f.team || o.isKO) continue;
     const h = o.hurtbox;
     if (front.x < h.x + h.w && front.x + front.w > h.x && front.y < h.y + h.h && front.y + front.h > h.y) return true;
   }
@@ -106,7 +106,7 @@ export function explodeMoto(f, world) {
   world.screenFlash = 4;
   world.impact = { x: p.x, y: p.y, ticks: 5 };
   for (const o of world.fighters) {
-    if (o === f || o.isKO) continue;
+    if (o.team === f.team || o.isKO) continue;
     const c = o.center;
     if (Math.hypot(c.x - p.x, c.y - p.y) < 80) {
       const dir = Math.sign(c.x - p.x) || f.forward.x || 1;

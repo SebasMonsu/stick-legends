@@ -86,4 +86,18 @@ export function drawFighter(ctx, f, globalTime, world) {
     });
     drawSmear(ctx, f);
   });
+  // congelado: burbuja cian y el símbolo de pausa
+  if (f.frozen > 0) {
+    const c = f.center;
+    const b = f.hurtbox;
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = '#4fe3ff';
+    ctx.fillRect(Math.round(b.x - 4), Math.round(b.y - 4), Math.round(b.w + 8), Math.round(b.h + 8));
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#bff6ff';
+    ctx.fillRect(Math.round(c.x - 5), Math.round(b.y - 16), 3, 9);
+    ctx.fillRect(Math.round(c.x + 2), Math.round(b.y - 16), 3, 9);
+    ctx.restore();
+  }
 }

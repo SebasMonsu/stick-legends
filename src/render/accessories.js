@@ -153,6 +153,35 @@ export const ACCESSORIES = {
     },
   },
 
+  // Cabeza de reloj con manecillas que giran (Reloj del Tiempo)
+  clockHead: {
+    layer: 'front',
+    draw({ ctx, S, colors, time }) {
+      const r = Math.round(4 * K);
+      pxCircle(ctx, S.head.x, S.head.y, r, '#f3ecd8');
+      pxRing(ctx, S.head.x, S.head.y, r, r, colors.accent2, 1);
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI * 2;
+        pxRect(ctx, S.head.x + Math.cos(a) * (r - 2), S.head.y + Math.sin(a) * (r - 2), 1, 1, '#33287a');
+      }
+      const a1 = time * 6;
+      const a2 = time * 0.5;
+      for (let k = 0; k < r - 2; k++) pxRect(ctx, S.head.x + Math.cos(a1) * k, S.head.y + Math.sin(a1) * k, 1, 1, '#2a2a2a');
+      for (let k = 0; k < r - 4; k++) pxRect(ctx, S.head.x + Math.cos(a2) * k, S.head.y + Math.sin(a2) * k, 1, 1, '#d61f1f');
+    },
+  },
+
+  // Luces cian que giran alrededor de las manos
+  timeOrbs: {
+    layer: 'front',
+    draw({ ctx, S, colors, time }) {
+      for (const [p, ph] of [[S.handF, 0], [S.handB, Math.PI]]) {
+        const a = time * 7 + ph;
+        pxRect(ctx, p.x + Math.cos(a) * 4, p.y + Math.sin(a) * 4, 2, 2, colors.accent);
+      }
+    },
+  },
+
   // Pelota en la mano (Verde Fútbol)
   ballHand: {
     layer: 'front',

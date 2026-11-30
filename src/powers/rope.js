@@ -31,7 +31,7 @@ export function throwRope(f, world, mode) {
         if (Math.hypot(p.x - h.x, p.y - h.y) > 360) { p.dead = true; return; }
         if (mode === 'lasso') {
           for (const t of w.fighters) {
-            if (t === f || t.isKO || t.invuln > 0) continue;
+            if (t.team === f.team || t.isKO || t.invuln > 0) continue;
             if (overlap({ x: p.x - 4, y: p.y - 4, w: 8, h: 8 }, t.hurtbox)) {
               p.state = 'pull';
               p.target = t;

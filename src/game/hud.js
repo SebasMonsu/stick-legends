@@ -28,7 +28,7 @@ function statusLabel(f, game) {
   if (f.flying) return 'VOLANDO';
   if (f.grav !== 'down') return 'GRAVEDAD!';
   for (const [name, m] of Object.entries(f.moves)) {
-    if (m.oncePerMatch && game.usedOnce.has(`${f.slot}:${name}`)) return `${m.label} USADO`;
+    if (m.oncePerMatch && game.usedOnce.has(`${f.slot}:${f.def.id}:${name}`)) return `${m.label} USADO`;
   }
   return '';
 }
@@ -93,11 +93,11 @@ export class Hud {
     }
 
     // nombre
-    const tag = `${left ? 'P1' : 'P2'}${f.controller.isCpu ? '·CPU' : ''}`;
+    const tag = f.def.boss ? 'JEFE' : `${left ? 'P1' : 'P2'}${f.controller.isCpu ? '·CPU' : ''}`;
     pxText(ctx, `${tag} ${(f.def.name.length > 18 ? f.def.shortName : f.def.name).toUpperCase()}`, left ? bx + 2 : bx + W - 2, y + H + 6, '#ffffff', left ? 'left' : 'right', 8);
 
     // rondas ganadas (rombos) y barra de impulso
-    for (let i = 0; i < CONFIG.ROUNDS_TO_WIN; i++) {
+    if (game.matchType !== 'boss') for (let i = 0; i < CONFIG.ROUNDS_TO_WIN; i++) {
       const won = game.wins[f.slot] > i;
       const cx = left ? bx + W - 8 - i * 12 : bx + 8 + i * 12;
       pxRect(ctx, cx - 4, y + H + 6, 8, 8, '#0c0c12');
@@ -111,7 +111,51 @@ export class Hud {
     if (label) pxText(ctx, label, left ? ex + 108 : ex - 6, y + H + 16, '#bfe8ff', left ? 'left' : 'right', 8);
   }
 
+  // tarjetita chica: compañero (P2) o el personaje de reserva
+  drawMini(ctx, f, x, y, label, game) {
+    pxRect(ctx, x, y, 22, 22, '#0c0c12');
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + 1, y + 1, 20, 20);
+    ctx.clip();
+    pxRect(ctx, x + 1, y + 1, 20, 20, shade(f.def.colors.accent, -0.55));
+    drawStickman(ctx, f.def, x + 10, y + 52, 1, 'idle', game.time, 0, { scale: 1.4, globalTime: game.time });
+    ctx.restore();
+    pxText(ctx, `${label} ${f.def.shortName.toUpperCase()}`, x + 26, y + 1, '#ffffff', 'left', 8);
+    const ratio = f.health / f.stats.maxHealth;
+    pxRect(ctx, x + 26, y + 12, 102, 7, '#0c0c12');
+    pxRect(ctx, x + 27, y + 13, Math.round(100 * ratio), 5, f.isKO ? '#444' : ratio > 0.5 ? '#3fd45c' : ratio > 0.25 ? '#f2c230' : '#ec3b2f');
+  }
+
   draw(ctx, game) {
+    const cx0 = CONFIG.WIDTH / 2;
+    if (game.matchType === 'boss') {
+      const players = game.fighters.filter((f) => !f.def.boss);
+      this.drawPlayer(ctx, players[0], true, game);
+      this.drawPlayer(ctx, game.boss, false, game);
+      if (players[1]) this.drawMini(ctx, players[1], 8, 66, 'P2', game);
+      if (game.reserve) this.drawMini(ctx, game.reserve, 8, 66, 'RESERVA', game);
+      pxRect(ctx, cx0 - 24, 8, 48, 22, '#0c0c12');
+      pxRect(ctx, cx0 - 22, 10, 44, 18, '#3a1418');
+      pxText(ctx, 'JEFE', cx0, 15, '#ff6a6a', 'center', 8);
+      const mid = CONFIG.HEIGHT / 2 - 40;
+      if (game.roundState === 'intro') {
+        const t = CONFIG.ROUND_INTRO_TICKS - game.roundTimer;
+        if (t < 50) pxText(ctx, '¡DERROTA AL JEFE!', cx0, mid, '#ffffff', 'center', 16, '#1a1a24');
+        else pxText(ctx, '¡PELEA!', cx0, mid, '#ffd84a', 'center', 32, '#7a1a10');
+      }
+      if (game.roundState === 'win') {
+        pxText(ctx, '¡GANASTE!', cx0, mid, '#ffd84a', 'center', 32, '#7a1a10');
+        pxText(ctx, 'DERROTASTE AL JEFE', cx0, mid + 44, '#ffffff', 'center', 8);
+      }
+      if (game.roundState === 'lose') {
+        pxText(ctx, 'PERDISTE', cx0, mid, '#ff4a3a', 'center', 32, '#2a0a08');
+        pxText(ctx, 'EL JEFE GANO ESTA VEZ', cx0, mid + 44, '#ffffff', 'center', 8);
+      }
+      if (game.paused) pxText(ctx, 'PAUSA', cx0, mid, '#ffffff', 'center', 24);
+      this.drawHelp(ctx, game);
+      return;
+    }
     const [a, b] = game.fighters;
     this.drawPlayer(ctx, a, true, game);
     this.drawPlayer(ctx, b, false, game);
@@ -139,6 +183,10 @@ export class Hud {
     }
     if (game.paused) pxText(ctx, 'PAUSA', cx, mid, '#ffffff', 'center', 24);
 
+    this.drawHelp(ctx, game);
+  }
+
+  drawHelp(ctx, game) {
     if (this.showHelp && game.time < (this.helpUntil ?? Infinity)) {
       const hh = HELP.length * 10 + 4;
       pxRect(ctx, 0, CONFIG.HEIGHT - hh, CONFIG.WIDTH, hh, 'rgba(0,0,0,0.6)');

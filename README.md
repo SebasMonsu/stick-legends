@@ -35,6 +35,11 @@ Durante la pelea no se puede cambiar de personaje; con **Esc** volvés al menú.
 Globales: **Esc** menú · **C** CPU/Jugador 2 · **P** pausa · **B** ver hitboxes · **H** ayuda · **doble clic** pantalla completa.
 También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en **celular** con botones en pantalla.
 
+## Modos de juego
+
+- **VERSUS**: 1 contra 1, contra la CPU o contra un amigo.
+- **MODO JEFE**: contra la Entidad GIGANTE (más alta, más fuerte, con mucha más vida y un latigazo de tentáculo). Con 1 jugador elegís 2 personajes: cuando cae el primero, entra el segundo. Con 2 jugadores pelean juntos (no se pueden pegar entre ellos).
+
 ## Escenarios y editor de mapas
 
 Hay 5 escenarios: Bosque, Ciudad, Templo del Cielo, Volcán y Laboratorio. En la pantalla de escenarios, **CREAR MAPA** abre un editor: elegís el fondo y arrastrás para dibujar bloques, plataformas, espinas (lastiman) y rebotes (te lanzan alto), sin límite de piezas. Los mapas se guardan en el navegador (se pueden editar o borrar).
@@ -57,6 +62,7 @@ Hay 5 escenarios: Bosque, Ciudad, Templo del Cielo, Volcán y Laboratorio. En la
 | Sable Rojo | Sable gigante 5 s (E), después espera 15 s |
 | Rojo Fuerte | Súper fuerza, golpe de fuerza (E), en el aire sin saltos: cae con fuerza al piso |
 | Máscara de Cuerdas | Lazo que atrapa y trae al rival (E, después espera 5 s), gancho para colgarse (Q) |
+| Reloj del Tiempo (creado por Claude) | Burbuja que congela al rival 2 s (E), rebobinar: vuelve 2 s atrás y recupera vida (Q) |
 | Entidad Oscura (ENEMIGO) | 4 manos con garras, ataques muy rápidos, ráfaga de garras (E) |
 
 Los poderes gastan **energía** (barra amarilla debajo de la vida), que se recarga sola.

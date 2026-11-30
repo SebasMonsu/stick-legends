@@ -17,11 +17,12 @@ import moto from './moto.js';
 import sable from './sable.js';
 import fuerte from './fuerte.js';
 import cuerdas from './cuerdas.js';
+import tiempo from './tiempo.js';
 
 export const CHARACTERS = [
   heroeCapa, angel, vaquero, ninjaLapiz, explorador, portales,
   azul, futbol, sombrero, veloz, moto, sable,
-  fuerte, cuerdas, sombra,
+  fuerte, cuerdas, tiempo, sombra,
 ];
 
 export function getCharacter(id) {

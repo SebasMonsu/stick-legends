@@ -7,7 +7,9 @@ import { Stage } from './stage.js';
 import { pxRect, pxText } from '../render/pixel.js';
 import { drawStickman } from '../render/stickman.js';
 
-// Menú: 1) elegí tu luchador  2) elegí el rival (CPU o Jugador 2)  3) elegí el escenario.
+// Menú: 0) modo: VERSUS o MODO JEFE
+//       1) elegí tu luchador  2) elegí el rival (CPU o Jugador 2)  3) elegí el escenario.
+// En MODO JEFE: 1) personaje 1  2) personaje 2 (reserva) o el del Jugador 2  3) escenario.
 const COLS = 6;
 const CW = 94;
 const CH = 72;
@@ -46,8 +48,25 @@ export class SelectScreen {
     const enemy = CHARACTERS.findIndex((c) => c.role === 'enemigo');
     this.cursor = [0, enemy >= 0 ? enemy : 1, 0];
     this.picks = [null, null];
-    this.cpu = true;
+    this.cpu = true;            // versus: rival CPU · modo jefe: 1 jugador
+    this.phase = 'mode';        // 'mode' (elegir modo) o 'pick' (personajes y escenario)
+    this.mode = 'versus';
+    this.modeCursor = 0;
     this.refreshMaps();
+  }
+
+  modeRect(i) {
+    return { x: 44 + i * 290, y: 62, w: 262, h: 220 };
+  }
+
+  chooseMode(i) {
+    this.mode = i === 0 ? 'versus' : 'boss';
+    this.phase = 'pick';
+    this.step = 0;
+    this.cpu = true;
+    const enemy = CHARACTERS.findIndex((c) => c.role === 'enemigo');
+    // en versus el rival por defecto es el enemigo; en modo jefe, otro héroe
+    this.cursor[1] = this.mode === 'versus' ? (enemy >= 0 ? enemy : 1) : (this.cursor[0] + 1) % CHARACTERS.length;
   }
 
   // lista de escenarios: los del juego + los creados + la tarjeta "CREAR MAPA"
@@ -120,7 +139,8 @@ export class SelectScreen {
     } else {
       const m = this.maps[this.cursor[2]];
       if (m.create) return this.game.openEditor(null);
-      this.game.startMatch(this.picks[0], this.picks[1], m.def, this.cpu);
+      if (this.mode === 'boss') this.game.startBoss(this.picks[0], this.picks[1], m.def, !this.cpu);
+      else this.game.startMatch(this.picks[0], this.picks[1], m.def, this.cpu);
     }
   }
 
@@ -138,13 +158,21 @@ export class SelectScreen {
   }
 
   back() {
+    if (this.phase === 'mode') return this.game.setScene('device'); // volver a computadora / celular
     if (this.step > 0) this.step--;
-    else this.game.setScene('device'); // volver a elegir computadora / celular
+    else this.phase = 'mode';
   }
 
   update() {
     const kb = this.game.keyboard;
     const m = BINDINGS.menu;
+    if (this.phase === 'mode') {
+      if (kb.wasPressed(m.left)) this.modeCursor = 0;
+      if (kb.wasPressed(m.right)) this.modeCursor = 1;
+      if (kb.wasPressed(m.confirm)) this.chooseMode(this.modeCursor);
+      else if (kb.wasPressed(m.back)) this.back();
+      return;
+    }
     if (kb.wasPressed(m.left)) this.move(-1, 0);
     if (kb.wasPressed(m.right)) this.move(1, 0);
     if (kb.wasPressed(m.up)) this.move(0, -1);
@@ -157,6 +185,10 @@ export class SelectScreen {
   // clic o toque (coordenadas internas del juego)
   onPointer(x, y) {
     if (inside(BTN_BACK, x, y)) return this.back();
+    if (this.phase === 'mode') {
+      for (let i = 0; i < 2; i++) if (inside(this.modeRect(i), x, y)) return this.chooseMode(i);
+      return;
+    }
     if (inside(BTN_OK, x, y)) return this.confirm();
     if (this.step === 1 && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
     if (this.selectedCustom && inside(BTN_EDIT, x, y)) return this.game.openEditor(this.selectedCustom);
@@ -186,8 +218,17 @@ export class SelectScreen {
     for (let y = 0; y < H; y += 16) ctx.fillRect(0, y, W, 1);
 
     pxText(ctx, 'STICK LEGENDS', W / 2, 10, '#ffd84a', 'center', 16, '#7a1a10');
-    const titles = ['ELEGI TU LUCHADOR', 'ELEGI TU RIVAL', 'ELEGI EL ESCENARIO'];
-    pxText(ctx, `${this.step + 1}/3  ${titles[this.step]}`, W / 2, 34, '#ffffff', 'center', 8);
+    if (this.phase === 'mode') {
+      pxText(ctx, 'ELEGI EL MODO DE JUEGO', W / 2, 34, '#ffffff', 'center', 8);
+      this.drawModes(ctx, time);
+      this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
+      return;
+    }
+    const boss = this.mode === 'boss';
+    const titles = boss
+      ? ['ELEGI TU PERSONAJE', this.cpu ? 'ELEGI TU 2do PERSONAJE (RESERVA)' : 'JUGADOR 2: ELEGI TU PERSONAJE', 'ELEGI EL ESCENARIO']
+      : ['ELEGI TU LUCHADOR', 'ELEGI TU RIVAL', 'ELEGI EL ESCENARIO'];
+    pxText(ctx, `${boss ? 'MODO JEFE  ' : ''}${this.step + 1}/3  ${titles[this.step]}`, W / 2, 34, boss ? '#ff9a8a' : '#ffffff', 'center', 8);
 
     if (this.step === 2) this.drawMaps(ctx, time);
     else this.drawCharacters(ctx, time);
@@ -200,9 +241,46 @@ export class SelectScreen {
       this.drawButton(ctx, BTN_DEL, this.confirmDelete === this.selectedCustom.id ? '¿SEGURO?' : 'BORRAR', '#ff7a6a');
     }
     if (this.step === 1) {
-      if (this.game.isMobile) this.drawButton(ctx, BTN_CPU, 'RIVAL: CPU', '#ff7a6a');
-      else this.drawButton(ctx, BTN_CPU, this.cpu ? 'RIVAL: CPU  (C)' : 'RIVAL: JUGADOR 2 (C)', this.cpu ? '#ff7a6a' : '#7fd4ff');
+      const solo = boss ? '1 JUGADOR' : 'RIVAL: CPU';
+      const duo = boss ? '2 JUGADORES' : 'RIVAL: JUGADOR 2';
+      if (this.game.isMobile) this.drawButton(ctx, BTN_CPU, solo, '#ff7a6a');
+      else this.drawButton(ctx, BTN_CPU, `${this.cpu ? solo : duo} (C)`, this.cpu ? '#ff7a6a' : '#7fd4ff');
     }
+  }
+
+  // pantalla de modos: VERSUS y MODO JEFE
+  drawModes(ctx, time) {
+    const hero = CHARACTERS[0];
+    const enemy = CHARACTERS.find((c) => c.role === 'enemigo') || CHARACTERS[1];
+    const modes = [
+      { title: 'VERSUS', lines: ['1 contra 1', 'Contra la CPU o un amigo'], color: '#7fd4ff' },
+      { title: 'MODO JEFE', lines: ['Contra la Entidad GIGANTE', '1 jugador (2 personajes)', 'o 2 jugadores juntos'], color: '#ff6a6a' },
+    ];
+    modes.forEach((m, i) => {
+      const r = this.modeRect(i);
+      const on = i === this.modeCursor;
+      const bob = on ? Math.round(Math.sin(time * 6)) - 1 : 0;
+      pxRect(ctx, r.x - 3, r.y - 3 + bob, r.w + 6, r.h + 6, on ? '#ffd84a' : '#0c0c12');
+      pxRect(ctx, r.x, r.y + bob, r.w, r.h, i ? '#2a1418' : '#1d2340');
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(r.x, r.y + bob, r.w, 140);
+      ctx.clip();
+      const gy = r.y + 132 + bob;
+      pxRect(ctx, r.x, gy, r.w, 8, '#0f1226');
+      if (i === 0) {
+        drawStickman(ctx, hero, r.x + 90, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.6 });
+        drawStickman(ctx, CHARACTERS[2], r.x + 172, gy, -1, 'idle', time + 0.5, 0, { globalTime: time, scale: 1.6 });
+        pxText(ctx, 'VS', r.x + r.w / 2, r.y + 60 + bob, '#ffd84a', 'center', 16);
+      } else {
+        drawStickman(ctx, hero, r.x + 50, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.4 });
+        drawStickman(ctx, CHARACTERS[1], r.x + 84, gy, 1, 'idle', time + 0.3, 0, { globalTime: time, scale: 1.4 });
+        drawStickman(ctx, enemy, r.x + 190, gy, -1, 'idle', time, 0, { globalTime: time, scale: 2.9 });
+      }
+      ctx.restore();
+      pxText(ctx, m.title, r.x + r.w / 2, r.y + 150 + bob, on ? '#ffd84a' : m.color, 'center', 16);
+      m.lines.forEach((l, k) => pxText(ctx, l, r.x + r.w / 2, r.y + 174 + k * 12 + bob, '#cfd6ff', 'center', 8, null));
+    });
   }
 
   drawCharacters(ctx, time) {

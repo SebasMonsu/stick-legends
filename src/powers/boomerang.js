@@ -15,7 +15,8 @@ export function throwBoomerang(f, world, opts) {
       if (p.age < 32) {
         p.vx *= 0.975; p.vy *= 0.975;
         // se acomoda a la altura del rival para no pasarle por arriba
-        const rival = w.fighters.find((o) => o !== f && !o.isKO);
+        // (no puede seguir a alguien invisible)
+        const rival = w.fighters.find((o) => o.team !== f.team && !o.isKO && !(o.invisible > 0));
         if (rival && f.grav === 'down') p.vy = (rival.center.y - p.y) * 4;
       } else {
         if (!p.returning) { p.returning = true; p.hits.clear(); }

@@ -22,7 +22,7 @@ export function flipRivalGravity(f, world) {
     world.effects.text(f.center.x, f.center.y - 44, 'SIN ENERGIA', '#9ad');
     return false;
   }
-  const rival = world.fighters.find((o) => o !== f && !o.isKO);
+  const rival = world.fighters.find((o) => o.team !== f.team && !o.isKO);
   if (!rival) return false;
   f.energy -= 50;
   f.cooldowns.rivalGravity = 300;

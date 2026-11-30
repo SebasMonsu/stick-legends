@@ -33,26 +33,47 @@ export class KeyboardController {
   }
 }
 
-// IA sencilla para tener contra quién practicar.
+// IA sencilla para tener contra quién practicar (también maneja al JEFE).
 export class CpuController {
   constructor() {
     this.thinkTimer = 0;
     this.plan = 'approach';
     this.holdJump = 0;
+    this.lastSeen = new Map(); // dónde vio por última vez a cada rival
+  }
+
+  // el enemigo visible más cercano (si todos son invisibles, el más cercano igual, pero "a ciegas")
+  pickTarget(self, world) {
+    let best = null;
+    let bestD = Infinity;
+    for (const o of world.fighters) {
+      if (o.team === self.team || o.isKO) continue;
+      const d = Math.abs(o.x - self.x) + (o.invisible > 0 ? 2000 : 0);
+      if (d < bestD) { bestD = d; best = o; }
+    }
+    return best;
   }
 
   getIntent(self, world) {
     const i = emptyIntent();
-    const target = world.fighters.find((f) => f !== self);
-    if (!target || target.isKO || self.isKO) return i;
+    const target = this.pickTarget(self, world);
+    if (!target || self.isKO) return i;
+    const k = self.def.moveScale || 1; // el jefe llega más lejos
 
-    // si el rival es invisible, la CPU no sabe dónde está: se mueve al azar
+    // INVISIBLE: la CPU no lo ve. Va al último lugar donde lo vio y busca por ahí.
     if (target.invisible > 0) {
-      if (--this.thinkTimer <= 0) { this.thinkTimer = 20 + Math.floor(Math.random() * 30); this.wander = Math.random() < 0.5 ? -1 : 1; }
-      if (this.wander > 0) i.right = true; else i.left = true;
-      if (Math.random() < 0.03) i.attackPressed = true;
+      const seen = this.lastSeen.get(target) ?? self.x;
+      if (--this.thinkTimer <= 0) {
+        this.thinkTimer = 30 + Math.floor(Math.random() * 40);
+        this.searchX = seen + (Math.random() - 0.5) * 220;
+      }
+      const dx = (this.searchX ?? seen) - self.x;
+      if (Math.abs(dx) > 12) { if (dx > 0) i.right = true; else i.left = true; }
+      if (Math.random() < 0.004) i.attackPressed = true; // algún golpe al aire
       return i;
     }
+    this.lastSeen.set(target, target.x);
+
     const dx = target.x - self.x;
     const dist = Math.abs(dx);
     const dirToTarget = Math.sign(dx) || 1;
@@ -61,12 +82,12 @@ export class CpuController {
       this.thinkTimer = 10 + Math.floor(Math.random() * 25);
       const r = Math.random();
       const lowHp = self.health < self.stats.maxHealth * 0.3;
-      if (lowHp && r < 0.25) this.plan = 'retreat';
+      if (lowHp && r < 0.25 && !self.def.boss) this.plan = 'retreat';
       else if (r < 0.12) this.plan = 'wait';
       else this.plan = 'approach';
     }
 
-    if (this.plan === 'approach' && dist > 32) {
+    if (this.plan === 'approach' && dist > 32 * k) {
       if (dirToTarget > 0) i.right = true; else i.left = true;
       if (dist > 190 && Math.random() < 0.02) i.dashPressed = true;
     } else if (this.plan === 'retreat') {
@@ -75,23 +96,22 @@ export class CpuController {
     }
 
     // saltar si el rival está arriba o, de vez en cuando, para variar
-    if (self.onGround && ((target.y < self.y - 45 && dist < 160) || Math.random() < 0.004)) {
+    if (self.onGround && ((target.y < self.y - 45 && dist < 160 * k) || Math.random() < 0.004)) {
       i.jumpPressed = true;
       this.holdJump = 12;
     }
     if (this.holdJump > 0) { this.holdJump--; i.jumpHeld = true; }
 
     // usar poderes de vez en cuando
-    if (self.def.special && self.energy > 40 && Math.random() < 0.008) {
+    if (self.def.special && self.energy > 40 && Math.random() < (self.def.boss ? 0.012 : 0.008)) {
       i.specialPressed = true;
       i.down = self.def.specialDown ? Math.random() < 0.35 : false;
       if (dirToTarget !== self.forward.x) { if (dirToTarget > 0) i.right = true; else i.left = true; }
     }
 
     // atacar si está en rango (con algo de "tiempo de reacción" aleatorio)
-    const inRange = dist < 44 && Math.abs(target.y - self.y) < 38;
+    const inRange = dist < 44 * k && Math.abs(target.y - self.y) < 38 * k;
     if (inRange && Math.random() < 0.22) {
-      // mirar al rival antes de pegar
       if (Math.sign(dx) !== self.facing && dx !== 0) { if (dx > 0) i.right = true; else i.left = true; }
       i.attackPressed = true;
     }

@@ -5,6 +5,7 @@ import { BINDINGS, ALL_GAME_KEYS } from '../input/bindings.js';
 import { KeyboardController, CpuController } from '../input/controllers.js';
 import { GamepadInput } from '../input/gamepad.js';
 import { CHARACTERS } from '../characters/index.js';
+import { buildBoss } from '../characters/boss.js';
 import { STAGES } from '../stages/index.js';
 import { Fighter } from './fighter.js';
 import { Effects } from './effects.js';
@@ -95,6 +96,8 @@ export class Game {
   // def = definición del escenario (uno del juego o uno creado en el editor)
   startMatch(p1, p2, def, cpu) {
     if (typeof def === 'number') def = STAGES[def];
+    this.matchType = 'versus';
+    this.reserve = null;
     this.charIndex = [p1, p2];
     this.cpuEnabled = !!cpu || this.isMobile;
     this.usedOnce = new Set();
@@ -109,6 +112,62 @@ export class Game {
     this.hud.helpUntil = this.isTouch ? 0 : this.time + 8; // la ayuda se ve 8 segundos al empezar
     this.setScene('fight');
     this.startRound();
+  }
+
+  // MODO JEFE: 1 jugador con 2 personajes (cuando muere uno, entra el otro)
+  // o 2 jugadores juntos contra el JEFE.
+  startBoss(a, b, def, twoPlayers) {
+    if (typeof def === 'number') def = STAGES[def];
+    twoPlayers = twoPlayers && !this.isMobile;
+    this.matchType = 'boss';
+    this.twoPlayers = twoPlayers;
+    this.cpuEnabled = !twoPlayers;
+    this.usedOnce = new Set();
+    const img = def === STAGES[0] ? this.assets.getImage('background') : null;
+    this.stage = new Stage(def, img);
+    this.level = new Level(def.geometry);
+    const mid = CONFIG.WORLD_WIDTH / 2;
+    const make = (charDef, controller, x, facing, slot, team) => new Fighter({
+      character: charDef, sheet: this.assets.getSheet(charDef.id), controller, x, facing, slot, team,
+    });
+    const p1 = make(CHARACTERS[a], this.controllers[0], mid - 170, 1, 0, 0);
+    const boss = make(buildBoss(twoPlayers), this.cpu, mid + 170, -1, 2, 1);
+    if (twoPlayers) {
+      const p2 = make(CHARACTERS[b], this.controllers[1], mid - 110, 1, 1, 0);
+      this.fighters = [p1, p2, boss];
+      this.reserve = null;
+    } else {
+      this.fighters = [p1, boss];
+      this.reserve = make(CHARACTERS[b], this.controllers[0], mid - 170, 1, 0, 0);
+    }
+    this.boss = boss;
+    if (this.touch) this.touch.setFighter(p1.def);
+    this.wins = [0, 0];
+    this.round = 1;
+    this.paused = false;
+    this.hud.helpUntil = this.isTouch ? 0 : this.time + 8;
+    this.setScene('fight');
+    this.startRound();
+    this.roundIntroText = '¡DERROTA AL JEFE!';
+  }
+
+  // 1 jugador: entra el segundo personaje cuando el primero cae
+  swapInReserve(index) {
+    const old = this.fighters[index];
+    const r = this.reserve;
+    this.reserve = null;
+    r.x = Math.max(60, Math.min(CONFIG.WORLD_WIDTH - 60, old.x));
+    r.y = 120;
+    r.onGround = false;
+    r.facing = old.facing;
+    r.invuln = 60;
+    this.fighters[index] = r;
+    old.benched = true;
+    this.benched = old;
+    if (this.touch) this.touch.setFighter(r.def);
+    this.effects.explosion(r.x, r.y, 20);
+    this.effects.text(r.x, r.y - 40, `¡ENTRA ${r.def.shortName.toUpperCase()}!`, '#ffd84a');
+    this.camera.addShake(4);
   }
 
   createFighter(slot) {
@@ -126,6 +185,7 @@ export class Game {
   }
 
   startRound() {
+    this.roundIntroText = null;
     this.fighters.forEach((f) => f.reset());
     this.level.dynamic = [];
     this.projectiles.clear();
@@ -141,6 +201,7 @@ export class Game {
   backToMenu() {
     this.paused = false;
     this.select.step = 0;
+    this.select.phase = 'mode';
     this.setScene('select');
   }
 
@@ -158,7 +219,7 @@ export class Game {
       const visible = this.time < this.hud.helpUntil;
       this.hud.helpUntil = visible ? 0 : Infinity;
     }
-    if (kb.wasPressed(g.toggleCpu) && !this.isMobile) {
+    if (kb.wasPressed(g.toggleCpu) && !this.isMobile && this.matchType !== 'boss') {
       this.cpuEnabled = !this.cpuEnabled;
       this.fighters[1].controller = this.cpuEnabled ? this.cpu : this.controllers[1];
     }
@@ -226,17 +287,60 @@ export class Game {
 
   // que ambos luchadores entren siempre en la cámara
   limitSeparation() {
-    const [a, b] = this.fighters;
-    const d = b.x - a.x;
-    const excess = Math.abs(d) - CONFIG.MAX_SEPARATION;
+    const alive = this.fighters.filter((f) => !f.isKO);
+    if (alive.length < 2) return;
+    let a = alive[0];
+    let b = alive[0];
+    for (const f of alive) { if (f.x < a.x) a = f; if (f.x > b.x) b = f; }
+    const excess = b.x - a.x - CONFIG.MAX_SEPARATION;
     if (excess > 0) {
-      const s = Math.sign(d);
-      a.x += (s * excess) / 2;
-      b.x -= (s * excess) / 2;
+      a.x += excess / 2;
+      b.x -= excess / 2;
     }
   }
 
+  updateBossRound() {
+    if (this.roundState === 'intro') {
+      if (--this.roundTimer <= 0) this.roundState = 'fight';
+      return;
+    }
+    if (this.roundState === 'fight') {
+      if (this.boss.isKO) {
+        this.roundState = 'win';
+        this.roundTimer = 260;
+        this.hitstop = 16;
+        this.slowmo = 90;
+        this.screenFlash = 6;
+        this.camera.addShake(10);
+        const c = this.boss.center;
+        this.effects.explosion(c.x, c.y, 70);
+        this.impact = { x: c.x, y: c.y, ticks: 8 };
+        return;
+      }
+      const players = this.fighters.filter((f) => f !== this.boss);
+      const down = players.findIndex((f) => f.isKO && !f.koHandled);
+      if (down >= 0) {
+        const f = players[down];
+        f.koHandled = true;
+        this.effects.explosion(f.center.x, f.center.y, 30);
+        if (this.reserve) this.swapTimer = 90;
+      }
+      if (this.swapTimer > 0 && --this.swapTimer === 0 && this.reserve) {
+        this.swapInReserve(this.fighters.findIndex((f) => f !== this.boss && f.isKO));
+      }
+      const nowPlayers = this.fighters.filter((f) => f !== this.boss); // (puede haber entrado la reserva)
+      if (nowPlayers.every((f) => f.isKO) && !this.reserve && !(this.swapTimer > 0)) {
+        this.roundState = 'lose';
+        this.roundTimer = 260;
+        this.slowmo = 60;
+      }
+      return;
+    }
+    if (--this.roundTimer <= 0) this.backToMenu();
+  }
+
   updateRound() {
+    if (this.matchType === 'boss') return this.updateBossRound();
     if (this.roundState === 'intro') {
       if (--this.roundTimer <= 0) this.roundState = 'fight';
     } else if (this.roundState === 'fight') {

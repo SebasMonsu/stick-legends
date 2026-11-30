@@ -32,7 +32,7 @@ export function resolveHits(fighters, world) {
     const hb = attacker.getActiveHitbox();
     if (!hb) continue;
     for (const target of fighters) {
-      if (target === attacker || attacker.hitTargets.has(target)) continue;
+      if (target.team === attacker.team || attacker.hitTargets.has(target)) continue;
       const hurt = target.hurtbox;
       if (!overlap(hb, hurt)) continue;
       attacker.hitTargets.add(target);
@@ -49,7 +49,7 @@ export function separateFighters(fighters) {
     for (let j = i + 1; j < fighters.length; j++) {
       const a = fighters[i];
       const b = fighters[j];
-      if (a.isKO || b.isKO || a.grav !== 'down' || b.grav !== 'down') continue;
+      if (a.isKO || b.isKO || a.grav !== 'down' || b.grav !== 'down' || a.team === b.team) continue;
       const A = a.hurtbox;
       const B = b.hurtbox;
       if (!(A.y < B.y + B.h && A.y + A.h > B.y)) continue;

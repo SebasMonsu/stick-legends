@@ -67,7 +67,7 @@ export function updateGoal(f, world) {
     if (g.owner !== f || g.kind !== 'arco' || g.fired) continue;
     const zone = { x: g.x - 4, y: g.y - 4, w: g.w + 8, h: g.h + 8 };
     for (const o of world.fighters) {
-      if (o === f || o.isKO) continue;
+      if (o.team === f.team || o.isKO) continue;
       const h = o.hurtbox;
       if (!(zone.x < h.x + h.w && zone.x + zone.w > h.x && zone.y < h.y + h.h && zone.y + zone.h > h.y)) continue;
       g.fired = true;

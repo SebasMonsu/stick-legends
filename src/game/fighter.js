@@ -25,13 +25,22 @@ const approach = (v, target, amount) => (v < target ? Math.min(target, v + amoun
 // Un luchador: posición, física, máquina de estados, ataques y poderes.
 // No sabe nada de teclas: lee una "intención" de su controller.
 export class Fighter {
-  constructor({ character, sheet, controller, x, facing, slot }) {
+  constructor({ character, sheet, controller, x, facing, slot, team }) {
+    this.team = team ?? slot;      // los del mismo equipo no se pegan entre sí
     this.def = character;
     this.baseStats = character.stats;
     this.stats = { ...character.stats };
     this.moves = resolveMoves(character.moves);
     this.weaponMoves = {};
     for (const [w, ov] of Object.entries(character.weaponMoves || {})) this.weaponMoves[w] = resolveMoves(ov, this.moves);
+    // personajes más grandes (el JEFE): agranda el alcance de todos sus golpes
+    if (character.moveScale) {
+      const k = character.moveScale;
+      for (const m of Object.values(this.moves)) {
+        if (m.hitbox) m.hitbox = { x: m.hitbox.x * k, y: m.hitbox.y * k, w: m.hitbox.w * k, h: m.hitbox.h * k };
+        if (m.lunge) m.lunge *= 1.3;
+      }
+    }
     this.sheet = sheet;            // SpriteSheet o null (=> stickman procedural)
     this.controller = controller;
     this.slot = slot;              // 0 = P1, 1 = P2
@@ -58,6 +67,7 @@ export class Fighter {
     this.invisible = 0;         // ticks de invisibilidad
     this.riding = 0;            // ticks en moto
     this.plane = 0;             // ticks en avión
+    this.frozen = 0;            // ticks congelado (burbuja del tiempo)
     this.noGravity = false;
     this.animOverride = null;
     this.ropeOut = false;
@@ -174,6 +184,11 @@ export class Fighter {
 
   // ---------------------------------------------------------------- update
   update(dt, world) {
+    // congelado por la burbuja del tiempo: no se mueve ni piensa (los golpes se acumulan)
+    if (this.frozen > 0) {
+      this.frozen--;
+      return;
+    }
     const inp = world.inputLocked ? emptyIntent() : this.controller.getIntent(this, world);
     this.lastIntent = inp;
     this.jumpHeld = inp.jumpHeld;
@@ -359,7 +374,7 @@ export class Fighter {
     const m = this.getMove(name);
     if (!m) return false;
     if (m.cooldown && this.cooldowns[name] > 0) return false;
-    const onceKey = `${this.slot}:${name}`;
+    const onceKey = `${this.slot}:${this.def.id}:${name}`;
     if (m.oncePerMatch && world.usedOnce && world.usedOnce.has(onceKey)) {
       world.effects.text(this.center.x, this.center.y - 44, 'YA LO USASTE', '#cccccc');
       return false;

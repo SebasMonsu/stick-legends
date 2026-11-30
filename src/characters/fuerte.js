@@ -10,7 +10,7 @@ function slamLand(f, world) {
   world.camera.addShake(9);
   world.impact = { x: f.x, y: f.y - 20, ticks: 4 };
   for (const o of world.fighters) {
-    if (o === f || o.isKO) continue;
+    if (o.team === f.team || o.isKO) continue;
     const c = o.center;
     if (Math.abs(c.x - f.x) < 110 && Math.abs(o.y - f.y) < 50) {
       applyHit(f, o, { damage: 14, knockback: { x: 300, y: 420 }, hitstun: 36, hitstop: 10, shake: 6 }, world, c.x, c.y, Math.sign(c.x - f.x) || f.facing);

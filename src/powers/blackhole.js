@@ -16,7 +16,7 @@ export function openBlackHole(f, world) {
     solid: false, noHit: true,
     update(p, dt, w) {
       for (const o of w.fighters) {
-        if (o === f || o.isKO) continue;
+        if (o.team === f.team || o.isKO) continue;
         const oc = o.center;
         const dx = p.x - oc.x;
         const dy = p.y - oc.y;
@@ -55,7 +55,7 @@ export function openBlackHole(f, world) {
       w.effects.burst(p.x, p.y, 30, '#e0c0ff');
       w.camera.addShake(6);
       for (const o of w.fighters) {
-        if (o === f || o.isKO) continue;
+        if (o.team === f.team || o.isKO) continue;
         const oc = o.center;
         if (Math.hypot(p.x - oc.x, p.y - oc.y) < CORE + 20) {
           const dir = Math.sign(oc.x - p.x) || f.forward.x || 1;
