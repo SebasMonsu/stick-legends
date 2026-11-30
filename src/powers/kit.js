@@ -277,3 +277,21 @@ export function biteMove(label, cooldown, damage = 10, lifesteal = 0) {
     onHit: lifesteal ? (a, t, w) => heal(a, w, lifesteal) : undefined,
   };
 }
+
+// boomerang genérico (sale y vuelve): { flag, damage, color, color2, size }
+import { throwBoomerang } from './boomerang.js';
+export function boomerang(f, world, o = {}) {
+  const flag = o.flag || 'boomOut';
+  if (f[flag]) return;
+  throwBoomerang(f, world, {
+    kind: 'boomerang', flag, height: 40, w: (o.size ?? 6) * 3, h: (o.size ?? 6) * 3,
+    hit: { damage: o.damage ?? 7, knockback: { x: 240, y: 150 }, hitstun: 20, hitstop: 5, shake: 1.5 },
+    draw(ctx, p, time) {
+      const a = time * 22;
+      const r = o.size ?? 6;
+      pxCircle(ctx, p.x, p.y, r, o.color2 || '#3a3a3a');
+      pxCircle(ctx, p.x, p.y, r - 2, o.color || '#c0c0c0');
+      pxRect(ctx, p.x + Math.cos(a) * r - 1, p.y + Math.sin(a) * r - 1, 3, 3, '#ffffff');
+    },
+  });
+}

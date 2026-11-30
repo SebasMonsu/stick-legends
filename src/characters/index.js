@@ -66,6 +66,46 @@ import arena from './arena.js';
 import luz from './luz.js';
 import eco from './eco.js';
 import cartas from './cartas.js';
+// pack de 39 personajes más
+import momia from './momia.js';
+import zombi from './zombi.js';
+import esqueleto from './esqueleto.js';
+import vikingo from './vikingo.js';
+import caballero from './caballero.js';
+import princesa from './princesa.js';
+import hada from './hada.js';
+import bruja from './bruja.js';
+import alien from './alien.js';
+import mecanico from './mecanico.js';
+import beisbol from './beisbol.js';
+import tenista from './tenista.js';
+import karateka from './karateka.js';
+import sumo from './sumo.js';
+import viento from './viento.js';
+import monje from './monje.js';
+import pinguino from './pinguino.js';
+import pulpo from './pulpo.js';
+import cyborg from './cyborg.js';
+import zorro from './zorro.js';
+import buho from './buho.js';
+import serpiente from './serpiente.js';
+import murcielago from './murcielago.js';
+import lobo from './lobo.js';
+import oso from './oso.js';
+import mono from './mono.js';
+import conejo from './conejo.js';
+import cocodrilo from './cocodrilo.js';
+import magma from './magma.js';
+import tormenta from './tormenta.js';
+import oscuro from './oscuro.js';
+import arcoiris from './arcoiris.js';
+import gamer from './gamer.js';
+import skater from './skater.js';
+import cantante from './cantante.js';
+import pintor from './pintor.js';
+import buzo from './buzo.js';
+import reina from './reina.js';
+import granjero from './granjero.js';
 
 export const CHARACTERS = [
   heroeCapa, angel, vaquero, ninjaLapiz, explorador, portales,
@@ -76,6 +116,11 @@ export const CHARACTERS = [
   leon, gato, rockero, chef, tortuga, diablo, ladron, cientifica, arquero,
   nieve, dj, payaso, policia, bombero, surfista, cazador, abeja, tiburon,
   dragon, mimo, luchador, hacker, titan, pulga, arena, luz, eco, cartas,
+  momia, zombi, esqueleto, vikingo, caballero, princesa, hada, bruja, alien,
+  mecanico, beisbol, tenista, karateka, sumo, viento, monje, pinguino, pulpo,
+  cyborg, zorro, buho, serpiente, murcielago, lobo, oso, mono, conejo,
+  cocodrilo, magma, tormenta, oscuro, arcoiris, gamer, skater, cantante, pintor,
+  buzo, reina, granjero,
   sombra,
 ];
 

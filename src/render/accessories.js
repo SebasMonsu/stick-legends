@@ -656,6 +656,69 @@ export const ACCESSORIES = {
     },
   },
 
+  // ===== accesorios del pack de 39 =====
+  bandage: {
+    layer: 'front',
+    draw({ ctx, sk, T, S, colors }) {
+      for (let k = 0.15; k < 1; k += 0.28) {
+        const p = T(lerpP(sk.neck, sk.hip, k));
+        pxRect(ctx, p.x - 3, p.y, 6, 1, colors.accent);
+      }
+      for (const [a, b] of [['kneeF', 'footF'], ['elbowF', 'handF']]) {
+        const p = T(lerpP(sk[a], sk[b], 0.5));
+        pxRect(ctx, p.x - 2, p.y, 4, 1, colors.accent);
+      }
+      line(ctx, T(off(sk.head, -4, -2)), T(off(sk.head, 4, 1)), 1, colors.accent);
+      line(ctx, T(off(sk.head, -4, 1)), T(off(sk.head, 4, -2)), 1, colors.accent);
+    },
+  },
+  skull: {
+    layer: 'front',
+    draw({ ctx, sk, T, facing }) {
+      for (const dx of [0.5, 3]) {
+        const e = T(off(sk.head, dx, -1));
+        pxRect(ctx, e.x - (facing < 0 ? 2 : 0), e.y - 1, 3, 3, '#111111');
+      }
+      const m = T(off(sk.head, 2, 2.5));
+      pxRect(ctx, m.x - 3, m.y, 6, 1, '#111111');
+    },
+  },
+  beard: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      for (let i = 0; i < 4; i++) line(ctx, T(off(sk.head, 1 + i, 2)), T(off(sk.head, 0.5 + i * 0.8, 6 + (i % 2))), 1.5, colors.beard || colors.accent);
+    },
+  },
+  bunnyEars: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      for (const dx of [-2, 1.5]) {
+        line(ctx, T(off(sk.head, dx, -3)), T(off(sk.head, dx - 1, -12)), 2, colors.body);
+        line(ctx, T(off(sk.head, dx, -5)), T(off(sk.head, dx - 0.8, -11)), 1, colors.accent);
+      }
+    },
+  },
+  star: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors, time }) {
+      const c = T(off(sk.head, 0, -10 + Math.sin(time * 4)));
+      pxRect(ctx, c.x - 1, c.y - 3, 3, 7, colors.accent2);
+      pxRect(ctx, c.x - 3, c.y - 1, 7, 3, colors.accent2);
+      pxRect(ctx, c.x, c.y, 1, 1, '#ffffff');
+    },
+  },
+  goggles: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      line(ctx, T(off(sk.head, -4, -1.5)), T(off(sk.head, 4.5, -1.5)), 1, '#1a1a1a');
+      for (const dx of [1, 3.5]) {
+        const c = T(off(sk.head, dx, -1.5));
+        pxCircle(ctx, c.x, c.y, 2, '#1a1a1a');
+        pxRect(ctx, c.x - 1, c.y - 1, 2, 2, colors.goggles || '#6ac8ff');
+      }
+    },
+  },
+
   // Mira en la cabeza (Rojo Portal)
   crosshair: {
     layer: 'front',
