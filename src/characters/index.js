@@ -37,6 +37,35 @@ import bomba from './bomba.js';
 import iman from './iman.js';
 import cristal from './cristal.js';
 import golem from './golem.js';
+// pack de 28 personajes más
+import leon from './leon.js';
+import gato from './gato.js';
+import rockero from './rockero.js';
+import chef from './chef.js';
+import tortuga from './tortuga.js';
+import diablo from './diablo.js';
+import ladron from './ladron.js';
+import cientifica from './cientifica.js';
+import arquero from './arquero.js';
+import nieve from './nieve.js';
+import dj from './dj.js';
+import payaso from './payaso.js';
+import policia from './policia.js';
+import bombero from './bombero.js';
+import surfista from './surfista.js';
+import cazador from './cazador.js';
+import abeja from './abeja.js';
+import tiburon from './tiburon.js';
+import dragon from './dragon.js';
+import mimo from './mimo.js';
+import luchador from './luchador.js';
+import hacker from './hacker.js';
+import titan from './titan.js';
+import pulga from './pulga.js';
+import arena from './arena.js';
+import luz from './luz.js';
+import eco from './eco.js';
+import cartas from './cartas.js';
 
 export const CHARACTERS = [
   heroeCapa, angel, vaquero, ninjaLapiz, explorador, portales,
@@ -44,6 +73,9 @@ export const CHARACTERS = [
   fuerte, cuerdas, tiempo,
   fuego, hielo, trueno, fantasma, robot, doctor, rey, pirata, mago,
   vampiro, samurai, boxeador, astronauta, planta, bomba, iman, cristal, golem,
+  leon, gato, rockero, chef, tortuga, diablo, ladron, cientifica, arquero,
+  nieve, dj, payaso, policia, bombero, surfista, cazador, abeja, tiburon,
+  dragon, mimo, luchador, hacker, titan, pulga, arena, luz, eco, cartas,
   sombra,
 ];
 

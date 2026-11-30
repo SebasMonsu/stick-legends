@@ -81,6 +81,7 @@ Hay 5 escenarios: Bosque, Ciudad, Templo del Cielo, Volcán y Laboratorio. En la
 | Imán | Atraer (E), repeler (Q) |
 | Cristal | Escudo espejo que devuelve proyectiles (E), lluvia de cristales (Q) |
 | Gólem de Piedra | Terremoto (E), roca (Q), muy resistente |
+| León Dorado, Gato Negro, Rockero, Chef, Tortuga Ninja, Diablito, Ladrón, Científica, Arquero, Copo de Nieve, DJ Bajo, Payaso, Policía, Bombero, Surfista, Cazador de Sombras, Abeja Reina, Tiburón, Dragón, Mimo, Luchador Enmascarado, Hacker, Titán, Pulga, Señor Arena, Señora Luz, Eco, Mago de Cartas | Pack de 28: cada uno con 2 poderes (E y Q), ver su archivo en `src/characters/` |
 | Entidad Oscura (ENEMIGO) | 4 manos con garras, ataques muy rápidos, ráfaga de garras (E) |
 
 Los poderes gastan **energía** (barra amarilla debajo de la vida), que se recarga sola.

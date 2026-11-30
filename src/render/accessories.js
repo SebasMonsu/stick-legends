@@ -524,6 +524,138 @@ export const ACCESSORIES = {
     },
   },
 
+  // ===== accesorios del pack de 28 =====
+  mane: {
+    layer: 'back',
+    draw({ ctx, S, colors }) {
+      const r = Math.round(6.5 * K);
+      pxCircle(ctx, S.head.x, S.head.y, r, colors.accent);
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        pxRect(ctx, S.head.x + Math.cos(a) * r - 1, S.head.y + Math.sin(a) * r - 1, 3, 3, colors.accent2);
+      }
+    },
+  },
+  catEars: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      for (const dx of [-3, 2]) {
+        line(ctx, T(off(sk.head, dx - 1, -3)), T(off(sk.head, dx, -7)), 2, colors.body);
+        line(ctx, T(off(sk.head, dx, -7)), T(off(sk.head, dx + 1.5, -3)), 2, colors.body);
+        const c = T(off(sk.head, dx + 0.3, -4.5));
+        pxRect(ctx, c.x, c.y, 1, 1, colors.accent);
+      }
+    },
+  },
+  tail: {
+    layer: 'back',
+    draw({ ctx, sk, T, colors, time }) {
+      let p = sk.hip;
+      let a = -1.2;
+      for (let i = 0; i < 6; i++) {
+        a += 0.25 + Math.sin(time * 4 + i) * 0.08;
+        const n = { x: p.x + Math.sin(a) * 2.6, y: p.y + Math.cos(a) * 2.6 };
+        line(ctx, T(p), T(n), 1.5, colors.body);
+        p = n;
+      }
+      if (colors.tailTip) { const t = T(p); pxRect(ctx, t.x - 2, t.y - 2, 4, 4, colors.tailTip); }
+    },
+  },
+  mohawk: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      for (let i = -3; i <= 2; i++) line(ctx, T(off(sk.head, i, -3)), T(off(sk.head, i - 1, -8 + Math.abs(i + 0.5) * 0.8)), 1.5, colors.accent);
+    },
+  },
+  guitar: {
+    layer: 'back',
+    draw({ ctx, sk, T, colors }) {
+      const a = lerpP(sk.neck, sk.hip, 0.2);
+      const b = lerpP(sk.neck, sk.hip, 1.1);
+      line(ctx, T(off(a, -5, -6)), T(off(b, -3, 0)), 1.5, '#3a2a1a');
+      const body = T(off(b, -3, 0));
+      pxCircle(ctx, body.x, body.y, Math.round(3.2 * K), colors.accent2);
+      pxCircle(ctx, body.x, body.y, 2, '#1a1a1a');
+    },
+  },
+  chefHat: {
+    layer: 'front',
+    draw({ ctx, sk, T }) {
+      const h = sk.head;
+      line(ctx, T(off(h, -4, -4)), T(off(h, 4, -4)), 2, '#ffffff');
+      for (const dx of [-3, 0, 3]) {
+        const c = T(off(h, dx, -8));
+        pxCircle(ctx, c.x, c.y, Math.round(2.4 * K), '#ffffff');
+      }
+      line(ctx, T(off(h, -4, -4)), T(off(h, 4, -4)), 1, '#cfd6e0');
+    },
+  },
+  shell: {
+    layer: 'back',
+    draw({ ctx, sk, T, colors }) {
+      const c = T(off(lerpP(sk.neck, sk.hip, 0.5), -4, 0));
+      const r = Math.round(5.5 * K);
+      pxCircle(ctx, c.x, c.y, r + 1, '#2a3a1a');
+      pxCircle(ctx, c.x, c.y, r, colors.accent);
+      pxRing(ctx, c.x, c.y, r * 0.55, r * 0.55, colors.accent2, 1);
+    },
+  },
+  horns: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      line(ctx, T(off(sk.head, -3, -3)), T(off(sk.head, -5, -8)), 2, colors.accent);
+      line(ctx, T(off(sk.head, 3, -3)), T(off(sk.head, 4, -8)), 2, colors.accent);
+    },
+  },
+  banditMask: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors, facing }) {
+      line(ctx, T(off(sk.head, -4, -1)), T(off(sk.head, 4.5, -1)), 2.4, colors.accent);
+      for (const dx of [1, 3.2]) {
+        const e = T(off(sk.head, dx, -1));
+        pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y - 1, 2, 2, '#ffffff');
+      }
+    },
+  },
+  glasses: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      line(ctx, T(off(sk.head, 0, -1)), T(off(sk.head, 5, -1)), 2, colors.glasses || '#1a1a1a');
+      const g = T(off(sk.head, 3, -1.5));
+      pxRect(ctx, g.x, g.y, 1, 1, '#ffffff');
+    },
+  },
+  headphones: {
+    layer: 'front',
+    draw({ ctx, sk, T, S, colors }) {
+      line(ctx, T(off(sk.head, -3, -4)), T(off(sk.head, 3, -4)), 1.5, '#1a1a1a');
+      pxCircle(ctx, S.head.x, S.head.y, Math.round(1.8 * K), colors.accent);
+    },
+  },
+  clownNose: {
+    layer: 'front',
+    draw({ ctx, sk, T }) {
+      const n = T(off(sk.head, 4.2, 0));
+      pxCircle(ctx, n.x, n.y, Math.round(1.3 * K), '#ff2a2a');
+    },
+  },
+  cap: {
+    layer: 'front',
+    draw({ ctx, sk, T, colors }) {
+      const h = sk.head;
+      for (let y = -2.5; y >= -5; y -= 1) line(ctx, T(off(h, -4, y)), T(off(h, 3.5, y)), 1, colors.capColor || colors.accent);
+      line(ctx, T(off(h, 2, -2.5)), T(off(h, 7, -2.5)), 1.5, colors.capColor || colors.accent);
+    },
+  },
+  fin: {
+    layer: 'back',
+    draw({ ctx, sk, T, colors }) {
+      const base = lerpP(sk.neck, sk.hip, 0.2);
+      line(ctx, T(off(base, -2, 0)), T(off(base, -6, -6)), 2, colors.bodyBack);
+      line(ctx, T(off(base, -6, -6)), T(off(base, -2, 4)), 2, colors.bodyBack);
+    },
+  },
+
   // Mira en la cabeza (Rojo Portal)
   crosshair: {
     layer: 'front',

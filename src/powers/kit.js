@@ -196,3 +196,84 @@ export function shield(f, world, ticks = 120, color = '#7fd4ff', reflect = false
 export function poison(t, ticks = 180, dmg = 2, color = '#7fe85a') {
   t.poison = { ticks, dmg, color };
 }
+
+// ===== piezas extra (pack de 28) =====
+
+// lluvia de cosas que caen sobre el rival
+export function rainOn(f, world, o = {}) {
+  const t = nearestEnemy(f, world);
+  if (!t) return;
+  const n = o.count ?? 3;
+  for (let i = 0; i < n; i++) {
+    world.projectiles.add({
+      owner: f, kind: 'lluvia', x: t.x + (i - (n - 1) / 2) * 18, y: 72, w: 8, h: 14, vx: 0, vy: 380 + i * 70, life: 90, solid: true,
+      hit: { damage: o.damage ?? 5, knockback: { x: 80, y: 120 }, hitstun: 18, hitstop: 4, shake: 1 },
+      draw(ctx, p) { pxRect(ctx, p.x - 1, p.y - 7, 3, 14, o.color || '#ffffff'); pxRect(ctx, p.x - 2, p.y + 5, 5, 3, o.color2 || '#888888'); },
+    });
+  }
+}
+
+// ralentizar a un rival
+export function slow(t, world, ticks = 150, factor = 0.5) {
+  const b = t.baseStats;
+  t.applyBuff({ ticks, label: 'LENTO', color: '#9ad', stats: { walkSpeed: b.walkSpeed * factor, dashSpeed: b.dashSpeed * factor, jumpVelocity: b.jumpVelocity * 0.85 } }, world);
+}
+
+// aturdir: queda quieto un rato
+export function stun(t, world, ticks = 45) {
+  t.frozen = t.def.boss ? Math.round(ticks / 2) : ticks;
+  world.effects.text(t.center.x, t.center.y - 50, '¡ATURDIDO!', '#ffe84a');
+}
+
+// cambiar de lugar con el rival
+export function swapPlaces(f, world) {
+  const t = nearestEnemy(f, world);
+  if (!t || t.invisible > 0) return;
+  const a = { x: f.x, y: f.y };
+  world.effects.ring(f.center.x, f.center.y, '#ff4a8a', 26);
+  world.effects.ring(t.center.x, t.center.y, '#ff4a8a', 26);
+  f.x = t.x; f.y = t.y;
+  t.x = a.x; t.y = a.y;
+  f.depenetrate(world);
+  t.depenetrate(world);
+  world.effects.text(f.center.x, f.center.y - 50, '¡CAMBIO!', '#ff4a8a');
+}
+
+// dejar a los rivales sin energía
+export function drainEnergy(f, world) {
+  for (const t of enemies(f, world)) {
+    t.energy = 0;
+    world.effects.text(t.center.x, t.center.y - 50, 'SIN ENERGIA', '#5dff9a');
+    world.effects.ring(t.center.x, t.center.y, '#5dff9a', 24);
+  }
+}
+
+// mejora propia
+export function selfBuff(f, world, label, ticks, stats, color = '#ffffff') {
+  f.applyBuff({ ticks, label, color, trail: true, stats: stats(f.baseStats) }, world);
+}
+
+// hacerse invisible
+export function goInvisible(f, world, ticks = 180) {
+  f.invisible = ticks;
+  world.effects.explosion(f.center.x, f.center.y, 8);
+}
+
+// ráfaga de golpes (golpe múltiple)
+export function flurryMove(label, cooldown, o = {}) {
+  return {
+    anim: 'flurry', startup: 3, active: o.active ?? 24, recovery: 10, hitInterval: 3, smear: false, cooldown, label,
+    damage: o.damage ?? 2, knockback: { x: 50, y: 0 }, hitstun: 10, hitstop: 1, shake: 0.4, lunge: o.lunge ?? 280,
+    hitbox: { x: 4, y: -56, w: 30, h: 30 },
+  };
+}
+
+// mordida / golpe fuerte que puede robar vida
+export function biteMove(label, cooldown, damage = 10, lifesteal = 0) {
+  return {
+    anim: 'attack1', startup: 6, active: 4, recovery: 14, cooldown, label,
+    damage, knockback: { x: 200, y: 80 }, hitstun: 24, hitstop: 8, shake: 2, lunge: 220,
+    hitbox: { x: 4, y: -60, w: 30, h: 22 },
+    onHit: lifesteal ? (a, t, w) => heal(a, w, lifesteal) : undefined,
+  };
+}
