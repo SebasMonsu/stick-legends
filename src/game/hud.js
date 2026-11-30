@@ -13,7 +13,8 @@ const HELP = [
 ];
 
 // texto corto del estado del poder de cada luchador
-function statusLabel(f) {
+function statusLabel(f, game) {
+  if (f.stats.wallWalk && f.grav !== 'down') return `GRAVEDAD ${Math.ceil((f.stats.wallTime - f.wallTicks) / 60)}S`;
   if (f.weapon === 'blaster') return f.reload > 0 ? `RECARGA ${Math.ceil(f.reload / 60)}S` : `BLASTER ${f.ammo ?? 3}`;
   if (f.weapon) return WEAPON_NAMES[f.weapon];
   for (const [name, t] of Object.entries(f.cooldowns)) {
@@ -22,6 +23,9 @@ function statusLabel(f) {
   }
   if (f.flying) return 'VOLANDO';
   if (f.grav !== 'down') return 'GRAVEDAD!';
+  for (const [name, m] of Object.entries(f.moves)) {
+    if (m.oncePerMatch && game.usedOnce.has(`${f.slot}:${name}`)) return `${m.label} USADO`;
+  }
   return '';
 }
 
@@ -99,7 +103,7 @@ export class Hud {
     const ex = left ? bx + 2 : bx + W - 102;
     pxRect(ctx, ex - 1, y + H + 17, 102, 5, '#0c0c12');
     pxRect(ctx, ex, y + H + 18, Math.round(100 * (f.energy / 100)), 3, f.energy >= 30 ? '#ffd84a' : '#a08a3a');
-    const label = statusLabel(f);
+    const label = statusLabel(f, game);
     if (label) pxText(ctx, label, left ? ex + 108 : ex - 6, y + H + 16, '#bfe8ff', left ? 'left' : 'right', 8);
   }
 

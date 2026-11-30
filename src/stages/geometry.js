@@ -14,3 +14,33 @@ export function baseGeometry() {
     { x: -40, y: 0, w: W + 80, h: CEILING_Y },                    // techo
   ];
 }
+
+// Dibuja bloques y plataformas genéricos (para los mapas creados por el jugador),
+// con los colores del fondo elegido.
+export function drawPieces(ctx, pieces, pal) {
+  for (const p of pieces) {
+    const x = Math.round(p.x);
+    const y = Math.round(p.y);
+    if (p.oneWay) {
+      ctx.fillStyle = pal.plat;
+      ctx.fillRect(x, y, p.w, p.h);
+      ctx.fillStyle = pal.platTop;
+      ctx.fillRect(x, y, p.w, 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.fillRect(x, y + p.h - 1, p.w, 1);
+      for (let k = x + 16; k < x + p.w; k += 18) ctx.fillRect(k, y + 2, 1, p.h - 3);
+    } else {
+      ctx.fillStyle = pal.block;
+      ctx.fillRect(x, y, p.w, p.h);
+      ctx.fillStyle = pal.blockTop;
+      ctx.fillRect(x, y, p.w, 3);
+      ctx.fillStyle = pal.blockDark;
+      ctx.fillRect(x, y + p.h - 4, p.w, 4);
+      ctx.fillRect(x + p.w - 3, y + 3, 3, p.h - 3);
+      ctx.fillStyle = 'rgba(255,255,255,0.12)';
+      for (let k = 0; k < (p.w * p.h) / 120; k++) {
+        ctx.fillRect(x + 3 + ((k * 37) % Math.max(1, p.w - 6)), y + 5 + ((k * 23) % Math.max(1, p.h - 10)), 2, 1);
+      }
+    }
+  }
+}

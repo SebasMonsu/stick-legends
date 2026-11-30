@@ -1,8 +1,14 @@
 // Poder de gravedad del Vaquero del Aro.
+//  - Puede estar en paredes/techo como máximo 5 s (stats.wallTime); después se cae
+//    y tiene que esperar 2 s (stats.wallCooldown) para volver a subir.
 //  - Camina por paredes y techo (stat wallWalk).
 //  - E: invierte su propia gravedad (cae hacia el techo / vuelve al piso).
 //  - Abajo+E: invierte la gravedad del rival unos segundos.
 export function flipOwnGravity(f, world) {
+  if (f.grav === 'down' && f.wallBlock > 0) {
+    world.effects.text(f.center.x, f.center.y - 44, 'ESPERA...', '#cccccc');
+    return false;
+  }
   f.setGravity(f.grav === 'down' ? 'up' : 'down', world);
   const c = f.center;
   world.effects.ring(c.x, c.y, f.def.colors.accent2, 24);

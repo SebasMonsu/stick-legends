@@ -15,6 +15,7 @@ import { PortalSystem } from '../powers/portals.js';
 import { Hud } from './hud.js';
 import { SelectScreen } from './select.js';
 import { DeviceScreen } from './device.js';
+import { MapEditor } from './editor.js';
 import { DrawPad } from '../input/drawpad.js';
 import { isTouchDevice } from '../input/touch.js';
 import { resolveHits, separateFighters } from '../combat/combat.js';
@@ -46,6 +47,8 @@ export class Game {
     this.hud = new Hud();
     this.select = new SelectScreen(this);
     this.device = new DeviceScreen(this, isTouchDevice());
+    this.editor = new MapEditor(this);
+    this.usedOnce = new Set(); // poderes de "una vez por partido" ya usados
     this.drawPad = new DrawPad();
     this.drawing = false;
     this.touch = null; // controles táctiles (los conecta main.js)
@@ -89,12 +92,13 @@ export class Game {
   }
 
   // ---- empezar una pelea con lo elegido en el menú
-  startMatch(p1, p2, stageIndex, cpu) {
+  // def = definición del escenario (uno del juego o uno creado en el editor)
+  startMatch(p1, p2, def, cpu) {
+    if (typeof def === 'number') def = STAGES[def];
     this.charIndex = [p1, p2];
-    this.cpuEnabled = cpu || this.isMobile;
-    this.stageIndex = stageIndex;
-    const def = STAGES[stageIndex];
-    const img = stageIndex === 0 ? this.assets.getImage('background') : null;
+    this.cpuEnabled = !!cpu || this.isMobile;
+    this.usedOnce = new Set();
+    const img = def === STAGES[0] ? this.assets.getImage('background') : null;
     this.stage = new Stage(def, img);
     this.level = new Level(def.geometry);
     this.fighters = [this.createFighter(0), this.createFighter(1)];
@@ -161,7 +165,15 @@ export class Game {
   }
 
   // clic / toque sobre el canvas (coordenadas internas)
-  onPointer(x, y) {
+  openEditor(map) {
+    this.editor.open(map);
+    this.setScene('editor');
+  }
+
+  // clic / toque sobre el canvas (coordenadas internas). type: 'down' | 'move' | 'up'
+  onPointer(x, y, type = 'down') {
+    if (this.scene === 'editor') return this.editor.onPointer(x, y, type);
+    if (type !== 'down') return;
     if (this.scene === 'select') this.select.onPointer(x, y);
     else if (this.scene === 'device') this.device.onPointer(x, y);
   }
@@ -170,6 +182,7 @@ export class Game {
     this.gamepads.poll();
     this.time += dt;
     if (this.scene === 'device') this.device.update();
+    else if (this.scene === 'editor') this.editor.update();
     else if (this.scene === 'select') this.select.update();
     else if (!this.drawing) {
       this.handleFightKeys();
@@ -251,6 +264,10 @@ export class Game {
     ctx.imageSmoothingEnabled = false;
     if (this.scene === 'device') {
       this.device.draw(ctx, this.time);
+      return;
+    }
+    if (this.scene === 'editor') {
+      this.editor.draw(ctx, this.time);
       return;
     }
     if (this.scene === 'select') {

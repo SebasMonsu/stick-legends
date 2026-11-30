@@ -50,12 +50,19 @@ game.touch = setupTouchControls(game.keyboard); // se muestran solo en modo CELU
 game.hasFocus = document.hasFocus();
 addEventListener('focus', () => { game.hasFocus = true; });
 addEventListener('blur', () => { game.hasFocus = false; });
+const toGame = (e, type) => {
+  const r = canvas.getBoundingClientRect();
+  game.onPointer(((e.clientX - r.left) / r.width) * CONFIG.WIDTH, ((e.clientY - r.top) / r.height) * CONFIG.HEIGHT, type);
+};
 canvas.addEventListener('pointerdown', (e) => {
   window.focus();
   game.hasFocus = true;
-  const r = canvas.getBoundingClientRect();
-  game.onPointer(((e.clientX - r.left) / r.width) * CONFIG.WIDTH, ((e.clientY - r.top) / r.height) * CONFIG.HEIGHT);
+  canvas.setPointerCapture(e.pointerId);
+  toGame(e, 'down');
 });
+canvas.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') toGame(e, 'move'); });
+canvas.addEventListener('pointerup', (e) => toGame(e, 'up'));
+canvas.style.touchAction = 'none';
 canvas.addEventListener('dblclick', () => {
   const el = document.documentElement;
   if (document.fullscreenElement) document.exitFullscreen?.();

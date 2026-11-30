@@ -57,7 +57,12 @@ export default {
   name: 'Ciudad',
   // suelo, paredes, techo (autopista), balcones y obstáculos
   geometry: [...baseGeometry(), ...BALCONIES, ...BLOCKS.map(({ kind, ...r }) => r)],
+  palette: { block: '#4a4656', blockTop: '#6e6a78', blockDark: '#2e2b38', plat: '#2b2a35', platTop: '#4c4a5a' },
   paintGeometry(ctx, rnd) {
+    this.paintCeiling(ctx, rnd);
+    this.paintPieces(ctx, rnd);
+  },
+  paintCeiling(ctx) {
     const W = ctx.canvas.width;
     // techo: autopista elevada
     ctx.fillStyle = '#56525f';
@@ -75,6 +80,8 @@ export default {
       pxCircle(ctx, x + 28, 70, 9, '#ffe9a8');
       ctx.globalAlpha = 1;
     }
+  },
+  paintPieces(ctx) {
     // balcones de escalera de incendio
     for (const b of BALCONIES) {
       ctx.fillStyle = '#2b2a35';

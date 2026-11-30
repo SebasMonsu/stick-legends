@@ -24,7 +24,13 @@ export default {
   name: 'Bosque',
   // suelo, paredes, techo de ramas, plataformas colgantes y rocas
   geometry: [...baseGeometry(), ...PLANKS, ...ROCKS],
+  // colores para los bloques/plataformas de los mapas creados con este fondo
+  palette: { block: '#5d6168', blockTop: '#7cc04f', blockDark: '#464950', plat: '#7a5434', platTop: '#9c7048' },
   paintGeometry(ctx, rnd) {
+    this.paintCeiling(ctx, rnd);
+    this.paintPieces(ctx, rnd);
+  },
+  paintCeiling(ctx, rnd) {
     // techo: rama enorme con hojas
     ctx.fillStyle = '#4a321f';
     ctx.fillRect(0, 40, ctx.canvas.width, 24);
@@ -44,6 +50,8 @@ export default {
       ctx.fillStyle = '#5fa63f';
       for (let k = 2; k < len; k += 4) ctx.fillRect(Math.round(x) + (k % 8 ? 1 : -1), 64 + k, 2, 2);
     }
+  },
+  paintPieces(ctx, rnd) {
     // tablones colgados con sogas
     for (const p of PLANKS) {
       ctx.fillStyle = '#c9b089';

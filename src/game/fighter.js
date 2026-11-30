@@ -76,6 +76,8 @@ export class Fighter {
     this.weapon = this.def.startWeapon || null;
     this.hidden = new Set();       // accesorios ocultos (ej. la aureola cuando está lanzada)
     this.portalLock = null;
+    this.wallTicks = 0;
+    this.wallBlock = 0;
     this.ammo = undefined;
     this.reload = 0;
     this.trail = [];
@@ -155,6 +157,18 @@ export class Fighter {
     this.jumpBuffer = inp.jumpPressed ? CONFIG.JUMP_BUFFER_TICKS : Math.max(0, this.jumpBuffer - 1);
     if (!this.flying) this.energy = Math.min(100, this.energy + this.stats.energyRegen * (this.onGround ? 1 : 0.5) * dt);
     if (this.gravTimer > 0 && --this.gravTimer === 0 && !this.stats.wallWalk) this.setGravity('down', world);
+    // Vaquero: tiempo límite en paredes / techo
+    if (this.wallBlock > 0) this.wallBlock--;
+    if (this.stats.wallWalk) {
+      if (this.grav !== 'down') {
+        this.wallTicks++;
+        if (this.wallTicks >= this.stats.wallTime) {
+          this.setGravity('down', world);
+          this.wallBlock = this.stats.wallCooldown;
+          world.effects.text(this.center.x, this.center.y - 44, '¡SE ACABO EL TIEMPO!', this.def.colors.accent2);
+        }
+      } else this.wallTicks = 0;
+    }
 
     switch (this.state) {
       case STATE.KO: this.updateKO(dt); break;
@@ -221,7 +235,7 @@ export class Fighter {
     if (inp.attackPressed) return this.startMove(this.onGround ? 'jab1' : 'air', world);
 
     // caminar por paredes y techo: al chocar caminando, se "pega" a esa superficie
-    if (s.wallWalk && this.onGround && dir) {
+    if (s.wallWalk && this.onGround && dir && !(this.wallBlock > 0)) {
       const m = { x: this.G.ex.x * dir, y: this.G.ex.y * dir };
       const side = m.x > 0 ? 'right' : m.x < 0 ? 'left' : m.y > 0 ? 'down' : 'up';
       if (this.contacts[side]) {
@@ -308,11 +322,17 @@ export class Fighter {
     const m = this.getMove(name);
     if (!m) return false;
     if (m.cooldown && this.cooldowns[name] > 0) return false;
+    const onceKey = `${this.slot}:${name}`;
+    if (m.oncePerMatch && world.usedOnce && world.usedOnce.has(onceKey)) {
+      world.effects.text(this.center.x, this.center.y - 44, 'YA LO USASTE', '#cccccc');
+      return false;
+    }
     if (m.cost && this.energy < m.cost) {
       world.effects.text(this.center.x, this.center.y - 40, 'SIN ENERGIA', '#9ad');
       return false;
     }
     if (m.cost) this.energy -= m.cost;
+    if (m.oncePerMatch && world.usedOnce) world.usedOnce.add(onceKey);
     if (m.cooldown) this.cooldowns[name] = m.cooldown;
     this.move = m;
     this.moveTick = 0;

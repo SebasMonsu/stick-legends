@@ -35,16 +35,20 @@ Durante la pelea no se puede cambiar de personaje; con **Esc** volvés al menú.
 Globales: **Esc** menú · **C** CPU/Jugador 2 · **P** pausa · **B** ver hitboxes · **H** ayuda · **doble clic** pantalla completa.
 También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en **celular** con botones en pantalla.
 
+## Escenarios y editor de mapas
+
+Hay 5 escenarios: Bosque, Ciudad, Templo del Cielo, Volcán y Laboratorio. En la pantalla de escenarios, **CREAR MAPA** abre un editor: elegís el fondo y arrastrás para dibujar bloques sólidos y plataformas. Los mapas se guardan en el navegador (se pueden editar o borrar).
+
 ## Personajes y poderes
 
 | Personaje | Poderes |
 |---|---|
 | Héroe de Capa | Láser de los ojos (E), súper golpe (S+E), vuelo, súper fuerza |
 | Ángel Dorado | Lanza su aureola como boomerang (E), vuelo |
-| Vaquero del Aro | Gravedad: camina por paredes y techo, invierte su gravedad (E) o la del rival (S+E) |
+| Vaquero del Aro | Gravedad: camina por paredes y techo (máx. 5 s), invierte su gravedad (E) o la del rival (Q) |
 | Ninja del Lápiz | Dibuja un muro (E) o una plataforma (S+E), máximo 2 a la vez (`src/powers/pencil.js`) |
 | Explorador Verde | Cambia de arma (E): espada o bláster |
-| Rojo Portal | Pone portal A/B (E), borra portales (S+E) |
+| Rojo Portal | Pone portal A/B (E), agujero negro que atrae a todos (Q, 1 vez por partido) |
 | Azul Multi-Extremidades | Golpes rápidos (poder por definir) |
 | Entidad Oscura (ENEMIGO) | 4 manos con garras, ataques muy rápidos, ráfaga de garras (E) |
 

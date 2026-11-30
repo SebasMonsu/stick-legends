@@ -17,6 +17,8 @@ export const DEFAULT_STATS = {
   flySpeed: 230,
   flyCost: 22,        // energía por segundo volando
   wallWalk: false,    // camina por paredes y techo
+  wallTime: 300,      // ticks máximos fuera del piso normal (5 s); después se cae
+  wallCooldown: 120,  // espera antes de poder volver a subir (2 s)
 };
 
 // Formato ESTÁNDAR de hoja de sprites: una fila por animación, frames de izquierda
