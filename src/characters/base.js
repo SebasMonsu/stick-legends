@@ -12,6 +12,7 @@ export const DEFAULT_STATS = {
   dashInvulnTicks: 5,
   weight: 1.0,        // más peso = menos retroceso
   strength: 1.0,      // multiplica daño y retroceso de sus golpes (súper fuerza > 1)
+  damageTaken: 1.0,   // multiplica el daño que recibe (< 1 = más resistente)
   energyRegen: 14,    // energía por segundo (la gastan los poderes)
   canFly: false,      // vuela al saltar en el aire sin saltos restantes
   flySpeed: 230,

@@ -10,10 +10,11 @@ import { pxRect, pxText } from '../render/pixel.js';
 const S = 0.64;                 // escala de la vista (1000 px del mundo -> 640 px)
 const VY = 30;                  // dónde empieza la vista
 const GRID = 10;
-const MAX_PIECES = 24;
 const TOOLS = [
   { id: 'bloque', label: 'BLOQUE' },
   { id: 'plataforma', label: 'PLATAF' },
+  { id: 'espinas', label: 'ESPINAS' },
+  { id: 'rebote', label: 'REBOTE' },
   { id: 'borrar', label: 'BORRAR' },
 ];
 const snap = (v) => Math.round(v / GRID) * GRID;
@@ -114,6 +115,16 @@ export class MapEditor {
       const y = clampY(d.y0);
       return { x, y: Math.min(y, CONFIG.GROUND_Y - 30), w: x2 - x, h: 8, oneWay: true };
     }
+    if (this.tool === 'espinas') {
+      if (x2 - x < 24) x2 = Math.min(maxX, x + 24);
+      const y = Math.min(clampY(d.y0), CONFIG.GROUND_Y) - 12;
+      return { x, y: Math.max(CEILING_Y, y), w: Math.round((x2 - x) / 8) * 8 || 8, h: 12, oneWay: false, type: 'spikes' };
+    }
+    if (this.tool === 'rebote') {
+      if (x2 - x < 30) x2 = Math.min(maxX, x + 30);
+      const y = Math.min(clampY(d.y0), CONFIG.GROUND_Y) - 10;
+      return { x, y: Math.max(CEILING_Y, y), w: Math.min(80, x2 - x), h: 10, oneWay: false, type: 'bounce' };
+    }
     let y = clampY(Math.min(d.y0, d.y1));
     let y2 = clampY(Math.max(d.y0, d.y1));
     if (x2 - x < 20) x2 = Math.min(maxX, x + 20);
@@ -122,7 +133,6 @@ export class MapEditor {
   }
 
   addPiece(d) {
-    if (this.map.pieces.length >= MAX_PIECES) return this.say(`MAXIMO ${MAX_PIECES} PIEZAS`);
     this.map.pieces.push(this.dragRect(d));
   }
 
@@ -163,7 +173,7 @@ export class MapEditor {
     ctx.globalAlpha = 0.6;
     if (this.drag) {
       const r = this.dragRect(this.drag);
-      ctx.fillStyle = r.oneWay ? '#ffd84a' : '#7fd4ff';
+      ctx.fillStyle = r.type === 'spikes' ? '#ff6a6a' : r.type === 'bounce' ? '#ffb02e' : r.oneWay ? '#ffd84a' : '#7fd4ff';
       ctx.fillRect(r.x, r.y, r.w, r.h);
     }
     ctx.globalAlpha = 1;
@@ -177,9 +187,14 @@ export class MapEditor {
     pxText(ctx, 'P1', (CONFIG.WORLD_WIDTH / 2 - 90) * S, VY + (CONFIG.GROUND_Y - 70) * S, '#ffffff', 'center', 8);
     pxText(ctx, 'P2', (CONFIG.WORLD_WIDTH / 2 + 90) * S, VY + (CONFIG.GROUND_Y - 70) * S, '#ffffff', 'center', 8);
 
-    const hint = this.tool === 'borrar' ? 'Toca una pieza para borrarla'
-      : this.tool === 'plataforma' ? 'Arrastra para dibujar una plataforma (se sube desde abajo)'
-        : 'Arrastra para dibujar un bloque solido';
+    const hints = {
+      borrar: 'Toca una pieza para borrarla',
+      plataforma: 'Arrastra para dibujar una plataforma (se sube desde abajo)',
+      espinas: 'Arrastra: espinas que lastiman y tiran para arriba',
+      rebote: 'Toca o arrastra: un rebote que te lanza muy alto',
+      bloque: 'Arrastra para dibujar un bloque solido',
+    };
+    const hint = hints[this.tool];
     pxText(ctx, this.messageTimer > 0 ? this.message : hint, W / 2, VY + CONFIG.HEIGHT * S + 4, this.messageTimer > 0 ? '#ff7a6a' : '#cfd6ff', 'center', 8, null);
 
     // botones
@@ -195,11 +210,11 @@ export class MapEditor {
       pxText(ctx, label, r.x + r.w / 2, r.y + 8, '#ffffff', 'center', 8);
       x += w + 4;
     };
-    TOOLS.forEach((t) => add(t.label, 72, () => { this.tool = t.id; }, this.tool === t.id));
-    add('FONDO', 72, () => { this.map.theme = (this.map.theme + 1) % STAGES.length; this.buildPreview(); }, false, '#c78bff');
-    add('LIMPIAR', 80, () => { this.map.pieces = []; }, false, '#ff7a6a');
-    add('GUARDAR', 88, () => this.save(), false, '#3fd45c');
-    add('SALIR', 64, () => this.exit(), false, '#8da2ff');
-    pxText(ctx, `${this.map.pieces.length}/${MAX_PIECES} piezas`, W - 8, 334, '#8da2ff', 'right', 8, null);
+    TOOLS.forEach((t) => add(t.label, 66, () => { this.tool = t.id; }, this.tool === t.id));
+    add('FONDO', 66, () => { this.map.theme = (this.map.theme + 1) % STAGES.length; this.buildPreview(); }, false, '#c78bff');
+    add('LIMPIAR', 66, () => { this.map.pieces = []; }, false, '#ff7a6a');
+    add('GUARDAR', 66, () => this.save(), false, '#3fd45c');
+    add('SALIR', 66, () => this.exit(), false, '#8da2ff');
+    pxText(ctx, `${this.map.pieces.length} piezas`, W - 8, 334, '#8da2ff', 'right', 8, null);
   }
 }

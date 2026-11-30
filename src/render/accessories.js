@@ -218,6 +218,32 @@ export const ACCESSORIES = {
     },
   },
 
+  // Avión del Piloto Azul (solo mientras vuela)
+  airplane: {
+    layer: 'mid',
+    draw({ ctx, T, colors, fighter, time }) {
+      if (!fighter || !(fighter.plane > 0)) return;
+      const P = (x, y) => T({ x, y });
+      // fuselaje
+      line(ctx, P(-18, -9), P(14, -9), 4, '#d9dee6');
+      line(ctx, P(-16, -7), P(12, -7), 2, '#9aa3b2');
+      line(ctx, P(14, -10), P(18, -9), 3, '#bfc6d2');           // nariz
+      // ala de abajo y de arriba (biplano)
+      line(ctx, P(-6, -6), P(8, -6), 2, colors.accent);
+      line(ctx, P(-6, -20), P(8, -20), 2, colors.accent);
+      line(ctx, P(-4, -20), P(-4, -9), 1, '#3a4250');
+      line(ctx, P(6, -20), P(6, -9), 1, '#3a4250');
+      // cola
+      line(ctx, P(-18, -9), P(-20, -16), 2, '#d9dee6');
+      line(ctx, P(-22, -16), P(-16, -16), 2, colors.accent);
+      // hélice girando
+      const n = P(19, -9);
+      const s = Math.sin(time * 60) * 5 * K;
+      pxRect(ctx, n.x, n.y - Math.abs(s), 1, Math.abs(s) * 2 + 1, '#2a2f38');
+      pxRect(ctx, n.x - 1, n.y - 1, 3, 3, '#ffd84a');
+    },
+  },
+
   // Bufanda roja con puntas al viento
   scarf: {
     layer: 'front',

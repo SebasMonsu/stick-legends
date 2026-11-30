@@ -24,6 +24,7 @@ export default defineCharacter({
   shortName: 'VELOZ',
   powers: ['Modo velocidad 5 s (E): mucho más rápida', 'y pega más fuerte'],
   buttons: ['VELOCIDAD', null],
+  cooldownLabels: { speed: 'VELOCIDAD' },
   colors: { body: '#ff4f8b', bodyBack: '#d13a6e', accent: '#ff9ac0', accent2: '#ff9ac0', smear: '#ffd0e2' },
   accessories: ['handOrbs'],
   stats: { walkSpeed: 195, dashCooldown: 22, weight: 0.9 },

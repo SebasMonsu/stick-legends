@@ -10,7 +10,9 @@ export function overlap(a, b) {
 
 export class Level {
   constructor(geometry) {
-    this.static = geometry.map((s) => ({ ...s }));
+    // las espinas no son sólidas: lastiman al tocarlas
+    this.static = geometry.filter((s) => s.type !== 'spikes').map((s) => ({ ...s }));
+    this.hazards = geometry.filter((s) => s.type === 'spikes').map((s) => ({ ...s }));
     this.dynamic = [];
   }
 
@@ -62,6 +64,7 @@ export class Level {
   // objetos dibujados con lápiz: papel con contorno de grafito y rayado
   drawDynamic(ctx) {
     for (const d of this.dynamic) {
+      if (d.kind === 'arco') { drawGoal(ctx, d); continue; }
       ctx.save();
       ctx.globalAlpha = d.life < 60 ? (d.life / 60) * (d.life % 8 < 4 ? 1 : 0.6) : 1;
       const x = Math.round(d.x);
@@ -108,4 +111,25 @@ export class Level {
       ctx.restore();
     }
   }
+}
+
+// Arco de fútbol (Verde Fútbol): palos blancos con red
+function drawGoal(ctx, d) {
+  ctx.save();
+  ctx.globalAlpha = d.life < 40 ? d.life / 40 : 1;
+  const x = Math.round(d.x);
+  const y = Math.round(d.y);
+  const front = d.facing > 0 ? x : x + d.w - 3; // el palo de adelante mira al rival
+  const back = d.facing > 0 ? x + d.w - 2 : x;
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(x, y, d.w, d.h);
+  ctx.fillStyle = '#d8dde6';
+  for (let k = 4; k < d.h; k += 5) ctx.fillRect(x, y + k, d.w, 1);
+  for (let k = 3; k < d.w; k += 5) ctx.fillRect(x + k, y, 1, d.h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(front, y, 3, d.h);
+  ctx.fillRect(x, y, d.w, 3);
+  ctx.fillStyle = '#9aa3b2';
+  ctx.fillRect(back, y, 2, d.h);
+  ctx.restore();
 }

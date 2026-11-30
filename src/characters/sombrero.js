@@ -36,6 +36,7 @@ export default defineCharacter({
   shortName: 'SOMBRERO',
   powers: ['Invisible por 4 s (E)', 'Tirar el sombrero, que vuelve (Q)'],
   buttons: ['INVISIBLE', 'SOMBRERO'],
+  cooldownLabels: { invisible: 'INVISIBLE' },
   colors: { body: '#8a5a32', bodyBack: '#6a4424', accent: '#c8a050', accent2: '#e0a828' },
   accessories: ['strawHat', 'handOrbs'],
   stats: { walkSpeed: 170 },

@@ -16,13 +16,14 @@ const HELP = [
 function statusLabel(f, game) {
   if (f.invisible > 0) return `INVISIBLE ${Math.ceil(f.invisible / 60)}S`;
   if (f.riding > 0) return `MOTO ${Math.ceil(f.riding / 60)}S`;
+  if (f.plane > 0) return `AVION ${Math.ceil(f.plane / 60)}S`;
   if (f.buff) return `${f.buff.label} ${Math.ceil(f.buff.ticks / 60)}S`;
   if (f.stats.wallWalk && f.grav !== 'down') return `GRAVEDAD ${Math.ceil((f.stats.wallTime - f.wallTicks) / 60)}S`;
   if (f.weapon === 'blaster') return f.reload > 0 ? `RECARGA ${Math.ceil(f.reload / 60)}S` : `BLASTER ${f.ammo ?? 3}`;
   if (f.weapon) return WEAPON_NAMES[f.weapon];
   for (const [name, t] of Object.entries(f.cooldowns)) {
-    const m = f.moves[name];
-    if (t > 0 && m && m.label) return `${m.label} ${Math.ceil(t / 60)}S`;
+    const label = (f.moves[name] && f.moves[name].label) || (f.def.cooldownLabels && f.def.cooldownLabels[name]);
+    if (t > 0 && label) return `${label} ${Math.ceil(t / 60)}S`;
   }
   if (f.flying) return 'VOLANDO';
   if (f.grav !== 'down') return 'GRAVEDAD!';

@@ -57,6 +57,8 @@ export class Fighter {
     this.buff = null;           // mejora temporal (velocidad, sable...)
     this.invisible = 0;         // ticks de invisibilidad
     this.riding = 0;            // ticks en moto
+    this.plane = 0;             // ticks en avión
+    this.noGravity = false;
     this.animOverride = null;
     this.ropeOut = false;
     this.health = this.stats.maxHealth;
@@ -85,6 +87,8 @@ export class Fighter {
     this.portalLock = null;
     this.wallTicks = 0;
     this.wallBlock = 0;
+    this.spikeCd = 0;
+    this.bounced = false;
     this.ammo = undefined;
     this.reload = 0;
     this.trail = [];
@@ -379,7 +383,7 @@ export class Fighter {
   }
 
   get floating() {
-    return this.flying || (this.state === STATE.ATTACK && this.move && this.move.float);
+    return this.flying || this.noGravity || (this.state === STATE.ATTACK && this.move && this.move.float);
   }
 
   updateAttack(dt, inp, world) {
@@ -490,6 +494,38 @@ export class Fighter {
     if (this.y > CONFIG.HEIGHT + 80 || this.y < -80) { this.x = CONFIG.WORLD_WIDTH / 2; this.y = 100; this.vx = 0; this.vy = 0; }
 
     this.onGround = this.contacts[this.grav];
+    // rebote (mapas creados): sale disparado para arriba
+    if (this.bounced) {
+      this.bounced = false;
+      if (this.grav === 'down') {
+        this.vy = -1050;
+        this.onGround = false;
+        this.airJumpsLeft = this.stats.airJumps;
+        if (this.state !== STATE.HURT && this.state !== STATE.KO && this.state !== STATE.ATTACK) this.setState(STATE.JUMP);
+        world.effects.ring(this.x, this.y, '#ffd84a', 18);
+        return;
+      }
+    }
+    // espinas: lastiman y tiran para arriba
+    if (this.spikeCd > 0) this.spikeCd--;
+    else if (world.level.hazards && !this.isKO) {
+      const b = this.hurtbox;
+      if (world.level.hazards.some((h) => overlap(b, h))) {
+        this.spikeCd = 45;
+        this.health = Math.max(1, this.health - 8);
+        this.flash = 6;
+        this.vy = -620;
+        this.onGround = false;
+        this.hitstun = 18;
+        this.move = null;
+        this.flying = false;
+        this.setState(STATE.HURT);
+        world.effects.spark(this.x, this.y - 4, 1, 10, '#ffffff');
+        world.effects.text(this.x, this.y - 70, '8', '#ff6a6a');
+        world.camera.addShake(2);
+        return;
+      }
+    }
     if (this.onGround && !wasOnGround) this.land(world);
     if (!this.onGround && wasOnGround) this.coyote = this.lvy < 0 ? 0 : CONFIG.COYOTE_TICKS;
   }
@@ -514,7 +550,11 @@ export class Fighter {
       } else {
         const v = this.vy;
         const pushUp = v > 0 || (v === 0 && box.y + box.h / 2 < s.y + s.h / 2);
-        if (pushUp) { this.y -= box.y + box.h - s.y; this.contacts.down = true; } else { this.y += s.y + s.h - box.y; this.contacts.up = true; }
+        if (pushUp) {
+          this.y -= box.y + box.h - s.y;
+          this.contacts.down = true;
+          if (s.type === 'bounce' && v > 0) this.bounced = true; // cayó sobre un rebote
+        } else { this.y += s.y + s.h - box.y; this.contacts.up = true; }
         this.vy = 0;
       }
       box = this.hurtbox;

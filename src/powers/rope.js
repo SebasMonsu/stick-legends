@@ -35,6 +35,7 @@ export function throwRope(f, world, mode) {
             if (overlap({ x: p.x - 4, y: p.y - 4, w: 8, h: 8 }, t.hurtbox)) {
               p.state = 'pull';
               p.target = t;
+              f.cooldowns.lasso = 300; // después de atrapar a alguien, espera 5 s
               p.pullAge = 0;
               applyHit(f, t, { damage: 4, knockback: { x: 0, y: 0 }, hitstun: 30, hitstop: 3, shake: 1 }, w, t.center.x, t.center.y, -f.forward.x || 1);
               w.effects.text(t.center.x, t.center.y - 40, '¡ATRAPADO!', '#c9b089');

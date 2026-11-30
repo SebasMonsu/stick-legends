@@ -34,7 +34,7 @@ export function buildCustomStage(map) {
     custom: true,
     layers: theme.layers,
     palette: theme.palette,
-    geometry: [...baseGeometry(), ...map.pieces.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, oneWay: !!p.oneWay }))],
+    geometry: [...baseGeometry(), ...map.pieces.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, oneWay: !!p.oneWay, type: p.type || null }))],
     paintGeometry(ctx, rnd) {
       if (theme.paintCeiling) theme.paintCeiling(ctx, rnd);
       drawPieces(ctx, map.pieces, theme.palette);

@@ -21,6 +21,33 @@ export function drawPieces(ctx, pieces, pal) {
   for (const p of pieces) {
     const x = Math.round(p.x);
     const y = Math.round(p.y);
+    if (p.type === 'spikes') {
+      // espinas metálicas
+      for (let sx = x; sx < x + p.w; sx += 8) {
+        for (let r = 0; r < p.h; r++) {
+          const half = Math.round(((p.h - r) / p.h) * 4);
+          ctx.fillStyle = r < 2 ? '#e8ecf2' : r < p.h / 2 ? '#aab2be' : '#6a7280';
+          ctx.fillRect(sx + 4 - half, y + r, half * 2, 1);
+        }
+      }
+      ctx.fillStyle = '#3a404a';
+      ctx.fillRect(x, y + p.h - 2, p.w, 2);
+      continue;
+    }
+    if (p.type === 'bounce') {
+      // rebote: resorte con almohadilla roja
+      ctx.fillStyle = '#3a404a';
+      ctx.fillRect(x, y + p.h - 3, p.w, 3);
+      ctx.fillStyle = '#c9ced8';
+      for (let k = 0; k < 3; k++) ctx.fillRect(x + 4 + k * 2, y + 4 + k * 2, p.w - 8 - k * 4, 1);
+      ctx.fillStyle = '#e0322a';
+      ctx.fillRect(x, y, p.w, 4);
+      ctx.fillStyle = '#ff7a6a';
+      ctx.fillRect(x, y, p.w, 1);
+      ctx.fillStyle = '#ffd84a';
+      ctx.fillRect(x + p.w / 2 - 3, y + 1, 6, 2);
+      continue;
+    }
     if (p.oneWay) {
       ctx.fillStyle = pal.plat;
       ctx.fillRect(x, y, p.w, p.h);

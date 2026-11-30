@@ -66,7 +66,7 @@ export function drawFighter(ctx, f, globalTime, world) {
   }
 
   // estela del impulso / vuelo rápido
-  for (const t of f.trail) {
+  if (!(f.invisible > 0)) for (const t of f.trail) {
     withFrame(ctx, t.x, t.y, t.angle, () => drawPose(ctx, f, t.anim, t.time, null, {
       facing: t.facing, alpha: (t.life / 10) * 0.35, vx: f.vx, globalTime, fighter: f, hidden: f.hidden,
     }));
@@ -76,7 +76,10 @@ export function drawFighter(ctx, f, globalTime, world) {
   const progress = f.move ? f.moveProgress : null;
   let alpha = f.invuln > 0 && f.state !== 'dash' && Math.floor(globalTime * 30) % 2 ? 0.5 : 1;
   // invisible: casi no se ve (un brillito de vez en cuando)
+  // contra otra persona (2 jugadores) es invisible de verdad: no se ve nada
+  const fullyInvisible = f.invisible > 0 && world && !world.cpuEnabled;
   if (f.invisible > 0) alpha = f.invisible < 40 && Math.floor(globalTime * 15) % 2 ? 0.5 : Math.floor(globalTime * 4) % 5 === 0 ? 0.14 : 0.07;
+  if (fullyInvisible && f.invisible >= 40) return;
   withFrame(ctx, f.x, f.y, f.G.angle, () => {
     drawPose(ctx, f, anim, f.anim.time, progress, {
       facing: f.facing, alpha, flash: f.flash > 0, vx: f.vx, globalTime, fighter: f, hidden: f.hidden,

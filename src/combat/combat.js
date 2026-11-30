@@ -6,7 +6,8 @@ export function applyHit(attacker, target, hit, world, ix, iy, dir) {
   const strength = attacker ? attacker.stats.strength || 1 : 1;
   const h = {
     ...hit,
-    damage: Math.round(hit.damage * strength),
+    // damageTaken < 1 = recibe menos daño (Piloto Azul)
+    damage: Math.max(1, Math.round(hit.damage * strength * (target.stats.damageTaken ?? 1))),
     knockback: { x: hit.knockback.x * strength, y: hit.knockback.y * Math.sqrt(strength) },
   };
   if (!target.takeHit(attacker, h, world, dir)) return false;
