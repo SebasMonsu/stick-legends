@@ -37,7 +37,7 @@ export class JoinUI {
 
   open() {
     if (!this.game.net.available) {
-      this.msg.textContent = 'Para jugar en red, abrí el juego desde el link de Claude.';
+      this.msg.textContent = 'Sin conexion para salas. Revisa internet y recarga la pagina.';
     } else this.msg.textContent = '';
     this.input.value = '';
     this.root.hidden = false;

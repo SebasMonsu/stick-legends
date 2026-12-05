@@ -1,6 +1,7 @@
 import { RemoteController, PAD_BUTTONS } from './remote.js';
 import { BINDINGS } from '../input/bindings.js';
 import { STAGES } from '../stages/index.js';
+import { createPeerRoom } from './peerroom.js';
 
 // JUGAR EN RED (salas con código) usando la capacidad "room" de la página.
 //  - La compu que pelea es la ANFITRIONA: crea una sala con un código de 4 números.
@@ -32,12 +33,19 @@ export class NetRoom {
 
   get available() { return !!this.room; }
 
+  // 1) dentro de Claude: la capacidad "room"; 2) en la página web: PeerJS (WebRTC)
   async init() {
     try {
-      if (!window.claude || typeof window.claude.use !== 'function') return;
-      this.room = await window.claude.use('room');
-      if (this.room) await this.host();
+      if (window.claude && typeof window.claude.use === 'function') this.room = await window.claude.use('room');
     } catch { this.room = null; }
+    if (!this.room) {
+      try { this.room = await createPeerRoom(); } catch { this.room = null; }
+    }
+    if (this.room) await this.host();
+  }
+
+  joinRoomNamed(name, hub) {
+    return this.room.kind === 'peer' ? this.room.join(name, { hub }) : this.room.join(name);
   }
 
   async leave() {
@@ -54,10 +62,16 @@ export class NetRoom {
   async host() {
     if (!this.room) return;
     await this.leave();
-    const code = String(1000 + Math.floor(Math.random() * 9000));
-    try {
-      this.named = await this.room.join(`stick-${code}`);
-    } catch {
+    let code = '';
+    for (let tries = 0; tries < 4 && !this.named; tries++) {
+      code = String(1000 + Math.floor(Math.random() * 9000));
+      try {
+        this.named = await this.joinRoomNamed(`stick-${code}`, true);
+      } catch {
+        this.named = null; // código ocupado o sin conexión: probamos otro
+      }
+    }
+    if (!this.named) {
       this.error = 'NO SE PUDO CREAR LA SALA';
       return;
     }
@@ -134,9 +148,11 @@ export class NetRoom {
     if (!/^\d{4}$/.test(code)) return 'El codigo son 4 numeros';
     await this.leave();
     try {
-      this.named = await this.room.join(`stick-${code}`);
-    } catch {
-      return 'No se pudo entrar a la sala';
+      this.named = await this.joinRoomNamed(`stick-${code}`, false);
+    } catch (e) {
+      this.named = null;
+      if (e && e.type === 'peer-unavailable') return 'No existe la sala ' + code + '. Revisa el codigo';
+      return 'No se pudo entrar a la sala. Revisa internet';
     }
     this.code = code;
     this.role = 'pad';

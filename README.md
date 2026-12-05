@@ -21,7 +21,7 @@ El archivo `.github/workflows/pages.yml` publica el juego solo, cada vez que se 
 2. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
 3. **Actions → Publicar juego → Run workflow**.
 
-El juego queda en `https://sebasmonsu.github.io/stick-legends/`, sin necesidad de cuenta de Claude. Ahí funciona todo menos las salas en red (UNIRSE), que solo existen en el link de Claude.
+El juego queda en `https://sebasmonsu.github.io/stick-legends/`, sin necesidad de cuenta de Claude. Ahí funciona todo, también las salas en red (UNIRSE).
 
 ## Cómo se juega
 
@@ -50,7 +50,7 @@ También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en *
 - **VERSUS**: 1 contra 1, contra la CPU o contra un amigo.
 - **MODO JEFE**: 5 jefes seguidos, uno por uno (Entidad Gigante, Gólem Colosal, Rey Esqueleto, Mecha Titán y el jefe final Señor del Caos). Al vencer a cada uno se recupera vida. El primero es muy fácil y cada uno es más difícil. A mitad de vida cambian a su SEGUNDA FORMA, y todos tienen un MEGA LÁSER que cargan unos segundos (si les pegás mientras cargan, se interrumpe). Cada jugador elige 2 personajes: cuando cae el primero, entra el segundo. Se puede jugar de 1 o de 2 jugadores (juntos, no se pueden pegar entre ellos).
 - **FIESTA (1 vs 1 vs 1)**: 3 luchadores, todos contra todos. Gana la ronda el último en pie; gana el que llega a 2 rondas. Los 3 pueden ser personas: J1 con A/D/W/F..., J2 con flechas y K/L/J/U/I, J3 con el **teclado numérico** (4/6 mover, 8 saltar, 5 bajar, 7 golpe, 9 impulso, 1 poder, 3 poder 2, 0 volar), con un **mando** o desde un **celular** con el código de sala. Con 1 mando, el mando es el J3; con 2 mandos, J2 y J3; con 3, uno cada uno. Al elegir el personaje del J3, el botón **J3: JUGADOR / CPU** (tecla C) decide si lo maneja la CPU.
-- **UNIRSE (jugar en red)**: en la pantalla de modos la compu muestra **SALA ####**. En otro dispositivo (celular u otra compu) abrí el mismo link del juego → **UNIRSE** → escribí el código y elegí **Jugador 2** o **Jugador 3**. Ese dispositivo ve la pelea en vivo y tiene sus propios controles. Funciona en cualquier internet (no hace falta la misma red), pero solo desde el link publicado en Claude; con `npm start` no aparece la sala.
+- **UNIRSE (jugar en red)**: en la pantalla de modos la compu muestra **SALA ####**. En otro dispositivo (celular u otra compu) abrí el mismo link del juego → **UNIRSE** → escribí el código y elegí **Jugador 2** o **Jugador 3**. Ese dispositivo ve la pelea en vivo y tiene sus propios controles. Funciona en cualquier internet (no hace falta la misma red), tanto en el link de Claude como en la página web de GitHub Pages. En la página web la conexión es directa entre los dispositivos (WebRTC con [PeerJS](https://peerjs.com), incluido en `src/vendor/`, licencia MIT) y usa el servidor gratuito de PeerJS solo para encontrarse.
 
 ## Mandos (GameSir, Xbox, PlayStation)
 
