@@ -136,3 +136,12 @@ body[data-mode="mobile"][data-scene="pad"] .touch { display: flex; }
 }
 .drawpad-buttons button.on { border-color: #ffd84a; background: #4a3a10; }
 .join-msg { font-size: 8px; color: #ff9a8a; min-height: 10px; text-align: center; max-width: 320px; line-height: 1.5; }
+
+/* mando conectado (GameSir, Xbox, PlayStation...) */
+body[data-pad="1"] .touch .left, body[data-pad="1"] .touch .actions { display: none; }
+.pad-toast {
+  position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%);
+  font: 9px "Press Start 2P", monospace; color: #0c0c12; background: #5dff9a;
+  border: 2px solid #0c0c12; padding: 8px 12px; z-index: 30; pointer-events: none; max-width: calc(100% - 32px);
+}
+.pad-toast[hidden] { display: none; }

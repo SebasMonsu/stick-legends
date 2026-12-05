@@ -42,6 +42,24 @@ También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en *
 - **FIESTA (1 vs 1 vs 1)**: 3 luchadores, todos contra todos. Gana la ronda el último en pie; gana el que llega a 2 rondas. Jugador 1 y 2 en el teclado de la compu, Jugador 3 desde un celular (o la CPU si no hay nadie conectado).
 - **UNIRSE (jugar en red)**: en la pantalla de modos la compu muestra **SALA ####**. En otro dispositivo (celular u otra compu) abrí el mismo link del juego → **UNIRSE** → escribí el código y elegí **Jugador 2** o **Jugador 3**. Ese dispositivo ve la pelea en vivo y tiene sus propios controles. Funciona en cualquier internet (no hace falta la misma red), pero solo desde el link publicado en Claude; con `npm start` no aparece la sala.
 
+## Mandos (GameSir, Xbox, PlayStation)
+
+Funciona con mandos en la compu y en el celular (por ejemplo un **GameSir G8** enchufado al celular). Conectá el mando, abrí el juego y apretá cualquier botón: aparece **MANDO CONECTADO** y en el celular se esconden los botones de la pantalla.
+
+| Botón | Acción |
+|---|---|
+| Palanca izquierda o cruz | moverse (arriba = saltar / subir volando) |
+| A | saltar · aceptar en los menús |
+| X | golpe |
+| B / R2 | impulso · volver en los menús |
+| Y | poder 1 |
+| L1 / L2 | poder 2 |
+| R1 | volar |
+| ≡ (menú) | pausa |
+| ⧉ (vista) | menú |
+
+El primer mando es el Jugador 1 y el segundo el Jugador 2.
+
 ## Escenarios y editor de mapas
 
 Hay 5 escenarios: Bosque, Ciudad, Templo del Cielo, Volcán y Laboratorio. En la pantalla de escenarios, **CREAR MAPA** abre un editor: elegís el fondo y arrastrás para dibujar bloques, plataformas, espinas (lastiman) y rebotes (te lanzan alto), sin límite de piezas. Los mapas se guardan en el navegador (se pueden editar o borrar).

@@ -68,6 +68,22 @@ await Promise.all([
 
 const game = new Game(canvas, assets);
 game.touch = setupTouchControls(game.keyboard); // se muestran solo en modo CELULAR
+
+// Mandos (GameSir, Xbox, PlayStation...): aviso al conectar y, en el celular,
+// se esconden los botones táctiles mientras haya un mando.
+const padToast = document.createElement('div');
+padToast.className = 'pad-toast';
+padToast.hidden = true;
+document.body.appendChild(padToast);
+let toastTimer = 0;
+game.gamepads.onChange = (count, name) => {
+  document.body.dataset.pad = count > 0 ? '1' : '0';
+  const short = (name || '').replace(/\(.*?\)/g, '').trim().slice(0, 28);
+  padToast.textContent = count > 0 ? `MANDO CONECTADO${short ? ': ' + short : ''}` : 'MANDO DESCONECTADO';
+  padToast.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { padToast.hidden = true; }, 3000);
+};
 game.net.init(); // salas para jugar con otros dispositivos (si la página lo permite)
 
 // Foco del teclado (dentro de un iframe hace falta un clic) y pantalla completa con doble clic.

@@ -6,8 +6,8 @@ import { pxRect, pxText } from '../render/pixel.js';
 const CARD_W = 220;
 const CARD_H = 170;
 const CARDS = [
-  { mode: 'pc', title: 'COMPUTADORA', lines: ['Teclado o joystick', 'Contra CPU o 2 jugadores'] },
-  { mode: 'mobile', title: 'CELULAR', lines: ['Botones en pantalla', 'Solo contra la CPU'] },
+  { mode: 'pc', title: 'COMPUTADORA', lines: ['Teclado o mando', 'Contra CPU o 2 jugadores'] },
+  { mode: 'mobile', title: 'CELULAR', lines: ['Pantalla o mando', 'Solo contra la CPU'] },
 ];
 
 export class DeviceScreen {

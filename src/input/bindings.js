@@ -3,7 +3,7 @@
 export const BINDINGS = {
   p1: {
     left: ['KeyA'], right: ['KeyD'], down: ['KeyS'], up: ['KeyW', 'StickUp'],
-    jump: ['KeyW', 'Space'],
+    jump: ['KeyW', 'Space', 'Pad0A'],
     attack: ['KeyF'],
     dash: ['KeyG', 'ShiftLeft'],
     special: ['KeyE'],
@@ -12,7 +12,7 @@ export const BINDINGS = {
   },
   p2: {
     left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], up: ['ArrowUp'],
-    jump: ['ArrowUp'],
+    jump: ['ArrowUp', 'Pad1A'],
     attack: ['KeyK', 'Numpad1'],
     dash: ['KeyL', 'Numpad2'],
     special: ['KeyJ', 'Numpad3'],
@@ -30,7 +30,7 @@ export const BINDINGS = {
   menu: {
     left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
     up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
-    confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyF', 'KeyK'],
+    confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyF', 'KeyK', 'Pad0A', 'Pad1A'],
     back: ['Escape', 'Backspace', 'KeyG'],
   },
 };
