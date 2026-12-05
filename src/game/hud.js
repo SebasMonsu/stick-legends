@@ -8,6 +8,7 @@ import { WEAPON_NAMES } from '../powers/weapons.js';
 const HELP = [
   'P1 A/D mover W saltar F golpe G impulso E poder Q poder 2 R volar',
   'P2 flechas K golpe L impulso J poder U poder 2 I volar',
+  'P3 numerico 4/6 mover 8 saltar 7 golpe 9 impulso 1 poder 3 poder 2 0 volar',
   'Volando: W sube, S baja.  S+W baja de una plataforma',
   'Esc menu  C cpu/jugador  P pausa  H ayuda  Doble clic: pantalla',
 ];
@@ -243,9 +244,10 @@ export class Hud {
 
   drawHelp(ctx, game) {
     if (this.showHelp && game.time < (this.helpUntil ?? Infinity)) {
-      const hh = HELP.length * 10 + 4;
+      const help = game.matchType === 'party' ? HELP : HELP.filter((l) => !l.startsWith('P3'));
+      const hh = help.length * 10 + 4;
       pxRect(ctx, 0, CONFIG.HEIGHT - hh, CONFIG.WIDTH, hh, 'rgba(0,0,0,0.6)');
-      HELP.forEach((line, i) => pxText(ctx, line, 6, CONFIG.HEIGHT - hh + 3 + i * 10, i === 3 ? '#ffd84a' : '#e8e8e8', 'left', 8, null));
+      help.forEach((line, i) => pxText(ctx, line, 6, CONFIG.HEIGHT - hh + 3 + i * 10, i === help.length - 1 ? '#ffd84a' : '#e8e8e8', 'left', 8, null));
     }
 
   }

@@ -13,11 +13,21 @@ export const BINDINGS = {
   p2: {
     left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], up: ['ArrowUp'],
     jump: ['ArrowUp', 'Pad1A'],
-    attack: ['KeyK', 'Numpad1'],
-    dash: ['KeyL', 'Numpad2'],
-    special: ['KeyJ', 'Numpad3'],
-    special2: ['KeyU', 'Numpad4'],
-    fly: ['KeyI', 'Numpad5'],
+    attack: ['KeyK'],
+    dash: ['KeyL'],
+    special: ['KeyJ'],
+    special2: ['KeyU'],
+    fly: ['KeyI'],
+  },
+  // Jugador 3 (modo FIESTA): teclado numérico
+  p3: {
+    left: ['Numpad4'], right: ['Numpad6'], down: ['Numpad5'], up: ['Numpad8'],
+    jump: ['Numpad8', 'Pad2A'],
+    attack: ['Numpad7'],
+    dash: ['Numpad9'],
+    special: ['Numpad1'],
+    special2: ['Numpad3'],
+    fly: ['Numpad0'],
   },
   global: {
     toggleCpu: ['KeyC'],
@@ -30,7 +40,7 @@ export const BINDINGS = {
   menu: {
     left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
     up: ['KeyW', 'ArrowUp'], down: ['KeyS', 'ArrowDown'],
-    confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyF', 'KeyK', 'Pad0A', 'Pad1A'],
+    confirm: ['Enter', 'NumpadEnter', 'Space', 'KeyF', 'KeyK', 'Pad0A', 'Pad1A', 'Pad2A'],
     back: ['Escape', 'Backspace', 'KeyG'],
   },
 };

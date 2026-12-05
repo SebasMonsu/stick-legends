@@ -53,6 +53,7 @@ export class SelectScreen {
     this.mapIdx = 0;
     this.picks = [null, null, null, null];
     this.cpu = true;            // versus: rival CPU · modo jefe: 1 jugador
+    this.p3Cpu = false;         // FIESTA: el Jugador 3 es una persona (o la CPU)
     this.phase = 'mode';        // 'mode' (elegir modo) o 'pick' (personajes y escenario)
     this.mode = 'versus';
     this.modeCursor = 0;
@@ -209,7 +210,8 @@ export class SelectScreen {
     if (kb.wasPressed(m.down)) this.move(0, 1);
     if (kb.wasPressed(m.confirm)) this.confirm();
     else if (kb.wasPressed(m.back)) this.back();
-    if (this.step === 1 && !this.game.isMobile && kb.wasPressed(BINDINGS.global.toggleCpu)) this.cpu = !this.cpu;
+    if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && kb.wasPressed(BINDINGS.global.toggleCpu)) this.cpu = !this.cpu;
+    if (this.step === 2 && this.mode === 'party' && kb.wasPressed(BINDINGS.global.toggleCpu)) this.p3Cpu = !this.p3Cpu;
     if (this.step !== this.mapStep && kb.wasPressed(['PageDown', 'KeyN'])) this.changePage(1);
     if (this.step !== this.mapStep && kb.wasPressed(['PageUp', 'KeyB'])) this.changePage(-1);
   }
@@ -222,7 +224,8 @@ export class SelectScreen {
       return;
     }
     if (inside(BTN_OK, x, y)) return this.confirm();
-    if (this.step === 1 && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
+    if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
+    if (this.step === 2 && this.mode === 'party' && inside(BTN_CPU, x, y)) { this.p3Cpu = !this.p3Cpu; return; }
     if (this.step !== this.mapStep && inside(BTN_PREV, x, y)) return this.changePage(-1);
     if (this.step !== this.mapStep && inside(BTN_NEXT, x, y)) return this.changePage(1);
     if (this.selectedCustom && inside(BTN_EDIT, x, y)) return this.game.openEditor(this.selectedCustom);
@@ -289,6 +292,11 @@ export class SelectScreen {
       const duo = boss ? '2 JUGADORES' : 'RIVAL: JUGADOR 2';
       if (this.game.isMobile) this.drawButton(ctx, BTN_CPU, solo, '#ff7a6a');
       else this.drawButton(ctx, BTN_CPU, `${this.cpu ? solo : duo} (C)`, this.cpu ? '#ff7a6a' : '#7fd4ff');
+    }
+    if (this.step === 2 && party) {
+      const remote = this.game.remotes[2];
+      if (remote) this.drawButton(ctx, BTN_CPU, 'J3: CELULAR', '#5dff9a');
+      else this.drawButton(ctx, BTN_CPU, this.p3Cpu ? 'J3: CPU (C)' : 'J3: JUGADOR (C)', this.p3Cpu ? '#ff7a6a' : '#5dff9a');
     }
   }
 

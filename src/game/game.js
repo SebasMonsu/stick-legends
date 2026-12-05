@@ -39,7 +39,13 @@ export class Game {
     this.controllers = [
       new KeyboardController(this.keyboard, BINDINGS.p1),
       new KeyboardController(this.keyboard, BINDINGS.p2),
+      new KeyboardController(this.keyboard, BINDINGS.p3), // Jugador 3 (FIESTA)
     ];
+    // En FIESTA los mandos son de los últimos jugadores: 1 mando = J3, 2 = J2 y J3, 3 = todos.
+    this.gamepads.slotsFor = (n) => {
+      if (this.scene === 'fight' && this.matchType === 'party' && n < 3) return n === 1 ? [2] : [1, 2];
+      return [0, 1, 2];
+    };
     this.cpu = new CpuController();
     this.cpu.isCpu = true;
     // CPUs extra para el modo FIESTA (cada una piensa por su cuenta)
@@ -218,7 +224,7 @@ export class Game {
     if (slot === 0) return this.controllers[0];
     if (this.matchType === 'party') {
       if (slot === 1) return this.isMobile ? this.cpu2 : this.controllers[1];
-      return this.cpu3;
+      return this.select.p3Cpu ? this.cpu3 : this.controllers[2];
     }
     if (this.matchType === 'boss') return this.controllers[slot];
     return this.cpuEnabled ? this.cpu : this.controllers[1];
