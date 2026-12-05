@@ -293,7 +293,7 @@ export class SelectScreen {
     const enemy = CHARACTERS.find((c) => c.role === 'enemigo') || CHARACTERS[1];
     const modes = [
       { title: 'VERSUS', lines: ['1 contra 1', 'Contra la CPU o un amigo'], color: '#7fd4ff' },
-      { title: 'MODO JEFE', lines: ['Contra la Entidad GIGANTE', '1 jugador (2 personajes)', 'o 2 jugadores juntos'], color: '#ff6a6a' },
+      { title: 'MODO JEFE', lines: ['5 JEFES, uno por uno', '1 jugador (2 personajes)', 'o 2 jugadores juntos'], color: '#ff6a6a' },
     ];
     modes.forEach((m, i) => {
       const r = this.modeRect(i);

@@ -38,7 +38,7 @@ También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en *
 ## Modos de juego
 
 - **VERSUS**: 1 contra 1, contra la CPU o contra un amigo.
-- **MODO JEFE**: contra la Entidad GIGANTE (más alta, más fuerte, con mucha más vida y un latigazo de tentáculo). Cada jugador elige 2 personajes: cuando cae el primero, entra el segundo. Se puede jugar de 1 o de 2 jugadores (juntos, no se pueden pegar entre ellos).
+- **MODO JEFE**: 5 jefes seguidos, uno por uno (Entidad Gigante, Gólem Colosal, Rey Esqueleto, Mecha Titán y el jefe final Señor del Caos). Al vencer a cada uno se recupera vida. Cada jugador elige 2 personajes: cuando cae el primero, entra el segundo. Se puede jugar de 1 o de 2 jugadores (juntos, no se pueden pegar entre ellos).
 
 ## Escenarios y editor de mapas
 
@@ -83,6 +83,7 @@ Hay 5 escenarios: Bosque, Ciudad, Templo del Cielo, Volcán y Laboratorio. En la
 | Gólem de Piedra | Terremoto (E), roca (Q), muy resistente |
 | Rockero, Chef, Diablito, Ladrón, Científica, Arquero, Copo de Nieve, DJ Bajo, Payaso, Policía, Bombero, Surfista, Cazador de Sombras, Mimo, Luchador Enmascarado, Hacker, Titán, Pulga, Señor Arena, Señora Luz, Eco, Mago de Cartas | Pack: cada uno con 2 poderes (E y Q), ver su archivo en `src/characters/` |
 | Momia, Zombi, Esqueleto, Vikingo, Caballero, Princesa Estrella, Hada, Bruja, Alien, Mecánico, Beisbolista, Tenista, Karateka, Luchador de Sumo, Ninja del Viento, Monje, Cyborg, Magma, Tormenta, Señor Oscuro, Arcoíris, Gamer, Skater, Cantante, Pintor, Buzo, Reina de Hielo, Granjero | Pack: cada uno con 2 poderes (E y Q) |
+| Pack de 100 (joyas, elementos, espacio, ciencia ficción, fantasía, oficios y deportes) | Definidos en una línea cada uno en `src/characters/pack100.js` combinando recetas de poderes |
 | Entidad Oscura (ENEMIGO) | 4 manos con garras, ataques muy rápidos, ráfaga de garras (E) |
 
 Los poderes gastan **energía** (barra amarilla debajo de la vida), que se recarga sola.

@@ -89,6 +89,7 @@ import pintor from './pintor.js';
 import buzo from './buzo.js';
 import reina from './reina.js';
 import granjero from './granjero.js';
+import { PACK100 } from './pack100.js';
 
 export const CHARACTERS = [
   heroeCapa, angel, vaquero, ninjaLapiz, explorador, portales,
@@ -104,6 +105,7 @@ export const CHARACTERS = [
   cyborg,
   magma, tormenta, oscuro, arcoiris, gamer, skater, cantante, pintor,
   buzo, reina, granjero,
+  ...PACK100, // pack de 100 personajes (pack100.js)
   sombra,
 ];
 

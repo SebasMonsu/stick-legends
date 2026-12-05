@@ -43,3 +43,89 @@ export function buildBoss(twoPlayers) {
     specialDown: (f, world) => f.startMove('tentacle', world),
   });
 }
+
+// ===================== LOS 5 JEFES (se pelean uno por uno) =====================
+import { power, shoot, areaBlast, pushWave, pullIn, lightning, teleportBehind, rainOn } from '../powers/kit.js';
+import { fireLaser } from '../powers/laser.js';
+
+function makeBoss(spec, twoPlayers) {
+  return defineCharacter({
+    boss: true,
+    moveScale: 1.5,
+    body: { w: 30, h: 84 },
+    renderScale: 2.25,
+    ...spec,
+    stats: {
+      walkSpeed: 135, jumpVelocity: 760, weight: 2.6, strength: 1.3, dashSpeed: 520, energyRegen: 18,
+      ...spec.stats,
+      maxHealth: twoPlayers ? 320 : 220,
+    },
+  });
+}
+
+const pick = (...names) => (f, world) => f.startMove(names[Math.floor(Math.random() * names.length)], world);
+
+export function buildBosses(twoPlayers) {
+  return [
+    // 1) la Entidad Gigante (el de siempre)
+    buildBoss(twoPlayers),
+    // 2) Gólem Colosal: terremotos y rocas
+    makeBoss({
+      id: 'jefe-golem', name: 'Gólem Colosal', shortName: 'GOLEM',
+      colors: { body: '#7a6a5a', bodyBack: '#5a4a3a', accent: '#4a3a2a', accent2: '#a8d060' },
+      accessories: ['rockSpots', 'eyes'],
+      renderScale: 2.5, body: { w: 34, h: 92 }, moveScale: 1.6,
+      stats: { walkSpeed: 105, weight: 3.2, damageTaken: 0.9 },
+      moves: {
+        quake: power('TERREMOTO', 180, (f, w) => { w.effects.groundSlam(f.x, f.y, 160); areaBlast(f, w, { x: f.x, y: f.y - 10, radius: 160, damage: 12, size: 24 }); }, { anim: 'superPunch', startup: 22 }),
+        rocks: power('ROCAS', 150, (f, w) => shoot(f, w, { count: 3, spread: 0.25, speed: 420, up: 0.4, gravity: 900, size: 9, color: '#7a6a5a', color2: '#4a3a2a', damage: 10, height: 70, life: 140 }), { anim: 'throw', startup: 14 }),
+      },
+      special: pick('quake', 'rocks'),
+      specialDown: pick('quake'),
+    }, twoPlayers),
+    // 3) Rey Esqueleto: lluvia de huesos y teletransporte
+    makeBoss({
+      id: 'jefe-esqueleto', name: 'Rey Esqueleto', shortName: 'REY ESQ.',
+      colors: { body: '#f0ece0', bodyBack: '#c8c0b0', accent: '#5a1a8a', accent2: '#ffd84a', outline: '#4a4a4a' },
+      accessories: ['cape', 'crown', 'skull'],
+      stats: { walkSpeed: 150 },
+      moves: {
+        bones: power('HUESOS', 150, (f, w) => rainOn(f, w, { count: 6, damage: 5, color: '#f0ece0', color2: '#8a8070' }), { startup: 12 }),
+        skulls: power('CALAVERAS', 150, (f, w) => shoot(f, w, { count: 3, spread: 0.2, speed: 320, homing: 600, size: 6, color: '#f0ece0', color2: '#5a1a8a', damage: 6, height: 70, life: 150 }), { startup: 12 }),
+        vanish: power('DESAPARECER', 200, teleportBehind, { startup: 8 }),
+      },
+      special: pick('bones', 'skulls'),
+      specialDown: pick('vanish'),
+    }, twoPlayers),
+    // 4) Mecha Titán: misiles y láser
+    makeBoss({
+      id: 'jefe-mecha', name: 'Mecha Titán', shortName: 'MECHA',
+      colors: { body: '#8a93a3', bodyBack: '#5a6070', accent: '#ff4a4a', accent2: '#4fe3ff' },
+      accessories: ['antenna', 'visor', 'bigArm'],
+      renderScale: 2.4, body: { w: 32, h: 88 },
+      stats: { walkSpeed: 125, damageTaken: 0.85 },
+      moves: {
+        missiles: power('MISILES', 150, (f, w) => shoot(f, w, { count: 2, spread: 0.3, speed: 300, homing: 800, size: 6, color: '#d9dee6', color2: '#ff4a4a', damage: 9, explode: true, height: 70, life: 170, trail: '#9aa0a8' }), { anim: 'shoot', startup: 12 }),
+        laser: { anim: 'laser', startup: 18, active: 40, recovery: 18, hitbox: null, float: true, cooldown: 200, label: 'LASER', onActive: fireLaser },
+      },
+      special: pick('missiles', 'laser'),
+      specialDown: pick('laser'),
+    }, twoPlayers),
+    // 5) Señor del Caos: el JEFE FINAL (rayos, fuego, explosiones)
+    makeBoss({
+      id: 'jefe-caos', name: 'Señor del Caos', shortName: 'CAOS',
+      colors: { body: '#2a0a1a', bodyBack: '#4a1030', accent: '#ff3b1a', accent2: '#ffd84a', smear: '#ff6a3a' },
+      accessories: ['cape', 'horns', 'flameHead', 'eyes'],
+      renderScale: 2.5, body: { w: 32, h: 92 },
+      stats: { walkSpeed: 150, strength: 1.4 },
+      moves: {
+        storm: power('TORMENTA', 140, (f, w) => { lightning(f, w, { damage: 13, color: '#ff3b1a' }); }, { startup: 10 }),
+        fire: power('FUEGO', 140, (f, w) => shoot(f, w, { count: 5, spread: 0.15, speed: 420, size: 6, color: '#ff7a1a', color2: '#ffd84a', damage: 5, height: 70, trail: '#ff3b1a' }), { startup: 12 }),
+        chaos: power('CAOS', 220, (f, w) => { pullIn(f, w, { color: '#ff3b1a' }); areaBlast(f, w, { radius: 120, damage: 12, color: '#ff3b1a', size: 30 }); }, { anim: 'superPunch', startup: 20 }),
+        wave: power('ONDA', 200, (f, w) => pushWave(f, w, { radius: 180, force: 640, damage: 8, color: '#ff3b1a' }), { startup: 10 }),
+      },
+      special: pick('storm', 'fire', 'chaos'),
+      specialDown: pick('wave', 'storm'),
+    }, twoPlayers),
+  ];
+}

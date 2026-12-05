@@ -5,7 +5,7 @@ import { BINDINGS, ALL_GAME_KEYS } from '../input/bindings.js';
 import { KeyboardController, CpuController } from '../input/controllers.js';
 import { GamepadInput } from '../input/gamepad.js';
 import { CHARACTERS } from '../characters/index.js';
-import { buildBoss } from '../characters/boss.js';
+import { buildBosses } from '../characters/boss.js';
 import { STAGES } from '../stages/index.js';
 import { Fighter } from './fighter.js';
 import { Effects } from './effects.js';
@@ -133,7 +133,11 @@ export class Game {
       character: charDef, sheet: this.assets.getSheet(charDef.id), controller, x, facing, slot, team,
     });
     const p1 = make(CHARACTERS[picks[0]], this.controllers[0], mid - 170, 1, 0, 0);
-    const boss = make(buildBoss(twoPlayers), this.cpu, mid + 170, -1, 2, 1);
+    // 5 jefes seguidos: se pelea uno por uno
+    this.bossDefs = buildBosses(twoPlayers);
+    this.bossIndex = 0;
+    this.makeBossFighter = (def) => make(def, this.cpu, mid + 170, -1, 2, 1);
+    const boss = this.makeBossFighter(this.bossDefs[0]);
     // cada jugador tiene un personaje de reserva que entra cuando cae el primero
     this.reserves = [make(CHARACTERS[picks[1]], this.controllers[0], mid - 170, 1, 0, 0), null];
     if (twoPlayers) {
@@ -309,7 +313,40 @@ export class Game {
       if (--this.roundTimer <= 0) this.roundState = 'fight';
       return;
     }
+    // entre jefe y jefe: pausa corta y aparece el siguiente
+    if (this.roundState === 'next') {
+      if (--this.roundTimer > 0) return;
+      this.bossIndex++;
+      const i = this.fighters.indexOf(this.boss);
+      const nb = this.makeBossFighter(this.bossDefs[this.bossIndex]);
+      nb.reset();
+      this.fighters[i] = nb;
+      this.boss = nb;
+      this.projectiles.clear();
+      this.portals.clearAll();
+      this.level.dynamic = [];
+      for (const f of this.fighters) {
+        if (f === nb || f.isKO) continue;
+        f.health = Math.min(f.stats.maxHealth, f.health + 30); // premio: recupera vida
+        f.energy = 100;
+      }
+      this.effects.explosion(nb.center.x, nb.center.y, 40);
+      this.roundState = 'intro';
+      this.roundTimer = CONFIG.ROUND_INTRO_TICKS;
+      return;
+    }
     if (this.roundState === 'fight') {
+      if (this.boss.isKO && this.bossIndex < this.bossDefs.length - 1) {
+        this.roundState = 'next';
+        this.roundTimer = 170;
+        this.hitstop = 12;
+        this.slowmo = 50;
+        this.screenFlash = 5;
+        const c = this.boss.center;
+        this.effects.explosion(c.x, c.y, 60);
+        this.impact = { x: c.x, y: c.y, ticks: 6 };
+        return;
+      }
       if (this.boss.isKO) {
         this.roundState = 'win';
         this.roundTimer = 260;

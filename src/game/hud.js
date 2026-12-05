@@ -142,16 +142,27 @@ export class Hud {
       if (res[1]) this.drawMini(ctx, res[1], 8, my, 'RES P2', game);
       pxRect(ctx, cx0 - 24, 8, 48, 22, '#0c0c12');
       pxRect(ctx, cx0 - 22, 10, 44, 18, '#3a1418');
-      pxText(ctx, 'JEFE', cx0, 15, '#ff6a6a', 'center', 8);
+      const total = game.bossDefs ? game.bossDefs.length : 1;
+      pxText(ctx, `${(game.bossIndex || 0) + 1}/${total}`, cx0, 15, '#ff6a6a', 'center', 8);
       const mid = CONFIG.HEIGHT / 2 - 40;
       if (game.roundState === 'intro') {
         const t = CONFIG.ROUND_INTRO_TICKS - game.roundTimer;
-        if (t < 50) pxText(ctx, '¡DERROTA AL JEFE!', cx0, mid, '#ffffff', 'center', 16, '#1a1a24');
+        if (t < 50) {
+          const n = (game.bossIndex || 0) + 1;
+          const total = game.bossDefs ? game.bossDefs.length : 1;
+          pxText(ctx, n === total ? 'JEFE FINAL' : `JEFE ${n} DE ${total}`, cx0, mid - 10, '#ff6a6a', 'center', 16, '#1a1a24');
+          pxText(ctx, game.boss.def.name.toUpperCase(), cx0, mid + 16, '#ffffff', 'center', 16, '#1a1a24');
+        }
         else pxText(ctx, '¡PELEA!', cx0, mid, '#ffd84a', 'center', 32, '#7a1a10');
+      }
+      if (game.roundState === 'next') {
+        const nxt = game.bossDefs[game.bossIndex + 1];
+        pxText(ctx, '¡JEFE DERROTADO!', cx0, mid, '#ffd84a', 'center', 24, '#7a1a10');
+        pxText(ctx, `+30 DE VIDA   SIGUIENTE: ${nxt.name.toUpperCase()}`, cx0, mid + 36, '#ffffff', 'center', 8);
       }
       if (game.roundState === 'win') {
         pxText(ctx, '¡GANASTE!', cx0, mid, '#ffd84a', 'center', 32, '#7a1a10');
-        pxText(ctx, 'DERROTASTE AL JEFE', cx0, mid + 44, '#ffffff', 'center', 8);
+        pxText(ctx, 'DERROTASTE A LOS 5 JEFES', cx0, mid + 44, '#ffffff', 'center', 8);
       }
       if (game.roundState === 'lose') {
         pxText(ctx, 'PERDISTE', cx0, mid, '#ff4a3a', 'center', 32, '#2a0a08');
