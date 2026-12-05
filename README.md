@@ -13,6 +13,16 @@ El juego usa módulos de JavaScript, así que **hay que abrirlo con un servidor 
 
 Después de cambiar código o sprites, solo recargá la página (F5).
 
+## Publicarlo como página web (GitHub Pages)
+
+El archivo `.github/workflows/pages.yml` publica el juego solo, cada vez que se sube un cambio. Para activarlo una sola vez:
+
+1. En GitHub, en el repositorio: **Settings → General → Danger Zone → Change visibility → Public** (con la cuenta gratis, Pages solo funciona en repositorios públicos).
+2. **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+3. **Actions → Publicar juego → Run workflow**.
+
+El juego queda en `https://sebasmonsu.github.io/stick-legends/`, sin necesidad de cuenta de Claude. Ahí funciona todo menos las salas en red (UNIRSE), que solo existen en el link de Claude.
+
 ## Cómo se juega
 
 Al abrir el juego te pregunta si jugás en **COMPUTADORA** o **CELULAR**. Después: 1) elegís tu luchador, 2) el rival (CPU o Jugador 2; en celular solo CPU) y 3) el escenario.
