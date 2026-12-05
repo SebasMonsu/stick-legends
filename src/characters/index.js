@@ -38,11 +38,8 @@ import iman from './iman.js';
 import cristal from './cristal.js';
 import golem from './golem.js';
 // pack de 28 personajes más
-import leon from './leon.js';
-import gato from './gato.js';
 import rockero from './rockero.js';
 import chef from './chef.js';
-import tortuga from './tortuga.js';
 import diablo from './diablo.js';
 import ladron from './ladron.js';
 import cientifica from './cientifica.js';
@@ -54,9 +51,6 @@ import policia from './policia.js';
 import bombero from './bombero.js';
 import surfista from './surfista.js';
 import cazador from './cazador.js';
-import abeja from './abeja.js';
-import tiburon from './tiburon.js';
-import dragon from './dragon.js';
 import mimo from './mimo.js';
 import luchador from './luchador.js';
 import hacker from './hacker.js';
@@ -83,18 +77,7 @@ import karateka from './karateka.js';
 import sumo from './sumo.js';
 import viento from './viento.js';
 import monje from './monje.js';
-import pinguino from './pinguino.js';
-import pulpo from './pulpo.js';
 import cyborg from './cyborg.js';
-import zorro from './zorro.js';
-import buho from './buho.js';
-import serpiente from './serpiente.js';
-import murcielago from './murcielago.js';
-import lobo from './lobo.js';
-import oso from './oso.js';
-import mono from './mono.js';
-import conejo from './conejo.js';
-import cocodrilo from './cocodrilo.js';
 import magma from './magma.js';
 import tormenta from './tormenta.js';
 import oscuro from './oscuro.js';
@@ -113,13 +96,13 @@ export const CHARACTERS = [
   fuerte, cuerdas, tiempo,
   fuego, hielo, trueno, fantasma, robot, doctor, rey, pirata, mago,
   vampiro, samurai, boxeador, astronauta, planta, bomba, iman, cristal, golem,
-  leon, gato, rockero, chef, tortuga, diablo, ladron, cientifica, arquero,
-  nieve, dj, payaso, policia, bombero, surfista, cazador, abeja, tiburon,
-  dragon, mimo, luchador, hacker, titan, pulga, arena, luz, eco, cartas,
+  rockero, chef, diablo, ladron, cientifica, arquero,
+  nieve, dj, payaso, policia, bombero, surfista, cazador,
+  mimo, luchador, hacker, titan, pulga, arena, luz, eco, cartas,
   momia, zombi, esqueleto, vikingo, caballero, princesa, hada, bruja, alien,
-  mecanico, beisbol, tenista, karateka, sumo, viento, monje, pinguino, pulpo,
-  cyborg, zorro, buho, serpiente, murcielago, lobo, oso, mono, conejo,
-  cocodrilo, magma, tormenta, oscuro, arcoiris, gamer, skater, cantante, pintor,
+  mecanico, beisbol, tenista, karateka, sumo, viento, monje,
+  cyborg,
+  magma, tormenta, oscuro, arcoiris, gamer, skater, cantante, pintor,
   buzo, reina, granjero,
   sombra,
 ];
