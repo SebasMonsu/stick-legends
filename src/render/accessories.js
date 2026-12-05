@@ -10,6 +10,8 @@ import { shade } from './color.js';
 let K = 1;
 export function setAccessoryScale(k) { K = k; }
 const W = (w) => Math.max(1, Math.round(w * K - 0.01));
+// tamaño de detalles chicos (ojos, brillos...) según la resolución
+const R = (n) => Math.max(1, Math.round((n * K) / 1.5));
 
 const off = (p, dx, dy) => ({ x: p.x + dx, y: p.y + dy });
 const lerpP = (a, b, k) => ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k });
@@ -46,7 +48,7 @@ export const ACCESSORIES = {
           const len = 24 - i * 2.6;
           const tip = { x: root.x + Math.sin(a) * len, y: root.y + Math.cos(a) * len };
           line(ctx, T(root), T(tip), 2, col);
-          pxRect(ctx, T(tip).x, T(tip).y, 1, 1, '#ffffff');
+          pxRect(ctx, T(tip).x, T(tip).y, R(1), R(1), '#ffffff');
         }
       });
     },
@@ -77,7 +79,7 @@ export const ACCESSORIES = {
           p = n;
         }
         const tip = T(p);
-        pxRect(ctx, tip.x, tip.y, 1, 1, colors.accent);
+        pxRect(ctx, tip.x, tip.y, R(1), R(1), colors.accent);
       }
     },
   },
@@ -148,7 +150,7 @@ export const ACCESSORIES = {
       pxCircle(ctx, c.x - 2, c.y - 2, Math.max(1, R - 3), '#7fd0ff');
       // nudillos
       const kx = T(off(hand, 2.2 * grow, 0));
-      for (let i = -1; i <= 1; i++) pxRect(ctx, kx.x, kx.y + i * Math.round(R / 2), 2, 2, '#0b2a55');
+      for (let i = -1; i <= 1; i++) pxRect(ctx, kx.x, kx.y + i * Math.round(R / 2), R(2), R(2), '#0b2a55');
       if (ext > 0.95) pxRing(ctx, c.x, c.y, R + 4, R + 4, '#ffffff', 1);
     },
   },
@@ -162,12 +164,12 @@ export const ACCESSORIES = {
       pxRing(ctx, S.head.x, S.head.y, r, r, colors.accent2, 1);
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI * 2;
-        pxRect(ctx, S.head.x + Math.cos(a) * (r - 2), S.head.y + Math.sin(a) * (r - 2), 1, 1, '#33287a');
+        pxRect(ctx, S.head.x + Math.cos(a) * (r - 2), S.head.y + Math.sin(a) * (r - 2), R(1), R(1), '#33287a');
       }
       const a1 = time * 6;
       const a2 = time * 0.5;
-      for (let k = 0; k < r - 2; k++) pxRect(ctx, S.head.x + Math.cos(a1) * k, S.head.y + Math.sin(a1) * k, 1, 1, '#2a2a2a');
-      for (let k = 0; k < r - 4; k++) pxRect(ctx, S.head.x + Math.cos(a2) * k, S.head.y + Math.sin(a2) * k, 1, 1, '#d61f1f');
+      for (let k = 0; k < r - 2; k++) pxRect(ctx, S.head.x + Math.cos(a1) * k, S.head.y + Math.sin(a1) * k, R(1), R(1), '#2a2a2a');
+      for (let k = 0; k < r - 4; k++) pxRect(ctx, S.head.x + Math.cos(a2) * k, S.head.y + Math.sin(a2) * k, R(1), R(1), '#d61f1f');
     },
   },
 
@@ -177,7 +179,7 @@ export const ACCESSORIES = {
     draw({ ctx, S, colors, time }) {
       for (const [p, ph] of [[S.handF, 0], [S.handB, Math.PI]]) {
         const a = time * 7 + ph;
-        pxRect(ctx, p.x + Math.cos(a) * 4, p.y + Math.sin(a) * 4, 2, 2, colors.accent);
+        pxRect(ctx, p.x + Math.cos(a) * 4, p.y + Math.sin(a) * 4, R(2), R(2), colors.accent);
       }
     },
   },
@@ -229,7 +231,7 @@ export const ACCESSORIES = {
         pxCircle(ctx, c.x, c.y, Math.round(2.6 * K), '#8a93a3');
         pxCircle(ctx, c.x, c.y, Math.round(1.2 * K), '#3a4250');
         const a = spin + wx;
-        pxRect(ctx, c.x + Math.cos(a) * 2 * K, c.y + Math.sin(a) * 2 * K, 2, 2, '#ffffff');
+        pxRect(ctx, c.x + Math.cos(a) * 2 * K, c.y + Math.sin(a) * 2 * K, R(2), R(2), '#ffffff');
       }
       // cuerpo de la moto
       line(ctx, P(-14, -9), P(12, -9), 3.5, colors.accent);
@@ -239,10 +241,10 @@ export const ACCESSORIES = {
       line(ctx, P(-14, -9), P(-12, -5), 2, '#3a4250');
       line(ctx, P(8, -12), P(9, -16), 1, '#2a2f38');   // manubrio
       const head = P(14.5, -11);
-      pxRect(ctx, head.x - 1, head.y - 1, 3, 3, '#ffe9a8');
+      pxRect(ctx, head.x - 1, head.y - 1, R(3), R(3), '#ffe9a8');
       if (Math.floor(time * 20) % 2) {
         const ex = P(-16, -8);
-        pxRect(ctx, ex.x - 2, ex.y, 3, 2, '#9aa0a8');
+        pxRect(ctx, ex.x - 2, ex.y, R(3), R(2), '#9aa0a8');
       }
     },
   },
@@ -269,7 +271,7 @@ export const ACCESSORIES = {
       const n = P(19, -9);
       const s = Math.sin(time * 60) * 5 * K;
       pxRect(ctx, n.x, n.y - Math.abs(s), 1, Math.abs(s) * 2 + 1, '#2a2f38');
-      pxRect(ctx, n.x - 1, n.y - 1, 3, 3, '#ffd84a');
+      pxRect(ctx, n.x - 1, n.y - 1, R(3), R(3), '#ffd84a');
     },
   },
 
@@ -317,7 +319,7 @@ export const ACCESSORIES = {
       const fist = S.handF;
       pxCircle(ctx, fist.x, fist.y, Math.round(2.7 * K) + 1, dark);
       pxCircle(ctx, fist.x, fist.y, Math.round(2.7 * K), colors.body);
-      pxRect(ctx, fist.x - 2, fist.y - 3, 2, 2, colors.accent2);
+      pxRect(ctx, fist.x - 2, fist.y - 3, R(2), R(2), colors.accent2);
     },
   },
 
@@ -329,8 +331,8 @@ export const ACCESSORIES = {
       pxCircle(ctx, S.head.x, S.head.y, r + 1, '#1e1c1a');
       pxCircle(ctx, S.head.x, S.head.y, r, '#3a3633');
       const fx = S.head.x + facing * 1;
-      pxRect(ctx, fx - 4, S.head.y - 4, 9, 8, '#8a8078');
-      for (let y = -3; y <= 2; y += 2) for (let x = -3; x <= 3; x += 2) pxRect(ctx, fx + x, S.head.y + y, 1, 1, '#1e1c1a');
+      pxRect(ctx, fx - 4, S.head.y - 4, R(9), R(8), '#8a8078');
+      for (let y = -3; y <= 2; y += 2) for (let x = -3; x <= 3; x += 2) pxRect(ctx, fx + x, S.head.y + y, R(1), R(1), '#1e1c1a');
     },
   },
 
@@ -341,7 +343,7 @@ export const ACCESSORIES = {
       for (const [e, h] of [['elbowF', 'handF'], ['elbowB', 'handB']]) {
         for (let k = 0.2; k < 0.95; k += 0.25) {
           const p = T(lerpP(sk[e], sk[h], k));
-          pxRect(ctx, p.x - 2, p.y - 1, 4, 2, colors.accent2);
+          pxRect(ctx, p.x - 2, p.y - 1, R(4), R(2), colors.accent2);
         }
       }
       const sw = Math.sin(time * 4) * 1.5;
@@ -387,7 +389,7 @@ export const ACCESSORIES = {
     draw({ ctx, sk, T, colors, facing }) {
       for (const dx of [0.5, 3]) {
         const e = T(off(sk.head, dx, -1));
-        pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y - 1, 2, 3, colors.accent2);
+        pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y - 1, R(2), R(3), colors.accent2);
       }
     },
   },
@@ -397,7 +399,7 @@ export const ACCESSORIES = {
     draw({ ctx, sk, T, colors, time }) {
       const tip = T(off(sk.head, -1, -10));
       line(ctx, T(off(sk.head, 0, -4)), tip, 1, '#3a4250');
-      pxRect(ctx, tip.x - 1, tip.y - 1, 3, 3, Math.floor(time * 3) % 2 ? colors.accent2 : '#ffffff');
+      pxRect(ctx, tip.x - 1, tip.y - 1, R(3), R(3), Math.floor(time * 3) % 2 ? colors.accent2 : '#ffffff');
     },
   },
   // Cruz de médico en el pecho
@@ -405,8 +407,8 @@ export const ACCESSORIES = {
     layer: 'front',
     draw({ ctx, sk, T, colors }) {
       const c = T(lerpP(sk.neck, sk.hip, 0.35));
-      pxRect(ctx, c.x - 1, c.y - 3, 3, 7, colors.accent);
-      pxRect(ctx, c.x - 3, c.y - 1, 7, 3, colors.accent);
+      pxRect(ctx, c.x - 1, c.y - 3, R(3), R(7), colors.accent);
+      pxRect(ctx, c.x - 3, c.y - 1, R(7), R(3), colors.accent);
     },
   },
   // Corona
@@ -417,7 +419,7 @@ export const ACCESSORIES = {
       line(ctx, T(off(h, -4, -4)), T(off(h, 4, -4)), 2, colors.accent2);
       for (const dx of [-4, 0, 4]) line(ctx, T(off(h, dx, -4)), T(off(h, dx, -7.5)), 1, colors.accent2);
       const g = T(off(h, 0, -5));
-      pxRect(ctx, g.x - 1, g.y - 1, 2, 2, '#ff4a8a');
+      pxRect(ctx, g.x - 1, g.y - 1, R(2), R(2), '#ff4a8a');
     },
   },
   // Parche en el ojo
@@ -425,7 +427,7 @@ export const ACCESSORIES = {
     layer: 'front',
     draw({ ctx, sk, T }) {
       const e = T(off(sk.head, 2.5, -1));
-      pxRect(ctx, e.x - 2, e.y - 2, 4, 4, '#111111');
+      pxRect(ctx, e.x - 2, e.y - 2, R(4), R(4), '#111111');
       line(ctx, T(off(sk.head, -4, -3)), T(off(sk.head, 4, 0)), 1, '#111111');
     },
   },
@@ -440,7 +442,7 @@ export const ACCESSORIES = {
         line(ctx, T(off(h, -w - y * 0.3, -4 - y)), T(off(h, w - y * 0.3, -4 - y)), 1, colors.accent);
       }
       const s = T(off(h, -2, -8));
-      pxRect(ctx, s.x, s.y, 2, 2, colors.accent2);
+      pxRect(ctx, s.x, s.y, R(2), R(2), colors.accent2);
     },
   },
   // Colmillos
@@ -448,8 +450,8 @@ export const ACCESSORIES = {
     layer: 'front',
     draw({ ctx, sk, T, colors }) {
       const m = T(off(sk.head, 2.5, 2));
-      pxRect(ctx, m.x - 2, m.y, 1, 2, colors.accent2);
-      pxRect(ctx, m.x + 1, m.y, 1, 2, colors.accent2);
+      pxRect(ctx, m.x - 2, m.y, R(1), R(2), colors.accent2);
+      pxRect(ctx, m.x + 1, m.y, R(1), R(2), colors.accent2);
     },
   },
   // Rodete de samurái
@@ -468,7 +470,7 @@ export const ACCESSORIES = {
       for (const p of [S.handB, S.handF]) {
         pxCircle(ctx, p.x, p.y, Math.round(2.6 * K) + 1, '#5a0a0a');
         pxCircle(ctx, p.x, p.y, Math.round(2.6 * K), colors.accent);
-        pxRect(ctx, p.x - 2, p.y - 3, 2, 2, '#ff8a8a');
+        pxRect(ctx, p.x - 2, p.y - 3, R(2), R(2), '#ff8a8a');
       }
     },
   },
@@ -478,8 +480,8 @@ export const ACCESSORIES = {
     draw({ ctx, S, colors, facing }) {
       const r = Math.round(5 * K);
       pxRing(ctx, S.head.x, S.head.y, r, r, '#d9dee6', 2);
-      pxRect(ctx, S.head.x + (facing > 0 ? 0 : -7), S.head.y - 3, 7, 5, colors.accent2);
-      pxRect(ctx, S.head.x + (facing > 0 ? 1 : -6), S.head.y - 3, 2, 1, '#ffffff');
+      pxRect(ctx, S.head.x + (facing > 0 ? 0 : -7), S.head.y - 3, R(7), R(5), colors.accent2);
+      pxRect(ctx, S.head.x + (facing > 0 ? 1 : -6), S.head.y - 3, R(2), R(1), '#ffffff');
     },
   },
   // Hojas en la cabeza
@@ -490,7 +492,7 @@ export const ACCESSORIES = {
       line(ctx, T(off(sk.head, 0, -4)), T(off(sk.head, -5 + w, -9)), 2, colors.accent2);
       line(ctx, T(off(sk.head, 0, -4)), T(off(sk.head, 4 + w, -10)), 2, colors.accent2);
       const fl = T(off(sk.head, 4 + w, -10));
-      pxRect(ctx, fl.x - 1, fl.y - 1, 3, 3, colors.accent);
+      pxRect(ctx, fl.x - 1, fl.y - 1, R(3), R(3), colors.accent);
     },
   },
   // Bomba en la mano
@@ -499,9 +501,9 @@ export const ACCESSORIES = {
     draw({ ctx, sk, T, colors, time }) {
       const c = T(off(sk.handF, 2.5, 0));
       pxCircle(ctx, c.x, c.y, Math.round(3 * K), '#111111');
-      pxRect(ctx, c.x - 2, c.y - 3, 2, 2, '#5a5a5a');
+      pxRect(ctx, c.x - 2, c.y - 3, R(2), R(2), '#5a5a5a');
       const f2 = T(off(sk.handF, 3.5, -4));
-      pxRect(ctx, f2.x, f2.y, 2, 2, Math.floor(time * 10) % 2 ? colors.accent2 : colors.accent);
+      pxRect(ctx, f2.x, f2.y, R(2), R(2), Math.floor(time * 10) % 2 ? colors.accent2 : colors.accent);
     },
   },
   // Imán en la cabeza (herradura)
@@ -519,7 +521,7 @@ export const ACCESSORIES = {
     layer: 'front',
     draw({ ctx, S, colors }) {
       for (const [p, c] of [[S.kneeF, colors.accent], [S.elbowF, colors.accent2], [S.head, colors.accent], [S.hip, colors.accent2]]) {
-        pxRect(ctx, p.x - 2, p.y - 2, 3, 3, c);
+        pxRect(ctx, p.x - 2, p.y - 2, R(3), R(3), c);
       }
     },
   },
@@ -532,7 +534,7 @@ export const ACCESSORIES = {
       pxCircle(ctx, S.head.x, S.head.y, r, colors.accent);
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2;
-        pxRect(ctx, S.head.x + Math.cos(a) * r - 1, S.head.y + Math.sin(a) * r - 1, 3, 3, colors.accent2);
+        pxRect(ctx, S.head.x + Math.cos(a) * r - 1, S.head.y + Math.sin(a) * r - 1, R(3), R(3), colors.accent2);
       }
     },
   },
@@ -543,7 +545,7 @@ export const ACCESSORIES = {
         line(ctx, T(off(sk.head, dx - 1, -3)), T(off(sk.head, dx, -7)), 2, colors.body);
         line(ctx, T(off(sk.head, dx, -7)), T(off(sk.head, dx + 1.5, -3)), 2, colors.body);
         const c = T(off(sk.head, dx + 0.3, -4.5));
-        pxRect(ctx, c.x, c.y, 1, 1, colors.accent);
+        pxRect(ctx, c.x, c.y, R(1), R(1), colors.accent);
       }
     },
   },
@@ -558,7 +560,7 @@ export const ACCESSORIES = {
         line(ctx, T(p), T(n), 1.5, colors.body);
         p = n;
       }
-      if (colors.tailTip) { const t = T(p); pxRect(ctx, t.x - 2, t.y - 2, 4, 4, colors.tailTip); }
+      if (colors.tailTip) { const t = T(p); pxRect(ctx, t.x - 2, t.y - 2, R(4), R(4), colors.tailTip); }
     },
   },
   mohawk: {
@@ -613,7 +615,7 @@ export const ACCESSORIES = {
       line(ctx, T(off(sk.head, -4, -1)), T(off(sk.head, 4.5, -1)), 2.4, colors.accent);
       for (const dx of [1, 3.2]) {
         const e = T(off(sk.head, dx, -1));
-        pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y - 1, 2, 2, '#ffffff');
+        pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y - 1, R(2), R(2), '#ffffff');
       }
     },
   },
@@ -622,7 +624,7 @@ export const ACCESSORIES = {
     draw({ ctx, sk, T, colors }) {
       line(ctx, T(off(sk.head, 0, -1)), T(off(sk.head, 5, -1)), 2, colors.glasses || '#1a1a1a');
       const g = T(off(sk.head, 3, -1.5));
-      pxRect(ctx, g.x, g.y, 1, 1, '#ffffff');
+      pxRect(ctx, g.x, g.y, R(1), R(1), '#ffffff');
     },
   },
   headphones: {
@@ -662,11 +664,11 @@ export const ACCESSORIES = {
     draw({ ctx, sk, T, S, colors }) {
       for (let k = 0.15; k < 1; k += 0.28) {
         const p = T(lerpP(sk.neck, sk.hip, k));
-        pxRect(ctx, p.x - 3, p.y, 6, 1, colors.accent);
+        pxRect(ctx, p.x - 3, p.y, R(6), R(1), colors.accent);
       }
       for (const [a, b] of [['kneeF', 'footF'], ['elbowF', 'handF']]) {
         const p = T(lerpP(sk[a], sk[b], 0.5));
-        pxRect(ctx, p.x - 2, p.y, 4, 1, colors.accent);
+        pxRect(ctx, p.x - 2, p.y, R(4), R(1), colors.accent);
       }
       line(ctx, T(off(sk.head, -4, -2)), T(off(sk.head, 4, 1)), 1, colors.accent);
       line(ctx, T(off(sk.head, -4, 1)), T(off(sk.head, 4, -2)), 1, colors.accent);
@@ -677,10 +679,10 @@ export const ACCESSORIES = {
     draw({ ctx, sk, T, facing }) {
       for (const dx of [0.5, 3]) {
         const e = T(off(sk.head, dx, -1));
-        pxRect(ctx, e.x - (facing < 0 ? 2 : 0), e.y - 1, 3, 3, '#111111');
+        pxRect(ctx, e.x - (facing < 0 ? 2 : 0), e.y - 1, R(3), R(3), '#111111');
       }
       const m = T(off(sk.head, 2, 2.5));
-      pxRect(ctx, m.x - 3, m.y, 6, 1, '#111111');
+      pxRect(ctx, m.x - 3, m.y, R(6), R(1), '#111111');
     },
   },
   beard: {
@@ -702,9 +704,9 @@ export const ACCESSORIES = {
     layer: 'front',
     draw({ ctx, sk, T, colors, time }) {
       const c = T(off(sk.head, 0, -10 + Math.sin(time * 4)));
-      pxRect(ctx, c.x - 1, c.y - 3, 3, 7, colors.accent2);
-      pxRect(ctx, c.x - 3, c.y - 1, 7, 3, colors.accent2);
-      pxRect(ctx, c.x, c.y, 1, 1, '#ffffff');
+      pxRect(ctx, c.x - 1, c.y - 3, R(3), R(7), colors.accent2);
+      pxRect(ctx, c.x - 3, c.y - 1, R(7), R(3), colors.accent2);
+      pxRect(ctx, c.x, c.y, R(1), R(1), '#ffffff');
     },
   },
   goggles: {
@@ -714,7 +716,7 @@ export const ACCESSORIES = {
       for (const dx of [1, 3.5]) {
         const c = T(off(sk.head, dx, -1.5));
         pxCircle(ctx, c.x, c.y, 2, '#1a1a1a');
-        pxRect(ctx, c.x - 1, c.y - 1, 2, 2, colors.goggles || '#6ac8ff');
+        pxRect(ctx, c.x - 1, c.y - 1, R(2), R(2), colors.goggles || '#6ac8ff');
       }
     },
   },
@@ -759,7 +761,7 @@ export const ACCESSORIES = {
         line(ctx, at(0), at(6), 2, '#3a4a55');             // cañón
         line(ctx, at(1, 1.5), at(1, 3.5), 2, '#2a343c');   // empuñadura
         const tip = at(6.5);
-        pxRect(ctx, tip.x, tip.y, 2, 2, '#9fe8ff');
+        pxRect(ctx, tip.x, tip.y, R(2), R(2), '#9fe8ff');
       }
     },
   },
@@ -790,7 +792,7 @@ export const ACCESSORIES = {
       // (la Entidad)
       for (const dx of [0.5, 3]) {
         const e = T(off(sk.head, dx, -1));
-        pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y, 2, 2, colors.accent2);
+        pxRect(ctx, e.x - (facing < 0 ? 1 : 0), e.y, R(2), R(2), colors.accent2);
       }
     },
   },
@@ -858,7 +860,7 @@ export const ACCESSORIES = {
       line(ctx, at(-4), at(12), 3, '#f2c230');      // cuerpo amarillo
       line(ctx, at(12), at(15), 2, '#e8c39e');      // madera
       const tip = at(16);
-      pxRect(ctx, tip.x, tip.y, 1, 1, '#222');     // grafito
+      pxRect(ctx, tip.x, tip.y, R(1), R(1), '#222');     // grafito
     },
   },
 
@@ -868,7 +870,7 @@ export const ACCESSORIES = {
     draw({ ctx, S, colors }) {
       pxCircle(ctx, S.head.x, S.head.y - 1, Math.round(4.8 * K), colors.bodyBack);
       pxCircle(ctx, S.head.x - 1, S.head.y - 2, Math.round(4.2 * K), colors.body);
-      pxRect(ctx, S.head.x - 4, S.head.y - 7, 3, 1, '#ffffff55');
+      pxRect(ctx, S.head.x - 4, S.head.y - 7, R(3), R(1), '#ffffff55');
     },
   },
 
@@ -879,7 +881,7 @@ export const ACCESSORIES = {
       const h = sk.head;
       line(ctx, T(off(h, -2, -1)), T(off(h, 5, -1)), 2, colors.accent);
       const g = T(off(h, 3, -2));
-      pxRect(ctx, g.x, g.y, 2, 1, colors.accent2);
+      pxRect(ctx, g.x, g.y, R(2), R(1), colors.accent2);
     },
   },
 };

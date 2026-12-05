@@ -373,6 +373,9 @@ export class Game {
 
   render() {
     const ctx = this.ctx;
+    // todo se dibuja en coordenadas del juego (640x360) escaladas a la resolución real
+    const res = this.canvas.width / CONFIG.WIDTH;
+    ctx.setTransform(res, 0, 0, res, 0, 0);
     ctx.imageSmoothingEnabled = false;
     if (this.scene === 'device') {
       this.device.draw(ctx, this.time);

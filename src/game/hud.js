@@ -1,6 +1,6 @@
 import { CONFIG } from '../config.js';
 import { pxRect, pxText } from '../render/pixel.js';
-import { drawStickman } from '../render/stickman.js';
+import { drawStickmanHD } from '../render/stickman.js';
 import { shade } from '../render/color.js';
 
 import { WEAPON_NAMES } from '../powers/weapons.js';
@@ -68,7 +68,7 @@ export class Hud {
     ctx.beginPath();
     ctx.rect(px, y - 4, portrait, portrait);
     ctx.clip();
-    drawStickman(ctx, f.def, px + portrait / 2 - 2, y + 74, left ? 1 : -1, 'idle', game.time, 0, { scale: 2.1, globalTime: game.time });
+    drawStickmanHD(ctx, f.def, px + portrait / 2 - 2, y + 74, left ? 1 : -1, 'idle', game.time, 0, { scale: 2.1, globalTime: game.time });
     ctx.restore();
 
     // marco + fondo + vida fantasma + vida
@@ -121,7 +121,7 @@ export class Hud {
     ctx.rect(x + 1, y + 1, 20, 20);
     ctx.clip();
     pxRect(ctx, x + 1, y + 1, 20, 20, shade(f.def.colors.accent, -0.55));
-    drawStickman(ctx, f.def, x + 10, y + 52, 1, 'idle', game.time, 0, { scale: 1.4, globalTime: game.time });
+    drawStickmanHD(ctx, f.def, x + 10, y + 52, 1, 'idle', game.time, 0, { scale: 1.4, globalTime: game.time });
     ctx.restore();
     pxText(ctx, `${label} ${f.def.shortName.toUpperCase()}`, x + 26, y + 1, '#ffffff', 'left', 8);
     const ratio = f.health / f.stats.maxHealth;

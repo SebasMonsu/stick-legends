@@ -35,8 +35,15 @@ export function buildSkeleton(pose) {
   return { hip, neck, head, shoulder, kneeF, footF, toeF, kneeB, footB, toeB, elbowF, handF, elbowB, handB };
 }
 
-// Segmento con volumen: color base + línea de brillo del lado de la luz (arriba-izquierda).
-function seg(ctx, a, b, w, col, hi) {
+// Resolución de dibujo: cuántos píxeles reales hay por cada píxel del juego.
+// (la fija main.js según la pantalla; los personajes se dibujan con ese detalle)
+let RES = 1;
+export function setRes(r) { RES = r; }
+export function getRes() { return RES; }
+
+// Segmento con volumen: color base + brillo del lado de la luz (arriba-izquierda)
+// y, con alta resolución, sombra del lado contrario.
+function seg(ctx, a, b, w, col, hi, sh) {
   pxLine(ctx, a.x, a.y, b.x, b.y, w, col);
   if (!hi || w < 3) return;
   const dx = b.x - a.x;
@@ -46,7 +53,21 @@ function seg(ctx, a, b, w, col, hi) {
   let ny = dx / L;
   if (nx + ny > 0) { nx = -nx; ny = -ny; }
   const o = Math.floor(w / 2);
-  pxLine(ctx, a.x + nx * o, a.y + ny * o, b.x + nx * o, b.y + ny * o, 1, hi);
+  const lw = w >= 7 ? 2 : 1;
+  pxLine(ctx, a.x + nx * (o - lw + 1), a.y + ny * (o - lw + 1), b.x + nx * (o - lw + 1), b.y + ny * (o - lw + 1), lw, hi);
+  if (sh && w >= 5) pxLine(ctx, a.x - nx * o, a.y - ny * o, b.x - nx * o, b.y - ny * o, lw, sh);
+}
+
+// Dibuja el stickman con TODO el detalle de la pantalla: el origen (x, y) está en
+// coordenadas del juego, pero los trazos se hacen en píxeles reales.
+export function drawStickmanHD(ctx, character, x, y, facing, anim, time, progress, opts = {}) {
+  const r = RES;
+  ctx.save();
+  ctx.translate(Math.round(x * r) / r, Math.round(y * r) / r);
+  ctx.scale(1 / r, 1 / r);
+  const k = (opts.scale ?? character.renderScale ?? STICK_SCALE) * r;
+  drawStickman(ctx, character, 0, 0, facing, anim, time, progress, { ...opts, scale: k });
+  ctx.restore();
 }
 
 // Dibuja un stickman en pixel art.
@@ -77,12 +98,19 @@ export function drawStickman(ctx, character, x, y, facing, anim, time, progress,
   const body = colors.body;
   const back = colors.bodyBack;
   const hi = flash ? null : shade(body, 0.35);
+  const lo = flash ? null : shade(body, -0.22);
   const backHi = flash ? null : shade(back, 0.2);
+  const backLo = flash ? null : shade(back, -0.2);
   const outline = flash ? '#ffffff' : (colors.outline || shade(body, -0.6));
 
-  const LW = 3;                         // grosor de extremidades
-  const TW = 4;                         // grosor del torso
-  const HR = Math.round(BONES.headR * k); // radio de la cabeza
+  // grosores proporcionales a la escala (con alta resolución hay más detalle)
+  const LW = Math.max(3, Math.round(2 * k));    // extremidades
+  const TW = Math.max(4, Math.round(2.7 * k));  // torso
+  const OL = Math.max(2, Math.round(0.8 * k));  // contorno
+  const HR = Math.round(BONES.headR * k);       // radio de la cabeza
+  const JR = Math.max(1, Math.round(0.7 * k));  // articulaciones
+  const FR = Math.max(2, Math.round(1.35 * k)); // puños
+  const u = k / 1.5;                            // 1 = resolución normal
 
   setAccessoryScale(k);
   const info = { ctx, sk, S, T, facing, time: opts.globalTime ?? time, colors, pose, vx: opts.vx || 0, anim, k, fighter: opts.fighter || null };
@@ -93,13 +121,17 @@ export function drawStickman(ctx, character, x, y, facing, anim, time, progress,
 
   const backParts = [['shoulder', 'elbowB', 'handB'], ['hip', 'kneeB', 'footB', 'toeB']];
   const frontParts = [['hip', 'kneeF', 'footF', 'toeF'], ['shoulder', 'elbowF', 'handF']];
-  const drawChain = (chain, w, col, h) => {
+  const drawChain = (chain, w, col, h, sh) => {
     for (let i = 0; i < chain.length - 1; i++) {
       const isFoot = i === 2;
-      seg(ctx, S[chain[i]], S[chain[i + 1]], isFoot ? w - 1 : w, col, isFoot ? null : h);
+      seg(ctx, S[chain[i]], S[chain[i + 1]], isFoot ? Math.max(2, w - Math.round(u)) : w, col, isFoot ? null : h, isFoot ? null : sh);
     }
-    pxCircle(ctx, S[chain[1]].x, S[chain[1]].y, 1, col); // articulación redondeada
-    if (chain[2].startsWith('hand')) pxCircle(ctx, S[chain[2]].x, S[chain[2]].y, 2, col); // puño
+    const ex = w > LW ? (w - LW) / 2 : 0; // (en el contorno, un poco más grande)
+    pxCircle(ctx, S[chain[1]].x, S[chain[1]].y, JR + ex, col); // articulación redondeada
+    if (chain[2].startsWith('hand')) {
+      pxCircle(ctx, S[chain[2]].x, S[chain[2]].y, FR + ex, col); // puño
+      if (h && u >= 1.5) pxCircle(ctx, S[chain[2]].x - u * 0.6, S[chain[2]].y - u * 0.6, Math.max(1, FR - 2 * u), h);
+    }
   };
 
   ctx.save();
@@ -108,18 +140,20 @@ export function drawStickman(ctx, character, x, y, facing, anim, time, progress,
   for (const a of acc) if (a.layer === 'back') a.draw(info);
 
   // contorno (todo un poco más grueso en color oscuro, debajo)
-  for (const ch of [...backParts, ...frontParts]) drawChain(ch, LW + 2, outline, null);
-  pxLine(ctx, S.hip.x, S.hip.y, S.neck.x, S.neck.y, TW + 2, outline);
-  pxCircle(ctx, S.head.x, S.head.y, HR + 1, outline);
+  for (const ch of [...backParts, ...frontParts]) drawChain(ch, LW + OL, outline, null);
+  pxLine(ctx, S.hip.x, S.hip.y, S.neck.x, S.neck.y, TW + OL, outline);
+  pxCircle(ctx, S.head.x, S.head.y, HR + Math.ceil(OL / 2), outline);
 
   // extremidades traseras (más oscuras = profundidad)
-  for (const ch of backParts) drawChain(ch, LW, back, backHi);
+  for (const ch of backParts) drawChain(ch, LW, back, backHi, backLo);
   // torso
-  seg(ctx, S.hip, S.neck, TW, body, hi);
-  pxCircle(ctx, S.hip.x, S.hip.y, 2, body);
+  seg(ctx, S.hip, S.neck, TW, body, hi, lo);
+  pxCircle(ctx, S.hip.x, S.hip.y, Math.round(TW / 2), body);
+  // pecho/hombros un poco más anchos que la cintura (más "realista")
+  if (u >= 1.5) pxLine(ctx, S.neck.x, S.neck.y + u, S.shoulder.x, S.shoulder.y + u * 2, TW + Math.round(u), body);
   for (const a of acc) if (a.layer === 'mid') a.draw(info);
   // extremidades delanteras
-  for (const ch of frontParts) drawChain(ch, LW, body, hi);
+  for (const ch of frontParts) drawChain(ch, LW, body, hi, lo);
 
   // cabeza con sombra y brillo
   const hx = S.head.x;
@@ -128,9 +162,10 @@ export function drawStickman(ctx, character, x, y, facing, anim, time, progress,
     pxCircle(ctx, hx, hy, HR, body);
   } else {
     pxCircle(ctx, hx, hy, HR, shade(body, -0.3));
-    pxCircle(ctx, hx - 1, hy - 1, HR - 1, body);
-    pxRect(ctx, hx - 3, hy - 4, 2, 1, hi);
-    pxRect(ctx, hx - 4, hy - 3, 1, 2, hi);
+    pxCircle(ctx, hx - u, hy - u, HR - Math.max(1, Math.round(u)), body);
+    if (u >= 1.5) pxCircle(ctx, hx - HR * 0.35, hy - HR * 0.4, Math.max(1, Math.round(HR * 0.28)), shade(body, 0.18));
+    pxRect(ctx, hx - 3 * u, hy - 4 * u, Math.max(2, Math.round(2 * u)), Math.max(1, Math.round(u)), hi);
+    pxRect(ctx, hx - 4 * u, hy - 3 * u, Math.max(1, Math.round(u)), Math.max(2, Math.round(2 * u)), hi);
   }
 
   for (const a of acc) if (a.layer === 'front') a.draw(info);

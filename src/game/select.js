@@ -5,7 +5,7 @@ import { loadCustomMaps, saveCustomMaps, buildCustomStage } from '../stages/cust
 import { BINDINGS } from '../input/bindings.js';
 import { Stage } from './stage.js';
 import { pxRect, pxText } from '../render/pixel.js';
-import { drawStickman } from '../render/stickman.js';
+import { drawStickmanHD } from '../render/stickman.js';
 
 // Menú: 0) modo: VERSUS o MODO JEFE
 //       1) elegí tu luchador  2) elegí el rival (CPU o Jugador 2)  3) elegí el escenario.
@@ -308,13 +308,13 @@ export class SelectScreen {
       const gy = r.y + 132 + bob;
       pxRect(ctx, r.x, gy, r.w, 8, '#0f1226');
       if (i === 0) {
-        drawStickman(ctx, hero, r.x + 90, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.6 });
-        drawStickman(ctx, CHARACTERS[2], r.x + 172, gy, -1, 'idle', time + 0.5, 0, { globalTime: time, scale: 1.6 });
+        drawStickmanHD(ctx, hero, r.x + 90, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.6 });
+        drawStickmanHD(ctx, CHARACTERS[2], r.x + 172, gy, -1, 'idle', time + 0.5, 0, { globalTime: time, scale: 1.6 });
         pxText(ctx, 'VS', r.x + r.w / 2, r.y + 60 + bob, '#ffd84a', 'center', 16);
       } else {
-        drawStickman(ctx, hero, r.x + 50, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.4 });
-        drawStickman(ctx, CHARACTERS[1], r.x + 84, gy, 1, 'idle', time + 0.3, 0, { globalTime: time, scale: 1.4 });
-        drawStickman(ctx, enemy, r.x + 190, gy, -1, 'idle', time, 0, { globalTime: time, scale: 2.9 });
+        drawStickmanHD(ctx, hero, r.x + 50, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.4 });
+        drawStickmanHD(ctx, CHARACTERS[1], r.x + 84, gy, 1, 'idle', time + 0.3, 0, { globalTime: time, scale: 1.4 });
+        drawStickmanHD(ctx, enemy, r.x + 190, gy, -1, 'idle', time, 0, { globalTime: time, scale: 2.9 });
       }
       ctx.restore();
       pxText(ctx, m.title, r.x + r.w / 2, r.y + 150 + bob, on ? '#ffd84a' : m.color, 'center', 16);
@@ -337,7 +337,7 @@ export class SelectScreen {
       ctx.beginPath();
       ctx.rect(r.x, r.y + bob, r.w, r.h - 16);
       ctx.clip();
-      drawStickman(ctx, ch, r.x + r.w / 2, r.y + r.h - 18 + bob, 1, 'idle', on ? time : 0.4, 0, { globalTime: time, scale: 1.1 });
+      drawStickmanHD(ctx, ch, r.x + r.w / 2, r.y + r.h - 18 + bob, 1, 'idle', on ? time : 0.4, 0, { globalTime: time, scale: 1.1 });
       ctx.restore();
       pxText(ctx, ch.shortName.toUpperCase(), r.x + r.w / 2, r.y + r.h - 12 + bob, on ? '#ffd84a' : '#ffffff', 'center', 8);
       if (ch.role === 'enemigo') {

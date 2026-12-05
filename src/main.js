@@ -4,10 +4,23 @@ import { startLoop } from './engine/loop.js';
 import { CHARACTERS } from './characters/index.js';
 import { Game } from './game/game.js';
 import { setupTouchControls } from './input/touch.js';
+import { setRes } from './render/stickman.js';
 
 const canvas = document.getElementById('game');
 canvas.width = CONFIG.WIDTH;
 canvas.height = CONFIG.HEIGHT;
+
+// RESOLUCIÓN: el juego trabaja en 640x360, pero se dibuja en un canvas 2 o 3 veces
+// más grande (según la pantalla) para que los personajes tengan más detalle.
+let res = 1;
+function setResolution(r) {
+  r = Math.max(2, Math.min(3, r));
+  if (r === res) return;
+  res = r;
+  canvas.width = CONFIG.WIDTH * r;
+  canvas.height = CONFIG.HEIGHT * r;
+  setRes(r);
+}
 
 // Escala entera (x2, x3, x4...) => píxeles perfectamente cuadrados y nítidos.
 // En pantallas chicas (celular) se usa una escala fraccionaria para que entre.
@@ -21,11 +34,14 @@ function resize() {
   const scale = fit >= 1 && Math.floor(fit) / fit >= 0.88 ? Math.floor(fit) : fit;
   canvas.style.width = `${CONFIG.WIDTH * scale}px`;
   canvas.style.height = `${CONFIG.HEIGHT * scale}px`;
+  // tantos píxeles reales como muestre la pantalla (máximo x3 para que vaya fluido)
+  setResolution(Math.round(scale * (window.devicePixelRatio || 1)));
 }
 addEventListener('resize', resize);
 resize();
 
 const ctx = canvas.getContext('2d');
+ctx.setTransform(res, 0, 0, res, 0, 0);
 ctx.fillStyle = '#000';
 ctx.fillRect(0, 0, CONFIG.WIDTH, CONFIG.HEIGHT);
 ctx.fillStyle = '#fff';

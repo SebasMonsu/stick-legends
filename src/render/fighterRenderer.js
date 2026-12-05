@@ -1,5 +1,5 @@
 import { Animator } from '../engine/animator.js';
-import { drawStickman } from './stickman.js';
+import { drawStickmanHD } from './stickman.js';
 import { pxRing } from './pixel.js';
 
 // Dibuja un luchador: usa su hoja de sprites si existe la animación,
@@ -15,7 +15,7 @@ function drawPose(ctx, f, anim, time, progress, opts) {
     sheet.draw(ctx, frame, 0, 0, opts.facing);
     ctx.restore();
   } else {
-    drawStickman(ctx, f.def, 0, 0, opts.facing, anim, time, progress, opts);
+    drawStickmanHD(ctx, f.def, 0, 0, opts.facing, anim, time, progress, opts);
   }
 }
 
