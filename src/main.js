@@ -14,7 +14,7 @@ canvas.height = CONFIG.HEIGHT;
 // más grande (según la pantalla) para que los personajes tengan más detalle.
 let res = 1;
 function setResolution(r) {
-  r = Math.max(2, Math.min(3, r));
+  r = Math.max(2, Math.min(6, r)); // x6 = pantallas 4K / celulares de alta densidad
   if (r === res) return;
   res = r;
   canvas.width = CONFIG.WIDTH * r;
@@ -34,7 +34,7 @@ function resize() {
   const scale = fit >= 1 && Math.floor(fit) / fit >= 0.88 ? Math.floor(fit) : fit;
   canvas.style.width = `${CONFIG.WIDTH * scale}px`;
   canvas.style.height = `${CONFIG.HEIGHT * scale}px`;
-  // tantos píxeles reales como muestre la pantalla (máximo x3 para que vaya fluido)
+  // tantos píxeles reales como pueda mostrar la pantalla (más que eso no se vería)
   setResolution(Math.round(scale * (window.devicePixelRatio || 1)));
 }
 addEventListener('resize', resize);
