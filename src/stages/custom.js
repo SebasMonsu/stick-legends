@@ -32,6 +32,8 @@ export function buildCustomStage(map) {
   return {
     name: map.name,
     custom: true,
+    themeIndex: map.theme | 0,
+    pieces: map.pieces,
     layers: theme.layers,
     palette: theme.palette,
     tint: theme.tint,

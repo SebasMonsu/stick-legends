@@ -17,6 +17,9 @@ import { Hud } from './hud.js';
 import { SelectScreen } from './select.js';
 import { DeviceScreen } from './device.js';
 import { MapEditor } from './editor.js';
+import { NetRoom } from '../net/netroom.js';
+import { PadView } from './padview.js';
+import { JoinUI } from '../net/joinui.js';
 import { DrawPad } from '../input/drawpad.js';
 import { isTouchDevice } from '../input/touch.js';
 import { resolveHits, separateFighters } from '../combat/combat.js';
@@ -39,6 +42,16 @@ export class Game {
     ];
     this.cpu = new CpuController();
     this.cpu.isCpu = true;
+    // CPUs extra para el modo FIESTA (cada una piensa por su cuenta)
+    this.cpu2 = new CpuController();
+    this.cpu2.isCpu = true;
+    this.cpu3 = new CpuController();
+    this.cpu3.isCpu = true;
+    // jugadores conectados desde otro dispositivo (por sala): remotes[1] = J2, remotes[2] = J3
+    this.remotes = [null, null, null];
+    this.net = new NetRoom(this);
+    this.padView = new PadView(this);
+    this.joinUI = new JoinUI(this);
     this.isTouch = false;
     this.hasFocus = true;
 
@@ -100,6 +113,7 @@ export class Game {
     this.matchType = 'versus';
     this.reserve = null;
     this.reserves = [null, null];
+    this.fighters = [];
     this.charIndex = [p1, p2];
     this.cpuEnabled = !!cpu || this.isMobile;
     this.usedOnce = new Set();
@@ -142,8 +156,8 @@ export class Game {
     // cada jugador tiene un personaje de reserva que entra cuando cae el primero
     this.reserves = [make(CHARACTERS[picks[1]], this.controllers[0], mid - 170, 1, 0, 0), null];
     if (twoPlayers) {
-      const p2 = make(CHARACTERS[picks[2]], this.controllers[1], mid - 110, 1, 1, 0);
-      this.reserves[1] = make(CHARACTERS[picks[3]], this.controllers[1], mid - 110, 1, 1, 0);
+      const p2 = make(CHARACTERS[picks[2]], this.controllerFor(1), mid - 110, 1, 1, 0);
+      this.reserves[1] = make(CHARACTERS[picks[3]], this.controllerFor(1), mid - 110, 1, 1, 0);
       this.fighters = [p1, p2, boss];
     } else {
       this.fighters = [p1, boss];
@@ -198,9 +212,61 @@ export class Game {
     this.camera.addShake(4);
   }
 
+  // quién controla a cada jugador: celular conectado > teclado > CPU
+  controllerFor(slot) {
+    if (slot > 0 && this.remotes[slot]) return this.remotes[slot];
+    if (slot === 0) return this.controllers[0];
+    if (this.matchType === 'party') {
+      if (slot === 1) return this.isMobile ? this.cpu2 : this.controllers[1];
+      return this.cpu3;
+    }
+    if (this.matchType === 'boss') return this.controllers[slot];
+    return this.cpuEnabled ? this.cpu : this.controllers[1];
+  }
+
+  // un celular se conectó o se fue: actualiza los controles de los luchadores
+  refreshControllers() {
+    const all = [...(this.fighters || []), ...((this.reserves || []).filter(Boolean))];
+    for (const f of all) {
+      if (f.def.boss || f.slot === 0) continue;
+      if (this.matchType === 'boss' && !this.twoPlayers) continue;
+      f.controller = this.controllerFor(f.slot);
+    }
+  }
+
+  // MODO FIESTA: 3 luchadores, todos contra todos (1 vs 1 vs 1)
+  startParty(picks, def) {
+    if (typeof def === 'number') def = STAGES[def];
+    this.matchType = 'party';
+    this.reserve = null;
+    this.reserves = [null, null];
+    this.usedOnce = new Set();
+    const img = def === STAGES[0] ? this.assets.getImage('background') : null;
+    this.stage = new Stage(def, img);
+    this.level = new Level(def.geometry);
+    const mid = CONFIG.WORLD_WIDTH / 2;
+    const pos = [mid - 190, mid, mid + 190];
+    const face = [1, -1, -1];
+    this.fighters = [0, 1, 2].map((slot) => new Fighter({
+      character: CHARACTERS[picks[slot]], sheet: this.assets.getSheet(CHARACTERS[picks[slot]].id),
+      controller: this.controllerFor(slot), x: pos[slot], facing: face[slot], slot, team: slot,
+    }));
+    if (this.touch) this.touch.setFighter(this.fighters[0].def);
+    this.wins = [0, 0, 0];
+    this.round = 1;
+    this.paused = false;
+    this.hud.helpUntil = this.isTouch ? 0 : this.time + 8;
+    this.setScene('fight');
+    this.startRound();
+  }
+
+  openJoin() {
+    this.joinUI.open();
+  }
+
   createFighter(slot) {
     const character = CHARACTERS[this.charIndex[slot]];
-    const controller = slot === 1 && this.cpuEnabled ? this.cpu : this.controllers[slot];
+    const controller = this.controllerFor(slot);
     const mid = CONFIG.WORLD_WIDTH / 2;
     return new Fighter({
       character,
@@ -247,7 +313,7 @@ export class Game {
       const visible = this.time < this.hud.helpUntil;
       this.hud.helpUntil = visible ? 0 : Infinity;
     }
-    if (kb.wasPressed(g.toggleCpu) && !this.isMobile && this.matchType !== 'boss') {
+    if (kb.wasPressed(g.toggleCpu) && !this.isMobile && this.matchType === 'versus') {
       this.cpuEnabled = !this.cpuEnabled;
       this.fighters[1].controller = this.cpuEnabled ? this.cpu : this.controllers[1];
     }
@@ -270,7 +336,10 @@ export class Game {
   update(dt) {
     this.gamepads.poll();
     this.time += dt;
-    if (this.scene === 'device') this.device.update();
+    this.net.update();
+    if (this.scene === 'pad') {
+      if (this.keyboard.wasPressed(BINDINGS.global.menu)) this.leavePad();
+    } else if (this.scene === 'device') this.device.update();
     else if (this.scene === 'editor') this.editor.update();
     else if (this.scene === 'select') this.select.update();
     else if (!this.drawing) {
@@ -278,6 +347,19 @@ export class Game {
       if (this.scene === 'fight' && !this.paused) this.step(dt);
     }
     this.keyboard.endTick();
+    for (const r of this.remotes) if (r) r.endTick();
+  }
+
+  // este dispositivo se convierte en control de otra compu
+  async joinRoom(code, slot) {
+    const err = await this.net.joinAsPad(code, slot);
+    if (!err) this.setScene('pad');
+    return err;
+  }
+
+  leavePad() {
+    this.net.host();
+    this.setScene('select');
   }
 
   step(dt) {
@@ -324,6 +406,30 @@ export class Game {
     if (excess > 0) {
       a.x += excess / 2;
       b.x -= excess / 2;
+    }
+  }
+
+  // FIESTA: gana la ronda el último que queda en pie
+  updatePartyRound() {
+    if (this.roundState === 'intro') {
+      if (--this.roundTimer <= 0) this.roundState = 'fight';
+    } else if (this.roundState === 'fight') {
+      const alive = this.fighters.filter((f) => !f.isKO);
+      if (alive.length <= 1) {
+        if (alive[0]) this.wins[alive[0].slot]++;
+        this.roundState = 'ko';
+        this.roundTimer = CONFIG.ROUND_RESET_TICKS;
+        this.hitstop = 14;
+        this.slowmo = 60;
+        this.screenFlash = 4;
+        this.camera.addShake(8);
+      }
+    } else if (this.roundState === 'ko' && --this.roundTimer <= 0) {
+      if (this.wins.some((w) => w >= CONFIG.ROUNDS_TO_WIN)) this.backToMenu();
+      else {
+        this.round++;
+        this.startRound();
+      }
     }
   }
 
@@ -404,6 +510,7 @@ export class Game {
 
   updateRound() {
     if (this.matchType === 'boss') return this.updateBossRound();
+    if (this.matchType === 'party') return this.updatePartyRound();
     if (this.roundState === 'intro') {
       if (--this.roundTimer <= 0) this.roundState = 'fight';
     } else if (this.roundState === 'fight') {
@@ -442,6 +549,10 @@ export class Game {
     }
     if (this.scene === 'editor') {
       this.editor.draw(ctx, this.time);
+      return;
+    }
+    if (this.scene === 'pad') {
+      this.padView.draw(ctx, this.time);
       return;
     }
     if (this.scene === 'select') {

@@ -39,6 +39,8 @@ También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en *
 
 - **VERSUS**: 1 contra 1, contra la CPU o contra un amigo.
 - **MODO JEFE**: 5 jefes seguidos, uno por uno (Entidad Gigante, Gólem Colosal, Rey Esqueleto, Mecha Titán y el jefe final Señor del Caos). Al vencer a cada uno se recupera vida. El primero es muy fácil y cada uno es más difícil. A mitad de vida cambian a su SEGUNDA FORMA, y todos tienen un MEGA LÁSER que cargan unos segundos (si les pegás mientras cargan, se interrumpe). Cada jugador elige 2 personajes: cuando cae el primero, entra el segundo. Se puede jugar de 1 o de 2 jugadores (juntos, no se pueden pegar entre ellos).
+- **FIESTA (1 vs 1 vs 1)**: 3 luchadores, todos contra todos. Gana la ronda el último en pie; gana el que llega a 2 rondas. Jugador 1 y 2 en el teclado de la compu, Jugador 3 desde un celular (o la CPU si no hay nadie conectado).
+- **UNIRSE (jugar en red)**: en la pantalla de modos la compu muestra **SALA ####**. En otro dispositivo (celular u otra compu) abrí el mismo link del juego → **UNIRSE** → escribí el código y elegí **Jugador 2** o **Jugador 3**. Ese dispositivo ve la pelea en vivo y tiene sus propios controles. Funciona en cualquier internet (no hace falta la misma red), pero solo desde el link publicado en Claude; con `npm start` no aparece la sala.
 
 ## Escenarios y editor de mapas
 

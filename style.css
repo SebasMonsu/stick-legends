@@ -124,3 +124,15 @@ body[data-mode="mobile"][data-scene="fight"] .touch { display: flex; }
   padding: 10px 12px;
 }
 .drawpad-buttons .ok { border-color: #f2c230; background: #4a3a10; }
+body[data-mode="mobile"][data-scene="pad"] .touch { display: flex; }
+.join-code {
+  font: 24px "Press Start 2P", monospace;
+  width: 7em;
+  text-align: center;
+  padding: 10px;
+  background: #0c0c12;
+  color: #ffd84a;
+  border: 2px solid #8da2ff;
+}
+.drawpad-buttons button.on { border-color: #ffd84a; background: #4a3a10; }
+.join-msg { font-size: 8px; color: #ff9a8a; min-height: 10px; text-align: center; max-width: 320px; line-height: 1.5; }

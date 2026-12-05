@@ -44,6 +44,28 @@ function slantRect(ctx, x, y, w, h, color, slant, flip) {
   }
 }
 
+// Panel compacto de un luchador (modo FIESTA de 3 y pantalla del celular)
+export function drawPanel(ctx, f, x, y, label, wins, time, w = 196) {
+  pxRect(ctx, x - 1, y - 1, w + 2, 38, 'rgba(12,12,18,0.85)');
+  pxRect(ctx, x + 1, y + 1, 26, 26, shade(f.def.colors.accent, -0.55));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x + 1, y + 1, 26, 26);
+  ctx.clip();
+  drawStickmanHD(ctx, f.def, x + 13, y + 60, 1, 'idle', time, 0, { scale: 1.6, globalTime: time });
+  ctx.restore();
+  const name = (f.def.shortName || f.def.name).toUpperCase();
+  pxText(ctx, `${label} ${name}`, x + 31, y + 2, '#ffffff', 'left', 8);
+  const bw = w - 34;
+  const ratio = Math.max(0, f.health / f.stats.maxHealth);
+  pxRect(ctx, x + 31, y + 13, bw, 8, '#3a1418');
+  const color = f.isKO ? '#555' : ratio > 0.5 ? '#3fd45c' : ratio > 0.25 ? '#f2c230' : '#ec3b2f';
+  pxRect(ctx, x + 31, y + 13, Math.round(bw * ratio), 8, color);
+  pxRect(ctx, x + 31, y + 13, Math.round(bw * ratio), 2, shade(color, 0.4));
+  pxRect(ctx, x + 31, y + 24, Math.round(bw * 0.6 * (f.energy / 100)), 2, '#ffd84a');
+  for (let i = 0; i < (wins || 0); i++) pxRect(ctx, x + w - 8 - i * 9, y + 24, 6, 6, '#ffd84a');
+}
+
 export class Hud {
   constructor() {
     this.showHelp = true;
@@ -95,7 +117,7 @@ export class Hud {
     }
 
     // nombre
-    const tag = f.def.boss ? 'JEFE' : `${left ? 'P1' : 'P2'}${f.controller.isCpu ? '·CPU' : ''}`;
+    const tag = f.def.boss ? 'JEFE' : `${left ? 'P1' : 'P2'}${f.controller.isCpu ? '·CPU' : f.controller.isRemote ? '·CEL' : ''}`;
     pxText(ctx, `${tag} ${(f.def.name.length > 18 ? f.def.shortName : f.def.name).toUpperCase()}`, left ? bx + 2 : bx + W - 2, y + H + 6, '#ffffff', left ? 'left' : 'right', 8);
 
     // rondas ganadas (rombos) y barra de impulso
@@ -172,15 +194,32 @@ export class Hud {
       this.drawHelp(ctx, game);
       return;
     }
+    if (game.matchType === 'party') {
+      // FIESTA: 3 paneles arriba
+      game.fighters.forEach((f, i) => {
+        const tag = f.controller.isCpu ? '·CPU' : f.controller.isRemote ? '·CEL' : '';
+        drawPanel(ctx, f, 10 + i * 211, 8, `P${i + 1}${tag}`, game.wins[i], game.time, 200);
+      });
+      this.drawCenter(ctx, game, true);
+      return;
+    }
     const [a, b] = game.fighters;
     this.drawPlayer(ctx, a, true, game);
     this.drawPlayer(ctx, b, false, game);
+    this.drawCenter(ctx, game, false);
+  }
+
+  drawCenter(ctx, game, party) {
 
     // centro: número de ronda
     const cx = CONFIG.WIDTH / 2;
-    pxRect(ctx, cx - 18, 8, 36, 22, '#0c0c12');
-    pxRect(ctx, cx - 16, 10, 32, 18, '#22222e');
-    pxText(ctx, `R${game.round}`, cx, 15, '#ffd84a', 'center', 8);
+    if (party) {
+      pxText(ctx, `RONDA ${game.round}`, cx, 50, '#ffd84a', 'center', 8);
+    } else {
+      pxRect(ctx, cx - 18, 8, 36, 22, '#0c0c12');
+      pxRect(ctx, cx - 16, 10, 32, 18, '#22222e');
+      pxText(ctx, `R${game.round}`, cx, 15, '#ffd84a', 'center', 8);
+    }
 
     const mid = CONFIG.HEIGHT / 2 - 40;
     if (game.roundState === 'intro') {

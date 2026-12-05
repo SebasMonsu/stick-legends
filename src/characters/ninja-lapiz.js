@@ -9,7 +9,7 @@ import { createThing, CREATION_NAMES } from '../powers/pencil.js';
 const SWORD = { smearColor: '#e8e0c8' };
 
 function drawFreely(f, world) {
-  if (!world.isMobile || f.controller.isCpu || !world.openDrawPad) return f.startMove('drawWall', world);
+  if (!world.isMobile || f.controller.isCpu || f.controller.isRemote || !world.openDrawPad) return f.startMove('drawWall', world);
   world.openDrawPad((result) => {
     const c = f.center;
     if (!result) {

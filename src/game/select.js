@@ -60,11 +60,12 @@ export class SelectScreen {
   }
 
   modeRect(i) {
-    return { x: 44 + i * 290, y: 62, w: 262, h: 220 };
+    return { x: 18 + i * 153, y: 58, w: 144, h: 214 };
   }
 
   chooseMode(i) {
-    this.mode = i === 0 ? 'versus' : 'boss';
+    if (i === 3) return this.game.openJoin(); // UNIRSE a la sala de otra compu
+    this.mode = ['versus', 'boss', 'party'][i];
     this.phase = 'pick';
     this.step = 0;
     this.cpu = true;
@@ -109,6 +110,7 @@ export class SelectScreen {
 
   // en MODO JEFE con 2 jugadores se eligen 4 personajes (2 por jugador)
   get mapStep() {
+    if (this.mode === 'party') return 3;
     return this.mode === 'boss' && !this.cpu ? 4 : 2;
   }
 
@@ -167,6 +169,7 @@ export class SelectScreen {
       const m = this.maps[this.mapIdx];
       if (m.create) return this.game.openEditor(null);
       if (this.mode === 'boss') this.game.startBoss(this.picks.slice(0, this.mapStep), m.def, !this.cpu);
+      else if (this.mode === 'party') this.game.startParty(this.picks.slice(0, 3), m.def);
       else this.game.startMatch(this.picks[0], this.picks[1], m.def, this.cpu);
     }
   }
@@ -194,8 +197,8 @@ export class SelectScreen {
     const kb = this.game.keyboard;
     const m = BINDINGS.menu;
     if (this.phase === 'mode') {
-      if (kb.wasPressed(m.left)) this.modeCursor = 0;
-      if (kb.wasPressed(m.right)) this.modeCursor = 1;
+      if (kb.wasPressed(m.left)) this.modeCursor = Math.max(0, this.modeCursor - 1);
+      if (kb.wasPressed(m.right)) this.modeCursor = Math.min(3, this.modeCursor + 1);
       if (kb.wasPressed(m.confirm)) this.chooseMode(this.modeCursor);
       else if (kb.wasPressed(m.back)) this.back();
       return;
@@ -215,7 +218,7 @@ export class SelectScreen {
   onPointer(x, y) {
     if (inside(BTN_BACK, x, y)) return this.back();
     if (this.phase === 'mode') {
-      for (let i = 0; i < 2; i++) if (inside(this.modeRect(i), x, y)) return this.chooseMode(i);
+      for (let i = 0; i < 4; i++) if (inside(this.modeRect(i), x, y)) return this.chooseMode(i);
       return;
     }
     if (inside(BTN_OK, x, y)) return this.confirm();
@@ -256,10 +259,12 @@ export class SelectScreen {
       return;
     }
     const boss = this.mode === 'boss';
-    const titles = !boss ? ['ELEGI TU LUCHADOR', 'ELEGI TU RIVAL', 'ELEGI EL ESCENARIO']
+    const party = this.mode === 'party';
+    const titles = party ? ['JUGADOR 1: ELEGI', 'JUGADOR 2: ELEGI', 'JUGADOR 3: ELEGI', 'ELEGI EL ESCENARIO']
+      : !boss ? ['ELEGI TU LUCHADOR', 'ELEGI TU RIVAL', 'ELEGI EL ESCENARIO']
       : this.cpu ? ['ELEGI TU PERSONAJE', 'ELEGI TU 2do PERSONAJE (RESERVA)', 'ELEGI EL ESCENARIO']
         : ['JUGADOR 1: PERSONAJE 1', 'JUGADOR 1: 2do (RESERVA)', 'JUGADOR 2: PERSONAJE 1', 'JUGADOR 2: 2do (RESERVA)', 'ELEGI EL ESCENARIO'];
-    pxText(ctx, `${boss ? 'JEFE ' : ''}${this.step + 1}/${this.mapStep + 1} ${titles[this.step]}`, W / 2, 34, boss ? '#ff9a8a' : '#ffffff', 'center', 8);
+    pxText(ctx, `${boss ? 'JEFE ' : party ? 'FIESTA ' : ''}${this.step + 1}/${this.mapStep + 1} ${titles[this.step]}`, W / 2, 34, boss ? '#ff9a8a' : '#ffffff', 'center', 8);
 
     if (this.step === this.mapStep) this.drawMaps(ctx, time);
     else {
@@ -279,7 +284,7 @@ export class SelectScreen {
       this.drawButton(ctx, BTN_EDIT, 'EDITAR', '#c78bff');
       this.drawButton(ctx, BTN_DEL, this.confirmDelete === this.selectedCustom.id ? '¿SEGURO?' : 'BORRAR', '#ff7a6a');
     }
-    if (this.step === 1) {
+    if (this.step === 1 && !party) {
       const solo = boss ? '1 JUGADOR' : 'RIVAL: CPU';
       const duo = boss ? '2 JUGADORES' : 'RIVAL: JUGADOR 2';
       if (this.game.isMobile) this.drawButton(ctx, BTN_CPU, solo, '#ff7a6a');
@@ -287,44 +292,63 @@ export class SelectScreen {
     }
   }
 
-  // pantalla de modos: VERSUS y MODO JEFE
+  // pantalla de modos: VERSUS, MODO JEFE, FIESTA (1 vs 1 vs 1) y UNIRSE a una sala
   drawModes(ctx, time) {
-    const hero = CHARACTERS[0];
-    const enemy = CHARACTERS.find((c) => c.role === 'enemigo') || CHARACTERS[1];
+    const C = CHARACTERS;
+    const enemy = C.find((c) => c.role === 'enemigo') || C[1];
     const modes = [
-      { title: 'VERSUS', lines: ['1 contra 1', 'Contra la CPU o un amigo'], color: '#7fd4ff' },
-      { title: 'MODO JEFE', lines: ['5 JEFES, uno por uno', '1 jugador (2 personajes)', 'o 2 jugadores juntos'], color: '#ff6a6a' },
+      { title: 'VERSUS', lines: ['1 contra 1', 'CPU o un amigo'], color: '#7fd4ff' },
+      { title: 'JEFES', lines: ['5 jefes seguidos', '1 o 2 jugadores'], color: '#ff6a6a' },
+      { title: 'FIESTA', lines: ['1 vs 1 vs 1', 'teclado, celular', 'o CPU'], color: '#5dff9a' },
+      { title: 'UNIRSE', lines: ['Jugar desde este', 'dispositivo en la', 'sala de otra compu'], color: '#ffd84a' },
     ];
     modes.forEach((m, i) => {
       const r = this.modeRect(i);
       const on = i === this.modeCursor;
       const bob = on ? Math.round(Math.sin(time * 6)) - 1 : 0;
       pxRect(ctx, r.x - 3, r.y - 3 + bob, r.w + 6, r.h + 6, on ? '#ffd84a' : '#0c0c12');
-      pxRect(ctx, r.x, r.y + bob, r.w, r.h, i ? '#2a1418' : '#1d2340');
+      pxRect(ctx, r.x, r.y + bob, r.w, r.h, ['#1d2340', '#2a1418', '#14281c', '#2a2410'][i]);
       ctx.save();
       ctx.beginPath();
-      ctx.rect(r.x, r.y + bob, r.w, 140);
+      ctx.rect(r.x, r.y + bob, r.w, 126);
       ctx.clip();
-      const gy = r.y + 132 + bob;
+      const gy = r.y + 118 + bob;
       pxRect(ctx, r.x, gy, r.w, 8, '#0f1226');
+      const cx = r.x + r.w / 2;
       if (i === 0) {
-        drawStickmanHD(ctx, hero, r.x + 90, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.6 });
-        drawStickmanHD(ctx, CHARACTERS[2], r.x + 172, gy, -1, 'idle', time + 0.5, 0, { globalTime: time, scale: 1.6 });
-        pxText(ctx, 'VS', r.x + r.w / 2, r.y + 60 + bob, '#ffd84a', 'center', 16);
+        drawStickmanHD(ctx, C[0], cx - 30, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.3 });
+        drawStickmanHD(ctx, C[2], cx + 30, gy, -1, 'idle', time + 0.5, 0, { globalTime: time, scale: 1.3 });
+      } else if (i === 1) {
+        drawStickmanHD(ctx, C[0], cx - 40, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.1 });
+        drawStickmanHD(ctx, enemy, cx + 24, gy, -1, 'idle', time, 0, { globalTime: time, scale: 2.4 });
+      } else if (i === 2) {
+        drawStickmanHD(ctx, C[0], cx - 44, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.1 });
+        drawStickmanHD(ctx, C[1], cx, gy, 1, 'idle', time + 0.3, 0, { globalTime: time, scale: 1.1 });
+        drawStickmanHD(ctx, C[6], cx + 44, gy, -1, 'idle', time + 0.6, 0, { globalTime: time, scale: 1.1 });
       } else {
-        drawStickmanHD(ctx, hero, r.x + 50, gy, 1, 'idle', time, 0, { globalTime: time, scale: 1.4 });
-        drawStickmanHD(ctx, CHARACTERS[1], r.x + 84, gy, 1, 'idle', time + 0.3, 0, { globalTime: time, scale: 1.4 });
-        drawStickmanHD(ctx, enemy, r.x + 190, gy, -1, 'idle', time, 0, { globalTime: time, scale: 2.9 });
+        // un celular dibujado
+        pxRect(ctx, cx - 20, r.y + 30 + bob, 40, 70, '#0c0c12');
+        pxRect(ctx, cx - 17, r.y + 36 + bob, 34, 54, '#7fd4ff');
+        pxRect(ctx, cx - 12, r.y + 78 + bob, 6, 6, '#ffd84a');
+        pxRect(ctx, cx + 6, r.y + 78 + bob, 6, 6, '#c78bff');
+        pxText(ctx, '4821', cx, r.y + 52 + bob, '#0c0c12', 'center', 8, null);
       }
       ctx.restore();
-      pxText(ctx, m.title, r.x + r.w / 2, r.y + 150 + bob, on ? '#ffd84a' : m.color, 'center', 16);
-      m.lines.forEach((l, k) => pxText(ctx, l, r.x + r.w / 2, r.y + 174 + k * 12 + bob, '#cfd6ff', 'center', 8, null));
+      pxText(ctx, m.title, cx, r.y + 134 + bob, on ? '#ffd84a' : m.color, 'center', 16);
+      m.lines.forEach((l, k) => pxText(ctx, l, cx, r.y + 160 + k * 12 + bob, '#cfd6ff', 'center', 8, null));
     });
+    // info de la sala para jugar desde otros dispositivos
+    const net = this.game.net;
+    if (net.available && net.role === 'host' && net.code) {
+      const pads = [...net.padPeers.values()].map((s) => `J${s + 1}`).join(' ');
+      pxText(ctx, `SALA ${net.code}`, CONFIG.WIDTH / 2, 286, '#ffd84a', 'center', 16, '#7a1a10');
+      pxText(ctx, pads ? `CONECTADOS: ${pads}` : 'Otro celular/compu: abri este juego > UNIRSE > este codigo', CONFIG.WIDTH / 2, 310, pads ? '#5dff9a' : '#cfd6ff', 'center', 8, null);
+    }
   }
 
   drawCharacters(ctx, time) {
     const sel = this.cur;
-    const tags = this.mode === 'boss' && !this.cpu ? ['P1', 'P1', 'P2', 'P2'] : this.mode === 'boss' ? ['1', '2'] : ['P1'];
+    const tags = this.mode === 'party' ? ['P1', 'P2', 'P3'] : this.mode === 'boss' && !this.cpu ? ['P1', 'P1', 'P2', 'P2'] : this.mode === 'boss' ? ['1', '2'] : ['P1'];
     CHARACTERS.forEach((ch, i) => {
       const r = this.cardRect(i);
       if (r.x < -100) return;
@@ -347,7 +371,7 @@ export class SelectScreen {
       // marcas de los personajes ya elegidos
       for (let k = 0; k < this.step && k < tags.length; k++) {
         if (this.picks[k] !== i) continue;
-        pxRect(ctx, r.x + r.w - 27, r.y + 3 + bob, 24, 12, tags[k] === 'P2' ? '#ff4a3a' : '#2a7fff');
+        pxRect(ctx, r.x + r.w - 27, r.y + 3 + bob, 24, 12, tags[k] === 'P2' ? '#ff4a3a' : tags[k] === 'P3' ? '#3fd45c' : '#2a7fff');
         pxText(ctx, tags[k], r.x + r.w - 15, r.y + 5 + bob, '#ffffff', 'center', 8, null);
       }
     });
@@ -394,7 +418,8 @@ export class SelectScreen {
     const pages = Math.ceil(this.maps.length / MAPS_PER_PAGE);
     const p1 = CHARACTERS[this.picks[0]];
     const p2 = this.mode === 'boss' ? { shortName: 'JEFE' } : CHARACTERS[this.picks[1]];
-    const vs = `${p1.shortName.toUpperCase()}  VS  ${p2.shortName.toUpperCase()}${this.cpu ? ' (CPU)' : ''}`;
+    let vs = `${p1.shortName.toUpperCase()}  VS  ${p2.shortName.toUpperCase()}${this.cpu && this.mode === 'versus' ? ' (CPU)' : ''}`;
+    if (this.mode === 'party') vs = `${p1.shortName} VS ${p2.shortName} VS ${CHARACTERS[this.picks[2]].shortName}`.toUpperCase();
     pxText(ctx, pages > 1 ? `${vs}    PAGINA ${Math.floor(sel / MAPS_PER_PAGE) + 1}/${pages}` : vs, CONFIG.WIDTH / 2, 321, '#cfd6ff', 'center', 8, null);
   }
 }
