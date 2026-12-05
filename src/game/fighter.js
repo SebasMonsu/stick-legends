@@ -486,6 +486,8 @@ export class Fighter {
       this.onGround = false;
     }
     if (this.grav === 'down') this.facing = -dir;
+    // golpe durante la carga de un poder => se interrumpe
+    if (this.move && this.move.onInterrupt && this.moveTick < this.move.startup) this.move.onInterrupt(this, world);
     this.move = null;
     this.hitstun = hit.hitstun || 12;
     this.setState(STATE.HURT);

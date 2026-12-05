@@ -38,7 +38,7 @@ También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en *
 ## Modos de juego
 
 - **VERSUS**: 1 contra 1, contra la CPU o contra un amigo.
-- **MODO JEFE**: 5 jefes seguidos, uno por uno (Entidad Gigante, Gólem Colosal, Rey Esqueleto, Mecha Titán y el jefe final Señor del Caos). Al vencer a cada uno se recupera vida. Cada jugador elige 2 personajes: cuando cae el primero, entra el segundo. Se puede jugar de 1 o de 2 jugadores (juntos, no se pueden pegar entre ellos).
+- **MODO JEFE**: 5 jefes seguidos, uno por uno (Entidad Gigante, Gólem Colosal, Rey Esqueleto, Mecha Titán y el jefe final Señor del Caos). Al vencer a cada uno se recupera vida. El primero es muy fácil y cada uno es más difícil. A mitad de vida cambian a su SEGUNDA FORMA, y todos tienen un MEGA LÁSER que cargan unos segundos (si les pegás mientras cargan, se interrumpe). Cada jugador elige 2 personajes: cuando cae el primero, entra el segundo. Se puede jugar de 1 o de 2 jugadores (juntos, no se pueden pegar entre ellos).
 
 ## Escenarios y editor de mapas
 

@@ -13,8 +13,8 @@ canvas.height = CONFIG.HEIGHT;
 // RESOLUCIÓN: el juego trabaja en 640x360, pero se dibuja en un canvas 2 o 3 veces
 // más grande (según la pantalla) para que los personajes tengan más detalle.
 let res = 1;
-function setResolution(r) {
-  r = Math.max(2, Math.min(6, r)); // x6 = pantallas 4K / celulares de alta densidad
+function setResolution(r, max = 6) {
+  r = Math.max(2, Math.min(max, r)); // tope: canvas de 3840 px de ancho
   if (r === res) return;
   res = r;
   canvas.width = CONFIG.WIDTH * r;
@@ -34,8 +34,15 @@ function resize() {
   const scale = fit >= 1 && Math.floor(fit) / fit >= 0.88 ? Math.floor(fit) : fit;
   canvas.style.width = `${CONFIG.WIDTH * scale}px`;
   canvas.style.height = `${CONFIG.HEIGHT * scale}px`;
-  // tantos píxeles reales como pueda mostrar la pantalla (más que eso no se vería)
-  setResolution(Math.round(scale * (window.devicePixelRatio || 1)));
+  // SUPERMUESTREO: se dibuja con el DOBLE de píxeles que muestra la pantalla y el navegador
+  // lo achica suavizando los bordes => se ve más liso y "realista".
+  // (en celulares un poco menos, para que vaya fluido)
+  const screenPx = scale * (window.devicePixelRatio || 1);
+  const touch = matchMedia('(pointer: coarse)').matches;
+  const ss = touch ? 1.25 : 2;
+  setResolution(Math.round(screenPx * ss), touch ? 4 : 6);
+  // si el canvas tiene más píxeles que la pantalla, se achica suavizado; si no, nítido
+  canvas.style.imageRendering = res > screenPx + 0.01 ? 'auto' : 'pixelated';
 }
 addEventListener('resize', resize);
 resize();

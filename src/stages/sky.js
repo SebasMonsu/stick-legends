@@ -32,6 +32,7 @@ function column(ctx, x, top, bottom, w) {
 
 export default {
   name: 'Templo del Cielo',
+  tint: 'rgba(255,250,235,0.10)', // luz ambiente del escenario
   layers: [
     {
       parallax: 0,

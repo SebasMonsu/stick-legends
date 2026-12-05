@@ -17,6 +17,7 @@ const CRATES = [
 
 export default {
   name: 'Laboratorio',
+  tint: 'rgba(120,220,255,0.08)', // luz ambiente del escenario
   layers: [
     {
       parallax: 0,

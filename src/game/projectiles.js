@@ -1,5 +1,6 @@
 import { overlap } from './level.js';
 import { applyHit } from '../combat/combat.js';
+import { glow } from '../render/light.js';
 
 // Proyectiles y rayos (láser, aureola, balas...). Cada uno es un objeto con:
 //   x, y (centro), w, h, vx, vy, owner, hit { damage, knockback, hitstun, hitstop }
@@ -63,6 +64,9 @@ export class Projectiles {
   }
 
   draw(ctx, time) {
-    for (const p of this.list) if (p.draw) p.draw(ctx, p, time);
+    for (const p of this.list) {
+      if (p.glowColor) glow(ctx, p.x, p.y, Math.max(p.w, p.h) * 2.2, p.glowColor, 0.55);
+      if (p.draw) p.draw(ctx, p, time);
+    }
   }
 }

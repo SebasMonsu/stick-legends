@@ -1,4 +1,5 @@
 import { pxLine, pxRect } from '../render/pixel.js';
+import { glowLine, glow } from '../render/light.js';
 
 // Láser de los ojos (Héroe de Capa). Es un rayo que sigue al personaje mientras
 // dura el movimiento 'laser', se corta contra paredes y pega varias veces.
@@ -21,6 +22,8 @@ export function fireLaser(f, world) {
     draw(ctx, p, time) {
       if (p.ox === undefined) return;
       const flick = Math.sin(time * 60) > 0 ? 1 : 0;
+      glowLine(ctx, p.ox, p.oy, p.ex, p.ey, 8, '#ff4a2a', 0.8);
+      glow(ctx, p.ex, p.ey, 18, '#ffd0a0', 0.7);
       ctx.save();
       ctx.globalAlpha = 0.35;
       pxLine(ctx, p.ox, p.oy, p.ex, p.ey, 7 + flick, '#ff3b2a');

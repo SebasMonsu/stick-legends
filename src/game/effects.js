@@ -1,4 +1,5 @@
 import { pxRect, pxRing, pxText, pxCircle, pxLine } from '../render/pixel.js';
+import { glow } from '../render/light.js';
 
 // Partículas y efectos visuales: chispas, estallidos de impacto, polvo, anillos, números de daño.
 export class Effects {
@@ -124,6 +125,8 @@ export class Effects {
     }
     for (const b of this.blasts) {
       const k = b.life / b.maxLife; // 1 -> 0
+      glow(ctx, b.x, b.y, b.r * 3, '#ff9a3a', 0.9 * k);
+      glow(ctx, b.x, b.y, b.r * 1.6, '#fff0c0', 0.8 * k);
       ctx.globalAlpha = Math.min(1, k * 1.5);
       pxCircle(ctx, b.x, b.y, b.r, k > 0.75 ? '#ffffff' : '#ff6a1a');
       pxCircle(ctx, b.x, b.y, b.r * 0.75, k > 0.6 ? '#ffffff' : '#ffb02e');
@@ -140,6 +143,7 @@ export class Effects {
     }
     for (const b of this.bursts) {
       const k = 1 - b.life / b.max;               // 0 -> 1
+      glow(ctx, b.x, b.y, b.size * 1.6, '#fff6c0', 0.55 * (1 - k));
       const len = b.size * (0.4 + k * 0.8);
       ctx.globalAlpha = 1 - k * 0.6;
       for (let i = 0; i < 8; i++) {

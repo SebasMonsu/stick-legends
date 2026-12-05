@@ -47,6 +47,38 @@ export function buildBoss(twoPlayers) {
 // ===================== LOS 5 JEFES (se pelean uno por uno) =====================
 import { power, shoot, areaBlast, pushWave, pullIn, lightning, teleportBehind, rainOn } from '../powers/kit.js';
 import { fireLaser } from '../powers/laser.js';
+import { megaLaserMove } from '../powers/megalaser.js';
+import { shade } from '../render/color.js';
+
+// DIFICULTAD de cada jefe (1 = el primero, muy fácil ... 5 = el más difícil)
+//   hp: vida · str: fuerza · aggr: qué tan seguido ataca · speed · charge: cuánto tarda en cargar el mega láser
+const LEVELS = [
+  { hp: 0.5, str: 0.6, aggr: 0.35, speed: 0.8, charge: 200 },
+  { hp: 0.8, str: 0.85, aggr: 0.6, speed: 0.9, charge: 170 },
+  { hp: 1.0, str: 1.0, aggr: 0.8, speed: 1.0, charge: 150 },
+  { hp: 1.25, str: 1.2, aggr: 1.0, speed: 1.05, charge: 130 },
+  { hp: 1.5, str: 1.4, aggr: 1.25, speed: 1.12, charge: 110 },
+];
+
+// aplica la dificultad y agrega el MEGA LÁSER (que carga y se puede interrumpir)
+function withLevel(def, level, twoPlayers) {
+  const L = LEVELS[level];
+  const base = twoPlayers ? 320 : 220;
+  const st = def.stats;
+  const special = def.special;
+  const out = {
+    ...def,
+    aggression: L.aggr,
+    level,
+    stats: { ...st, maxHealth: Math.round(base * L.hp), strength: (st.strength || 1) * L.str, walkSpeed: st.walkSpeed * L.speed },
+    moves: { ...def.moves, megaLaser: megaLaserMove(L.charge) },
+    // a veces, en vez de su poder normal, carga el mega láser
+    special: (f, world) => (!(f.cooldowns.megaLaser > 0) && Math.random() < 0.35 ? f.startMove('megaLaser', world) : special(f, world)),
+  };
+  // colores de la SEGUNDA FORMA (más oscuro, ojos y detalles encendidos)
+  out.colors2 = { ...def.colors, body: shade(def.colors.body, -0.35), bodyBack: shade(def.colors.bodyBack, -0.35), accent: '#ff2a3a', accent2: '#ffd84a' };
+  return out;
+}
 
 function makeBoss(spec, twoPlayers) {
   return defineCharacter({
@@ -66,6 +98,14 @@ function makeBoss(spec, twoPlayers) {
 const pick = (...names) => (f, world) => f.startMove(names[Math.floor(Math.random() * names.length)], world);
 
 export function buildBosses(twoPlayers) {
+  return buildBossList(twoPlayers).map((def, i) => {
+    const d = withLevel(def, i, twoPlayers);
+    // necesitamos los movimientos nuevos dentro de una definición completa
+    return defineCharacter({ ...d, moves: d.moves, stats: d.stats });
+  });
+}
+
+function buildBossList(twoPlayers) {
   return [
     // 1) la Entidad Gigante (el de siempre)
     buildBoss(twoPlayers),

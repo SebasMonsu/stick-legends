@@ -80,6 +80,7 @@ export default {
       for (let x = r.x + 3; x < r.x + r.w - 10; x += 3) if (rnd() < 0.6) ctx.fillRect(x, r.y - 1, 1, 2);
     }
   },
+  tint: 'rgba(255,236,190,0.09)', // luz ambiente del escenario
   layers: [
     {
       parallax: 0,

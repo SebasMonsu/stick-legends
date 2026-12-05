@@ -122,6 +122,7 @@ export default {
       }
     }
   },
+  tint: 'rgba(255,160,120,0.10)', // luz ambiente del escenario
   layers: [
     {
       parallax: 0,

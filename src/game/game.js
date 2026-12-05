@@ -21,6 +21,7 @@ import { DrawPad } from '../input/drawpad.js';
 import { isTouchDevice } from '../input/touch.js';
 import { resolveHits, separateFighters } from '../combat/combat.js';
 import { drawFighter } from '../render/fighterRenderer.js';
+import { atmosphere } from '../render/light.js';
 
 // La partida. Tiene dos "escenas": 'select' (menú) y 'fight' (la pelea).
 export class Game {
@@ -157,6 +158,24 @@ export class Game {
     this.setScene('fight');
     this.startRound();
     this.roundIntroText = '¡DERROTA AL JEFE!';
+  }
+
+  // SEGUNDA FORMA del jefe: más grande, más oscuro, más rápido y más fuerte
+  transformBoss(b) {
+    b.phase2 = true;
+    b.def = { ...b.def, colors: b.def.colors2 || b.def.colors, renderScale: (b.def.renderScale || 2.25) * 1.12 };
+    b.baseStats = { ...b.baseStats, walkSpeed: b.baseStats.walkSpeed * 1.2, strength: (b.baseStats.strength || 1) * 1.2, dashSpeed: b.baseStats.dashSpeed * 1.15 };
+    b.stats = { ...b.stats, walkSpeed: b.baseStats.walkSpeed, strength: b.baseStats.strength, dashSpeed: b.baseStats.dashSpeed };
+    b.invuln = 70;
+    b.move = null;
+    b.setState('idle');
+    const c = b.center;
+    this.effects.explosion(c.x, c.y, 60);
+    this.effects.text(c.x, c.y - 100, '¡SEGUNDA FORMA!', '#ff2a3a');
+    this.impact = { x: c.x, y: c.y, ticks: 8 };
+    this.camera.addShake(9);
+    this.screenFlash = 5;
+    this.hitstop = 20;
   }
 
   // 1 jugador: entra el segundo personaje cuando el primero cae
@@ -336,6 +355,9 @@ export class Game {
       return;
     }
     if (this.roundState === 'fight') {
+      // a la mitad de la vida, el jefe CAMBIA DE FORMA
+      const b = this.boss;
+      if (!b.phase2 && !b.isKO && b.health <= b.stats.maxHealth / 2) this.transformBoss(b);
       if (this.boss.isKO && this.bossIndex < this.bossDefs.length - 1) {
         this.roundState = 'next';
         this.roundTimer = 170;
@@ -445,6 +467,8 @@ export class Game {
 
     this.stage.drawFront(ctx, camX, this.time);
     ctx.restore();
+    // luz ambiente y viñeta (look más realista)
+    atmosphere(ctx, CONFIG.WIDTH, CONFIG.HEIGHT, this.stage.def && this.stage.def.tint);
 
     if (this.screenFlash > 0) {
       ctx.fillStyle = `rgba(255,255,255,${0.12 * this.screenFlash})`;

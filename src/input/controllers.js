@@ -103,7 +103,8 @@ export class CpuController {
     if (this.holdJump > 0) { this.holdJump--; i.jumpHeld = true; }
 
     // usar poderes de vez en cuando
-    if (self.def.special && self.energy > 40 && Math.random() < (self.def.boss ? 0.012 : 0.008)) {
+    const aggr = self.def.aggression ?? 1;
+    if (self.def.special && self.energy > 40 && Math.random() < (self.def.boss ? 0.012 : 0.008) * aggr) {
       i.specialPressed = true;
       i.down = self.def.specialDown ? Math.random() < 0.35 : false;
       if (dirToTarget !== self.forward.x) { if (dirToTarget > 0) i.right = true; else i.left = true; }
@@ -111,7 +112,7 @@ export class CpuController {
 
     // atacar si está en rango (con algo de "tiempo de reacción" aleatorio)
     const inRange = dist < 44 * k && Math.abs(target.y - self.y) < 38 * k;
-    if (inRange && Math.random() < 0.22) {
+    if (inRange && Math.random() < 0.22 * aggr) {
       if (Math.sign(dx) !== self.facing && dx !== 0) { if (dx > 0) i.right = true; else i.left = true; }
       i.attackPressed = true;
     }

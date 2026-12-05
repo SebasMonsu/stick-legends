@@ -27,6 +27,7 @@ function lavaFall(ctx, x, top, bottom, w, rnd) {
 
 export default {
   name: 'Volcán',
+  tint: 'rgba(255,110,40,0.12)', // luz ambiente del escenario
   layers: [
     {
       parallax: 0,

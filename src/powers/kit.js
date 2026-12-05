@@ -1,5 +1,6 @@
 import { pxCircle, pxRect, pxLine, pxRing } from '../render/pixel.js';
 import { applyHit } from '../combat/combat.js';
+import { glow, glowLine } from '../render/light.js';
 
 // KIT DE PODERES: piezas reutilizables para armar personajes rápido.
 // Cada personaje nuevo combina estas funciones en su archivo.
@@ -50,6 +51,7 @@ export function shoot(f, world, o = {}) {
         p.y += p.vy * dt;
         if (o.trail && p.age % 2 === 0) w.effects.particles.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 10, size: 2, color: o.trail, gravity: 0 });
       },
+      glowColor: o.color || '#ffd84a',
       onDead(p, w) { if (o.blastOnEnd) areaBlast(f, w, { x: p.x, y: p.y, ...o.blastOnEnd }); },
       draw(ctx, p, time) {
         if (o.draw) return o.draw(ctx, p, time);
@@ -127,6 +129,8 @@ export function lightning(f, world, o = {}) {
         return;
       }
       if (p.age > 32) return;
+      glowLine(ctx, x, 64, x, gy, 10, o.color || '#ffe84a', 0.7);
+      glow(ctx, x, gy - 6, 40, '#ffffff', 0.6);
       let lx = x;
       for (let y = 64; y < gy; y += 12) {
         const nx = x + (Math.random() - 0.5) * 16;

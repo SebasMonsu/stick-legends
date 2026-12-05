@@ -1,6 +1,8 @@
 import { Animator } from '../engine/animator.js';
 import { drawStickmanHD } from './stickman.js';
 import { pxRing } from './pixel.js';
+import { softShadow, glow } from './light.js';
+import { drawCharge } from '../powers/megalaser.js';
 
 // Dibuja un luchador: usa su hoja de sprites si existe la animación,
 // si no, el stickman procedural. Todo se dibuja en el "marco local" del luchador
@@ -60,9 +62,9 @@ export function drawFighter(ctx, f, globalTime, world) {
   if (f.grav === 'down' && world && !(f.invisible > 0)) {
     const gy = world.level.groundBelow(f.x, f.y - 1);
     if (gy !== null) {
-      const sh = Math.max(4, 13 - Math.max(0, (gy - f.y) / 12));
-      ctx.fillStyle = 'rgba(0,0,0,0.22)';
-      ctx.fillRect(Math.round(f.x - sh), gy - 1, Math.round(sh * 2), 3);
+      const big = (f.def.renderScale || 1.5) / 1.5;
+      const sh = Math.max(5, (16 - Math.max(0, (gy - f.y) / 10)) * big);
+      softShadow(ctx, f.x, gy, sh, 0.45);
     }
   }
 
@@ -87,6 +89,13 @@ export function drawFighter(ctx, f, globalTime, world) {
     });
     drawSmear(ctx, f);
   });
+  // carga del mega láser de los jefes
+  drawCharge(ctx, f, globalTime);
+  // aura de la segunda forma de los jefes
+  if (f.phase2) {
+    const c = f.center;
+    glow(ctx, c.x, c.y, f.hurtbox.h * 0.9, f.def.colors.accent, 0.35 + Math.sin(globalTime * 6) * 0.1);
+  }
   // escudo
   if (f.shield > 0) {
     const c = f.center;
