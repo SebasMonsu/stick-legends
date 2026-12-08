@@ -1,5 +1,6 @@
 import { CONFIG, BASE_WORLD_WIDTH, setWorldWidth, worldWidthFor } from '../config.js';
 import { widenStage } from '../stages/wide.js';
+import { myLevel, addXp } from './levels.js';
 import { Camera } from '../engine/camera.js';
 import { Keyboard } from '../input/keyboard.js';
 import { BINDINGS, ALL_GAME_KEYS } from '../input/bindings.js';
@@ -27,6 +28,7 @@ import { isTouchDevice } from '../input/touch.js';
 import { resolveHits, separateFighters } from '../combat/combat.js';
 import { drawFighter } from '../render/fighterRenderer.js';
 import { atmosphere } from '../render/light.js';
+import { pxText } from '../render/pixel.js';
 
 // La partida. Tiene dos "escenas": 'select' (menú) y 'fight' (la pelea).
 export class Game {
@@ -145,36 +147,60 @@ export class Game {
   // MODO JEFE: 1 jugador con 2 personajes (cuando muere uno, entra el otro)
   // o 2 jugadores juntos contra el JEFE.
   // picks: [p1, p1Reserva] o [p1, p1Reserva, p2, p2Reserva]
-  startBoss(picks, def, twoPlayers) {
+  startBoss(picks, def, twoPlayers, bossCount = 5) {
     if (typeof def === 'number') def = STAGES[def];
     twoPlayers = twoPlayers && !this.isMobile;
-    setWorldWidth(BASE_WORLD_WIDTH);
+    const img = def === STAGES[0] ? this.assets.getImage('background') : null;
     this.matchType = 'boss';
     this.twoPlayers = twoPlayers;
     this.cpuEnabled = !twoPlayers;
     this.usedOnce = new Set();
-    const img = def === STAGES[0] ? this.assets.getImage('background') : null;
+    // celulares de la sala: cada uno con el personaje que eligió (sin reserva)
+    const online = this.net.online.slice(0, MAX_PLAYERS - (twoPlayers ? 2 : 1));
+    const totalPlayers = (twoPlayers ? 2 : 1) + online.length;
+    setWorldWidth(worldWidthFor(totalPlayers + 1));
+    def = widenStage(def);
     this.stage = new Stage(def, img);
     this.level = new Level(def.geometry);
-    const mid = CONFIG.WORLD_WIDTH / 2;
-    const make = (charDef, controller, x, facing, slot, team) => new Fighter({
-      character: charDef, sheet: this.assets.getSheet(charDef.id), controller, x, facing, slot, team,
-    });
-    const p1 = make(CHARACTERS[picks[0]], this.controllers[0], mid - 170, 1, 0, 0);
-    // 5 jefes seguidos: se pelea uno por uno
-    this.bossDefs = buildBosses(twoPlayers);
+    const W = CONFIG.WORLD_WIDTH;
+    const mid = W / 2;
+    const make = (charDef, controller, x, facing, slot, team, num) => {
+      const f = new Fighter({ character: charDef, sheet: this.assets.getSheet(charDef.id), controller, x, facing, slot, team });
+      f.playerNum = num;
+      return f;
+    };
+    // los jugadores arrancan a la izquierda, repartidos; el jefe a la derecha
+    const left = Math.max(60, mid - 170 - (totalPlayers - 1) * 40);
+    const posFor = (k) => Math.min(mid - 60, left + k * Math.min(70, (mid - 60 - left) / Math.max(1, totalPlayers - 1)));
+    const p1 = make(CHARACTERS[picks[0]], this.controllers[0], posFor(0), 1, 0, 0, 1);
+    // jefes seguidos (de 5 a 30); la vida del jefe depende de cuántos juegan
+    this.bossDefs = buildBosses(totalPlayers, bossCount);
     this.bossIndex = 0;
-    this.makeBossFighter = (def) => make(def, this.cpu, mid + 170, -1, 2, 1);
+    this.makeBossFighter = (bdef) => make(bdef, this.cpu, Math.min(W - 80, mid + 170 + (totalPlayers - 1) * 20), -1, 99, 1, 0);
     const boss = this.makeBossFighter(this.bossDefs[0]);
-    // cada jugador tiene un personaje de reserva que entra cuando cae el primero
-    this.reserves = [make(CHARACTERS[picks[1]], this.controllers[0], mid - 170, 1, 0, 0), null];
+    // cada jugador de esta compu tiene un personaje de reserva que entra cuando cae el primero
+    this.reserves = [make(CHARACTERS[picks[1]], this.controllers[0], posFor(0), 1, 0, 0, 1), null];
+    const players = [p1];
+    const used = new Set([1]);
     if (twoPlayers) {
-      const p2 = make(CHARACTERS[picks[2]], this.controllerFor(1), mid - 110, 1, 1, 0);
-      this.reserves[1] = make(CHARACTERS[picks[3]], this.controllerFor(1), mid - 110, 1, 1, 0);
-      this.fighters = [p1, p2, boss];
-    } else {
-      this.fighters = [p1, boss];
+      players.push(make(CHARACTERS[picks[2]], this.controllerFor(1), posFor(1), 1, 1, 0, 2));
+      this.reserves[1] = make(CHARACTERS[picks[3]], this.controllerFor(1), posFor(1), 1, 1, 0, 2);
+      used.add(2);
     }
+    this.net.slotOf = {};
+    for (const pl of online) {
+      // si el número que pidió está ocupado, le toca el siguiente libre
+      let num = Number.isInteger(pl.num) && pl.num >= 2 && pl.num <= MAX_PLAYERS && !used.has(pl.num) ? pl.num : 0;
+      for (let k = 2; !num; k++) if (!used.has(k)) num = k;
+      used.add(num);
+      const slot = players.length;
+      this.net.slotOf[pl.token] = slot;
+      const ch = CHARACTERS[pl.pick !== null ? pl.pick : Math.floor(Math.random() * (CHARACTERS.length - 1))];
+      const rf = make(ch, pl.ctrl, posFor(slot), 1, slot, 0, num);
+      rf.netToken = pl.token;
+      players.push(rf);
+    }
+    this.fighters = [...players, boss];
     this.reserve = this.reserves[0]; // (compatibilidad con el HUD)
     this.boss = boss;
     if (this.touch) this.touch.setFighter(p1.def);
@@ -228,7 +254,7 @@ export class Game {
   // quién controla a cada jugador: celular conectado > teclado > CPU
   controllerFor(slot) {
     if (this.matchType === 'party') return this.partyCtrls[slot] || this.cpu3;
-    const remote = this.net.remoteFor(slot);
+    const remote = this.matchType === 'versus' ? this.net.remoteFor(slot) : null;
     if (remote) return remote;
     if (slot === 0) return this.controllers[0];
     if (this.matchType === 'boss') return this.controllers[slot];
@@ -241,6 +267,7 @@ export class Game {
     if (this.matchType === 'party') return; // en FIESTA cada luchador ya tiene su control fijo
     for (const f of all) {
       if (f.def.boss || f.slot === 0) continue;
+      if (this.matchType === 'boss' && f.slot > 1) continue; // celulares: control fijo
       if (this.matchType === 'boss' && !this.twoPlayers) continue;
       f.controller = this.controllerFor(f.slot);
     }
@@ -272,7 +299,7 @@ export class Game {
       if (entries.length >= MAX_PLAYERS) break;
       this.net.slotOf[pl.token] = entries.length;
       const pick = pl.pick !== null ? pl.pick : Math.floor(Math.random() * (CHARACTERS.length - 1));
-      entries.push({ pick, ctrl: pl.ctrl, num: takeNum(pl.num) });
+      entries.push({ pick, ctrl: pl.ctrl, num: takeNum(pl.num), token: pl.token });
     }
     if (entries.length < 2) entries.push({ pick: picks[1] ?? 1, ctrl: cpu(), num: takeNum(2) }); // nunca solo
     const n = entries.length;
@@ -296,6 +323,7 @@ export class Game {
         controller: e.ctrl, x, facing: x < W / 2 ? 1 : -1, slot, team: slot,
       });
       f.playerNum = e.num;
+      f.netToken = e.token || null;
       return f;
     });
     if (this.touch) this.touch.setFighter(this.fighters[0].def);
@@ -310,6 +338,12 @@ export class Game {
   // a quién sigue la cámara de ESTA pantalla: en FIESTA, a los que juegan en esta compu
   cameraTargets() {
     const fs = this.fighters;
+    if (this.matchType === 'boss') {
+      // con celulares conectados, la compu sigue a sus jugadores y al jefe
+      if (!fs.some((f) => f.controller.isRemote)) return fs;
+      const mine = fs.filter((f) => !f.def.boss && !f.controller.isRemote && !f.isKO);
+      return mine.length ? [...mine, this.boss] : fs.filter((f) => !f.isKO);
+    }
     if (this.matchType !== 'party') return fs;
     const local = fs.filter((f) => !f.controller.isRemote && !f.controller.isCpu);
     const alive = local.filter((f) => !f.isKO);
@@ -317,6 +351,28 @@ export class Game {
     if (local.length && this.roundState !== 'fight') return local;
     const others = fs.filter((f) => !f.isKO);
     return others.length ? others : fs;
+  }
+
+  // ---- NIVELES: el nivel de cada luchador (J1 = esta compu; celulares = el suyo)
+  levelOf(f) {
+    if (f.def.boss) return 0;
+    if (f.netToken) { const pl = this.net.players.get(f.netToken); return pl ? pl.lv : 0; }
+    return f.controller === this.controllers[0] ? myLevel() : 0;
+  }
+
+  // experiencia para un luchador: J1 la guarda acá; a los celulares se la manda la sala
+  giveXp(f, n) {
+    if (!f || f.def.boss) return;
+    if (f.netToken) {
+      this.net.xpEarned[f.netToken] = (this.net.xpEarned[f.netToken] || 0) + n;
+    } else if (f.controller === this.controllers[0]) {
+      const up = addXp(n);
+      if (up) {
+        this.effects.text(f.center.x, f.center.y - 70, `¡NIVEL ${up}!`, '#ffd84a');
+        this.levelUpUntil = this.time + 3;
+        this.levelUpTo = up;
+      }
+    }
   }
 
   openJoin() {
@@ -454,6 +510,7 @@ export class Game {
     }
 
     this.level.update();
+    if (Math.floor(this.time * 60) % 30 === 0) for (const f of this.fighters) f.level = this.levelOf(f);
     for (const f of this.fighters) f.update(dt, this);
     separateFighters(this.fighters);
     this.limitSeparation();
@@ -468,7 +525,7 @@ export class Game {
   // que ambos luchadores entren siempre en la cámara
   limitSeparation() {
     // en FIESTA solo se juntan los que juegan en esta misma pantalla
-    const pool = this.matchType === 'party' ? this.cameraTargets() : this.fighters;
+    const pool = this.matchType === 'versus' ? this.fighters : this.cameraTargets();
     const alive = pool.filter((f) => !f.isKO);
     if (alive.length < 2) return;
     let a = alive[0];
@@ -489,6 +546,9 @@ export class Game {
       const alive = this.fighters.filter((f) => !f.isKO);
       if (alive.length <= 1) {
         if (alive[0]) this.wins[alive[0].slot]++;
+        // experiencia: 10 por jugar la ronda, 40 al ganador (100 si gana la pelea)
+        for (const f of this.fighters) this.giveXp(f, 10);
+        if (alive[0]) this.giveXp(alive[0], this.wins[alive[0].slot] >= CONFIG.ROUNDS_TO_WIN ? 100 : 40);
         this.roundState = 'ko';
         this.roundTimer = CONFIG.ROUND_RESET_TICKS;
         this.hitstop = 14;
@@ -536,6 +596,7 @@ export class Game {
       // a la mitad de la vida, el jefe CAMBIA DE FORMA
       const b = this.boss;
       if (!b.phase2 && !b.isKO && b.health <= b.stats.maxHealth / 2) this.transformBoss(b);
+      if (this.boss.isKO) for (const f of this.fighters) if (f !== this.boss) this.giveXp(f, 15 + this.bossIndex * 3);
       if (this.boss.isKO && this.bossIndex < this.bossDefs.length - 1) {
         this.roundState = 'next';
         this.roundTimer = 170;
@@ -548,6 +609,7 @@ export class Game {
         return;
       }
       if (this.boss.isKO) {
+        for (const f of this.fighters) if (f !== this.boss) this.giveXp(f, 50 + this.bossDefs.length * 5);
         this.roundState = 'win';
         this.roundTimer = 260;
         this.hitstop = 16;
@@ -590,6 +652,7 @@ export class Game {
       if (loser) {
         const winner = this.fighters.find((f) => f !== loser);
         this.wins[winner.slot]++;
+        this.giveXp(winner, 20);
         this.roundState = 'ko';
         this.roundTimer = CONFIG.ROUND_RESET_TICKS;
         this.hitstop = 14;
@@ -644,6 +707,7 @@ export class Game {
     const order = [...this.fighters].sort((a, b) => (a.state === 'attack') - (b.state === 'attack'));
     for (const f of order) drawFighter(ctx, f, this.time, this);
     if (this.matchType === 'party' && this.fighters.length > 2) this.hud.drawNameTags(ctx, this.fighters, -1);
+    if (this.matchType === 'boss' && this.fighters.length > 2) this.hud.drawNameTags(ctx, this.fighters.filter((f) => !f.def.boss), -1);
     this.projectiles.draw(ctx, this.time);
     this.effects.draw(ctx);
     if (this.debug) this.drawDebug(ctx);
@@ -660,6 +724,7 @@ export class Game {
     }
     if (this.impact && this.impact.ticks > 0) this.drawImpactFrame(ctx, camX);
     this.hud.draw(ctx, this);
+    if (this.levelUpUntil > this.time) pxText(ctx, `¡SUBISTE A NIVEL ${this.levelUpTo}!`, CONFIG.WIDTH / 2, 96, '#5dff9a', 'center', 16, '#0c3a1c');
     this.drawFocusHint(ctx);
   }
 

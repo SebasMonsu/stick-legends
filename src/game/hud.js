@@ -68,14 +68,14 @@ export function drawPanel(ctx, f, x, y, label, wins, time, w = 196) {
 }
 
 // FIESTA grande (4 a 20 luchadores): barritas chicas en 2 filas
-export function drawRoster(ctx, fighters, wins, tagOf, mineSlot = -1) {
+export function drawRoster(ctx, fighters, wins, tagOf, mineSlot = -1, top = 4) {
   const n = fighters.length;
   const cols = Math.min(10, Math.ceil(n / 2));
   const w = Math.floor((CONFIG.WIDTH - 12) / cols) - 4;
   const sorted = [...fighters].sort((a, b) => (a.playerNum || a.slot + 1) - (b.playerNum || b.slot + 1));
   sorted.forEach((f, i) => {
     const x = 6 + (i % cols) * (w + 4);
-    const y = 4 + Math.floor(i / cols) * 22;
+    const y = top + Math.floor(i / cols) * 22;
     const mine = f.slot === mineSlot;
     pxRect(ctx, x, y, w, 20, mine ? 'rgba(90,70,10,0.9)' : 'rgba(12,12,18,0.82)');
     pxRect(ctx, x, y, 3, 20, f.def.colors.accent);
@@ -94,7 +94,8 @@ export function drawNameTags(ctx, fighters, mineSlot = -1) {
     if (f.isKO || f.invisible > 0) continue;
     const h = f.hurtbox;
     const mine = f.slot === mineSlot;
-    const label = mine ? `VOS J${f.playerNum || f.slot + 1}` : `J${f.playerNum || f.slot + 1}`;
+    const lv = f.level ? ` NV${f.level}` : '';
+    const label = (mine ? `VOS J${f.playerNum || f.slot + 1}` : `J${f.playerNum || f.slot + 1}`) + lv;
     const x = h.x + h.w / 2;
     const y = h.y - 16;
     const w = label.length * 8 + 6;
@@ -197,8 +198,13 @@ export class Hud {
       const players = game.fighters.filter((f) => !f.def.boss);
       this.drawPlayer(ctx, players[0], true, game);
       this.drawPlayer(ctx, game.boss, false, game);
-      let my = 66;
-      if (players[1]) { this.drawMini(ctx, players[1], 8, my, 'P2', game); my += 26; }
+      if (players.length > 2) {
+        // muchos jugadores contra el jefe: barritas del resto abajo de las barras grandes
+        const rest = players.slice(1);
+        drawRoster(ctx, rest, [], (f) => `J${f.playerNum || f.slot + 1}${f.controller.isRemote ? '·CEL' : ''}`, -1, 62);
+      }
+      let my = players.length > 2 ? 62 + Math.ceil((players.length - 1) / Math.min(10, Math.ceil((players.length - 1) / 2))) * 22 : 66;
+      if (players[1] && players.length <= 2) { this.drawMini(ctx, players[1], 8, my, 'P2', game); my += 26; }
       const res = game.reserves || [];
       if (res[0]) { this.drawMini(ctx, res[0], 8, my, players[1] ? 'RES P1' : 'RESERVA', game); my += 26; }
       if (res[1]) this.drawMini(ctx, res[1], 8, my, 'RES P2', game);

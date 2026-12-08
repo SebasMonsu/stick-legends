@@ -6,6 +6,8 @@ import { BINDINGS } from '../input/bindings.js';
 import { Stage } from './stage.js';
 import { pxRect, pxText } from '../render/pixel.js';
 import { drawStickmanHD } from '../render/stickman.js';
+import { MIN_BOSSES, MAX_BOSSES } from '../characters/boss.js';
+import { myLevel, levelProgress } from './levels.js';
 
 // Menú: 0) modo: VERSUS o MODO JEFE
 //       1) elegí tu luchador  2) elegí el rival (CPU o Jugador 2)  3) elegí el escenario.
@@ -61,6 +63,7 @@ export class SelectScreen {
     this.phase = 'mode';        // 'mode' (elegir modo) o 'pick' (personajes y escenario)
     this.mode = 'versus';
     this.modeCursor = 0;
+    this.bossCount = MIN_BOSSES; // MODO JEFE: cuántos jefes seguidos (5 a 30)
     this.refreshMaps();
   }
 
@@ -203,7 +206,7 @@ export class SelectScreen {
     } else {
       const m = this.maps[this.mapIdx];
       if (m.create) return this.game.openEditor(null);
-      if (this.mode === 'boss') this.game.startBoss(this.picks.slice(0, this.mapStep), m.def, !this.cpu);
+      if (this.mode === 'boss') this.game.startBoss(this.picks.slice(0, this.mapStep), m.def, !this.cpu, this.bossCount);
       else if (this.mode === 'party') this.game.startParty(this.picks.slice(0, 3), m.def);
       else this.game.startMatch(this.picks[0], this.picks[1], m.def, this.cpu);
     }
@@ -220,6 +223,14 @@ export class SelectScreen {
     saveCustomMaps(loadCustomMaps().filter((x) => x.id !== m.id));
     this.confirmDelete = null;
     this.refreshMaps();
+  }
+
+  changeBossCount(d) {
+    this.bossCount = Math.max(MIN_BOSSES, Math.min(MAX_BOSSES, this.bossCount + d));
+  }
+
+  get bossCountStep() {
+    return this.mode === 'boss' && this.step === this.mapStep && !this.padPick;
   }
 
   back() {
@@ -247,6 +258,8 @@ export class SelectScreen {
     else if (kb.wasPressed(m.back)) this.back();
     if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && kb.wasPressed(BINDINGS.global.toggleCpu)) this.cpu = !this.cpu;
     if ((this.step === 1 || this.step === 2) && this.mode === 'party' && !this.padPick && kb.wasPressed(BINDINGS.global.toggleCpu)) this.cyclePartySlot(this.step);
+    if (this.bossCountStep && kb.wasPressed(['Minus', 'NumpadSubtract', 'PageUp'])) this.changeBossCount(-1);
+    if (this.bossCountStep && kb.wasPressed(['Equal', 'NumpadAdd', 'PageDown'])) this.changeBossCount(1);
     if (this.step !== this.mapStep && kb.wasPressed(['PageDown', 'KeyN'])) this.changePage(1);
     if (this.step !== this.mapStep && kb.wasPressed(['PageUp', 'KeyB'])) this.changePage(-1);
   }
@@ -262,6 +275,8 @@ export class SelectScreen {
     if (inside(BTN_OK, x, y)) return this.confirm();
     if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
     if ((this.step === 1 || this.step === 2) && this.mode === 'party' && !this.padPick && inside(BTN_CPU, x, y)) { this.cyclePartySlot(this.step); return; }
+    if (this.bossCountStep && inside(BTN_PREV, x, y)) return this.changeBossCount(-1);
+    if (this.bossCountStep && inside(BTN_NEXT, x, y)) return this.changeBossCount(1);
     if (this.step !== this.mapStep && inside(BTN_PREV, x, y)) return this.changePage(-1);
     if (this.step !== this.mapStep && inside(BTN_NEXT, x, y)) return this.changePage(1);
     if (this.selectedCustom && inside(BTN_EDIT, x, y)) return this.game.openEditor(this.selectedCustom);
@@ -348,12 +363,19 @@ export class SelectScreen {
       const color = { player: '#5dff9a', cpu: '#ff7a6a', off: '#8da2ff' }[mode];
       this.drawButton(ctx, BTN_CPU, `J${this.step + 1}: ${txt} (C)`, color);
     }
-    if (party && this.step === this.mapStep) {
+    if (this.bossCountStep) {
+      // cuántos jefes: 5 a 30
+      this.drawButton(ctx, BTN_PREV, '-', '#ff9a8a');
+      this.drawButton(ctx, BTN_NEXT, '+', '#ff9a8a');
+      pxText(ctx, `JEFES: ${this.bossCount}`, BTN_PREV.x + BTN_PREV.w + 6, 32, '#ffd84a', 'left', 8, null);
+      pxText(ctx, `(- / +)`, BTN_NEXT.x - 6, 32, '#ff9a8a', 'right', 8, null);
+    }
+    if ((party || boss) && this.step === this.mapStep) {
       // quiénes juegan desde la sala (cada uno eligió en su celular)
       const net = this.game.net;
       const list = net.online;
-      const local = 1 + (this.partyP2 !== 'off' ? 1 : 0) + (this.partyP3 !== 'off' ? 1 : 0);
-      const names = list.slice(0, 6).map((p) => (p.pick !== null ? CHARACTERS[p.pick].shortName : '...').toUpperCase()).join(', ');
+      const local = boss ? (this.cpu ? 1 : 2) : 1 + (this.partyP2 !== 'off' ? 1 : 0) + (this.partyP3 !== 'off' ? 1 : 0);
+      const names = list.slice(0, 6).map((p) => (p.pick !== null ? CHARACTERS[p.pick].shortName : '...').toUpperCase() + (p.lv ? ` NV${p.lv}` : '')).join(', ');
       const more = list.length > 6 ? ` +${list.length - 6}` : '';
       const txt = list.length ? `SALA ${net.code}: ${list.length} EN LINEA (${names}${more}) · TOTAL ${Math.min(20, local + list.length)}`
         : net.code ? `SALA ${net.code}: nadie conectado todavia (otros: UNIRSE y este codigo)` : 'Sin sala en linea';
@@ -367,8 +389,8 @@ export class SelectScreen {
     const enemy = C.find((c) => c.role === 'enemigo') || C[1];
     const modes = [
       { title: 'VERSUS', lines: ['1 contra 1', 'CPU o un amigo'], color: '#7fd4ff' },
-      { title: 'JEFES', lines: ['5 jefes seguidos', '1 o 2 jugadores'], color: '#ff6a6a' },
-      { title: 'FIESTA', lines: ['1 vs 1 vs 1', 'teclado, celular', 'o CPU'], color: '#5dff9a' },
+      { title: 'JEFES', lines: ['de 5 a 30 jefes', 'hasta 20', 'jugadores'], color: '#ff6a6a' },
+      { title: 'FIESTA', lines: ['todos contra', 'todos', 'de 2 a 20'], color: '#5dff9a' },
       { title: 'UNIRSE', lines: ['Jugar desde este', 'dispositivo en la', 'sala de otra compu'], color: '#ffd84a' },
     ];
     modes.forEach((m, i) => {
@@ -406,12 +428,19 @@ export class SelectScreen {
       pxText(ctx, m.title, cx, r.y + 134 + bob, on ? '#ffd84a' : m.color, 'center', 16);
       m.lines.forEach((l, k) => pxText(ctx, l, cx, r.y + 160 + k * 12 + bob, '#cfd6ff', 'center', 8, null));
     });
+    // el nivel de este dispositivo
+    const lv = myLevel();
+    const pr = levelProgress();
+    const mid = CONFIG.WIDTH / 2;
+    pxText(ctx, `ESTE DISPOSITIVO: NIVEL ${lv}`, mid, 332, '#ffd84a', 'center', 8, null);
+    pxRect(ctx, mid - 60, 344, 120, 5, '#0c0c12');
+    pxRect(ctx, mid - 59, 345, Math.round(118 * pr), 3, '#ffd84a');
     // info de la sala para jugar desde otros dispositivos
     const net = this.game.net;
     if (net.available && net.role === 'host' && net.code) {
       const n = net.online.length;
       pxText(ctx, `SALA ${net.code}`, CONFIG.WIDTH / 2, 286, '#ffd84a', 'center', 16, '#7a1a10');
-      pxText(ctx, n ? `${n} CONECTADO${n > 1 ? 'S' : ''} · elegi FIESTA para jugar todos (hasta 20)` : 'Otros celulares/compus: abri este juego > UNIRSE > este codigo', CONFIG.WIDTH / 2, 310, n ? '#5dff9a' : '#cfd6ff', 'center', 8, null);
+      pxText(ctx, n ? `${n} CONECTADO${n > 1 ? 'S' : ''} · elegi FIESTA o JEFES para jugar todos (hasta 20)` : 'Otros celulares/compus: abri este juego > UNIRSE > este codigo', CONFIG.WIDTH / 2, 310, n ? '#5dff9a' : '#cfd6ff', 'center', 8, null);
     }
   }
 

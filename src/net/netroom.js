@@ -4,6 +4,7 @@ import { STAGES } from '../stages/index.js';
 import { CHARACTERS } from '../characters/index.js';
 import { CONFIG } from '../config.js';
 import { createPeerRoom } from './peerroom.js';
+import { myLevel, addXp } from '../game/levels.js';
 
 // JUGAR EN RED (salas con código) usando la capacidad "room" de la página.
 //  - La compu que pelea es la ANFITRIONA: crea una sala con un código de 4 números.
@@ -38,6 +39,9 @@ export class NetRoom {
     this.peerToken = new Map();
     this.order = 0;
     this.slotOf = {};      // token -> número de luchador en la pelea actual
+    this.xpEarned = {};    // token -> experiencia ganada en esta sala (se la mandamos a cada celular)
+    this.xpSeen = 0;       // (celular) cuánta de esa experiencia ya sumamos
+    this.levelUp = null;   // (celular) aviso de nivel nuevo
     // control remoto
     this.token = makeToken();
     this.pick = null;      // personaje elegido en ESTE celular
@@ -146,6 +150,7 @@ export class NetRoom {
       const pick = Number.isInteger(pr.pick) && pr.pick >= 0 && pr.pick < CHARACTERS.length ? pr.pick : null;
       pl.pick = pick;
       pl.num = Number.isInteger(pr.num) ? pr.num : null;
+      pl.lv = Number.isInteger(pr.lv) ? Math.max(1, Math.min(999, pr.lv)) : 1;
       pl.ctrl.apply(pr.in);
     }
     if (changed) this.game.refreshControllers();
@@ -165,7 +170,7 @@ export class NetRoom {
         | (x.phase2 ? 16 : 0) | (x.riding > 0 ? 32 : 0) | (x.plane > 0 ? 64 : 0);
       return [x.def.id, Math.round(x.x), Math.round(x.y), x.facing, GMAP[x.grav] || 'd', x.animName(), +x.anim.time.toFixed(2),
         x.move ? +x.moveProgress.toFixed(2) : -1, Math.round(x.health), x.stats.maxHealth, flags, x.slot, Math.round(x.energy),
-        x.weapon || 0, x.hidden && x.hidden.size ? [...x.hidden].join(',') : 0, x.playerNum || x.slot + 1];
+        x.weapon || 0, x.hidden && x.hidden.size ? [...x.hidden].join(',') : 0, x.playerNum || x.slot + 1, x.level || 0];
     });
     const p = [];
     for (const q of g.projectiles.list) {
@@ -217,6 +222,14 @@ export class NetRoom {
     if (!host) { this.hostSnap = null; this.hostMenu = 'sin anfitrion'; return; }
     const pr = host.presence;
     const slot = pr.pads ? pr.pads[this.token] : undefined;
+    // experiencia que me ganó la compu: sumo solo lo nuevo
+    const earned = pr.xp && Number.isFinite(pr.xp[this.token]) ? pr.xp[this.token] : null;
+    if (earned !== null) {
+      if (earned < this.xpSeen) this.xpSeen = 0; // la compu empezó de nuevo
+      const up = addXp(earned - this.xpSeen);
+      this.xpSeen = earned;
+      if (up) this.levelUp = { level: up, until: performance.now() + 3500 };
+    }
     this.mySlot = Number.isInteger(slot) ? slot : null;
     this.hostPlayers = pr.n | 0;
     if (pr.s) {
@@ -245,10 +258,10 @@ export class NetRoom {
       if (kb.wasPressed(codes(btn))) this.counts[i] = (this.counts[i] + 1) % 1000;
     });
     const msg = { h, c: this.counts };
-    const key = JSON.stringify(msg) + this.pick + ':' + this.wantNum;
+    const key = JSON.stringify(msg) + this.pick + ':' + this.wantNum + ':' + myLevel();
     if (!force && key === this.lastSent) return;
     this.lastSent = key;
-    this.named.presence({ role: 'pad', id: this.token, pick: this.pick, num: this.wantNum, in: msg }).catch(() => {});
+    this.named.presence({ role: 'pad', id: this.token, pick: this.pick, num: this.wantNum, lv: myLevel(), in: msg }).catch(() => {});
   }
 
   // ---------------------------------------------------------------- cada tick
@@ -259,9 +272,9 @@ export class NetRoom {
       const g = this.game;
       const n = this.online.length;
       if (g.scene === 'fight') {
-        if (this.tick % 3 === 0) this.named.presence({ role: 'host', s: this.snapshot(), pads: this.slotOf, n, menu: null }).catch(() => {});
+        if (this.tick % 3 === 0) this.named.presence({ role: 'host', s: this.snapshot(), pads: this.slotOf, xp: this.xpEarned, n, menu: null }).catch(() => {});
       } else if (this.tick % 30 === 0) {
-        this.named.presence({ role: 'host', s: null, pads: {}, n, menu: g.scene }).catch(() => {});
+        this.named.presence({ role: 'host', s: null, pads: {}, xp: this.xpEarned, n, menu: g.scene }).catch(() => {});
       }
     } else if (this.role === 'pad') {
       this.sendPad();

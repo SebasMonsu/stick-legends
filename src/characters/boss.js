@@ -49,6 +49,7 @@ import { power, shoot, areaBlast, pushWave, pullIn, lightning, teleportBehind, r
 import { fireLaser } from '../powers/laser.js';
 import { megaLaserMove } from '../powers/megalaser.js';
 import { shade } from '../render/color.js';
+import { extraBossSpecs } from './bosses-extra.js';
 
 // DIFICULTAD de cada jefe (1 = el primero, muy fácil ... 5 = el más difícil)
 //   hp: vida · str: fuerza · aggr: qué tan seguido ataca · speed · charge: cuánto tarda en cargar el mega láser
@@ -60,10 +61,26 @@ const LEVELS = [
   { hp: 1.5, str: 1.4, aggr: 1.25, speed: 1.12, charge: 110 },
 ];
 
+export const MIN_BOSSES = 5;
+export const MAX_BOSSES = 30;
+
+// dificultad para el jefe i de n: va del primero (muy fácil) al último (el más difícil)
+function levelFor(i, n) {
+  const t = n <= 1 ? 1 : i / (n - 1);
+  const a = LEVELS[0];
+  const b = LEVELS[LEVELS.length - 1];
+  const mix = (k) => a[k] + (b[k] - a[k]) * t;
+  return { hp: mix('hp'), str: mix('str'), aggr: mix('aggr'), speed: mix('speed'), charge: Math.round(mix('charge')) };
+}
+
+// vida del jefe según cuántos jugadores pelean juntos (1 = 220, 2 = 320 ... 20 = ~2100)
+export function bossBaseHealth(players) {
+  return Math.round(220 * (1 + 0.45 * Math.max(0, players - 1)));
+}
+
 // aplica la dificultad y agrega el MEGA LÁSER (que carga y se puede interrumpir)
-function withLevel(def, level, twoPlayers) {
-  const L = LEVELS[level];
-  const base = twoPlayers ? 320 : 220;
+function withLevel(def, L, level, players) {
+  const base = bossBaseHealth(players);
   const st = def.stats;
   const special = def.special;
   const out = {
@@ -97,9 +114,16 @@ function makeBoss(spec, twoPlayers) {
 
 const pick = (...names) => (f, world) => f.startMove(names[Math.floor(Math.random() * names.length)], world);
 
-export function buildBosses(twoPlayers) {
-  return buildBossList(twoPlayers).map((def, i) => {
-    const d = withLevel(def, i, twoPlayers);
+// players: cuántos jugadores (o true/false = 2/1) · count: cuántos jefes seguidos (5 a 30)
+export function buildBosses(players, count = MIN_BOSSES) {
+  if (typeof players === 'boolean') players = players ? 2 : 1;
+  const n = Math.max(MIN_BOSSES, Math.min(MAX_BOSSES, count | 0));
+  const twoPlayers = players > 1;
+  const all = buildBossList(twoPlayers);
+  const final = all.pop(); // el Señor del Caos siempre es el último
+  const list = [...all.slice(0, n - 1), final];
+  return list.map((def, i) => {
+    const d = withLevel(def, levelFor(i, n), i, players);
     // necesitamos los movimientos nuevos dentro de una definición completa
     return defineCharacter({ ...d, moves: d.moves, stats: d.stats });
   });
@@ -151,6 +175,8 @@ function buildBossList(twoPlayers) {
       special: pick('missiles', 'laser'),
       specialDown: pick('laser'),
     }, twoPlayers),
+    // 25 jefes más (bosses-extra.js) para elegir hasta 30
+    ...extraBossSpecs().map((spec) => makeBoss(spec, twoPlayers)),
     // 5) Señor del Caos: el JEFE FINAL (rayos, fuego, explosiones)
     makeBoss({
       id: 'jefe-caos', name: 'Señor del Caos', shortName: 'CAOS',

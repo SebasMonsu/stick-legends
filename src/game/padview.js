@@ -2,6 +2,7 @@ import { CONFIG, setWorldWidth } from '../config.js';
 import { widenStage } from '../stages/wide.js';
 import { CHARACTERS } from '../characters/index.js';
 import { buildBosses } from '../characters/boss.js';
+import { myLevel, levelProgress } from './levels.js';
 import { STAGES } from '../stages/index.js';
 import { buildCustomStage } from '../stages/custom.js';
 import { Stage } from './stage.js';
@@ -55,7 +56,7 @@ export class PadView {
     const c = CHARACTERS.find((x) => x.id === id);
     if (c) return c;
     const key = tp ? 2 : 1;
-    if (!this.bossCache[key]) this.bossCache[key] = buildBosses(!!tp);
+    if (!this.bossCache[key]) this.bossCache[key] = buildBosses(tp ? 2 : 1, 30);
     return this.bossCache[key].find((x) => x.id === id) || CHARACTERS[0];
   }
 
@@ -77,7 +78,7 @@ export class PadView {
 
   // arma un "luchador de mentira" con lo necesario para dibujarlo
   mock(a, b, k, tp) {
-    const [id, x0, y0, facing, g, anim, at, prog, hp, max, flags, slot, en, weapon, hidden, num] = a;
+    const [id, x0, y0, facing, g, anim, at, prog, hp, max, flags, slot, en, weapon, hidden, num, lv] = a;
     let x = x0;
     let y = y0;
     if (b && b[0] === id && Math.abs(b[1] - x0) < 120) { x = b[1] + (x0 - b[1]) * k; y = b[2] + (y0 - b[2]) * k; }
@@ -102,7 +103,7 @@ export class PadView {
       weapon: weapon || null, hidden: new Set(hidden ? String(hidden).split(',') : []),
       get hurtbox() { return hurtbox(); },
       get center() { const h = hurtbox(); return { x: h.x + h.w / 2, y: h.y + h.h / 2 }; },
-      health: hp, displayHealth: hp, stats: { maxHealth: max }, energy: en, slot, playerNum: num || slot + 1, isKO: anim === 'ko',
+      health: hp, displayHealth: hp, stats: { maxHealth: max }, energy: en, slot, playerNum: num || slot + 1, level: lv || 0, isKO: anim === 'ko',
       controller: {},
     };
   }
@@ -129,6 +130,13 @@ export class PadView {
         drawStickmanHD(ctx, ch, W / 2, 200, 1, 'idle', time, 0, { globalTime: time, scale: 1.8 });
         pxText(ctx, ch.name.toUpperCase(), W / 2, 230, '#ffd84a', 'center', 8);
       } else pxText(ctx, 'TODAVIA NO ELEGISTE PERSONAJE', W / 2, 150, '#ff9a8a', 'center', 8);
+      // mi nivel (se guarda en este celular)
+      const lv = myLevel();
+      pxText(ctx, `NIVEL ${lv}`, W / 2 + 130, 150, '#ffd84a', 'center', 16, '#7a1a10');
+      pxRect(ctx, W / 2 + 80, 172, 100, 6, '#0c0c12');
+      pxRect(ctx, W / 2 + 81, 173, Math.round(98 * levelProgress()), 4, '#ffd84a');
+      pxText(ctx, 'JUGANDO SUBIS', W / 2 + 130, 186, '#cfd6ff', 'center', 8, null);
+      this.drawLevelUp(ctx);
       const msg = net.hostMenu === 'sin anfitrion' ? 'NO HAY NADIE CON ESE CODIGO TODAVIA...'
         : `ESPERANDO QUE LA COMPU EMPIECE LA FIESTA...${net.hostPlayers ? `  (${net.hostPlayers} CONECTADOS)` : ''}`;
       pxText(ctx, msg, W / 2, 256, '#cfd6ff', 'center', 8);
@@ -178,7 +186,7 @@ export class PadView {
     // barras de vida
     const n = fighters.length;
     const wins = s.w || [];
-    if (n > 3) drawRoster(ctx, fighters, wins, (f) => `J${f.playerNum}`, me ? me.slot : -1);
+    if (n > 3) drawRoster(ctx, fighters, wins, (f) => (f.def.boss ? 'JEFE' : `J${f.playerNum}`), me ? me.slot : -1);
     else {
       const pw = Math.min(200, (W - 20) / n - 8);
       fighters.forEach((f, i) => {
@@ -192,6 +200,14 @@ export class PadView {
       pxText(ctx, texts[s.rs], W / 2, mid, '#ffd84a', 'center', 24, '#7a1a10');
     } else if (s.rs === 'intro') pxText(ctx, '¡PELEA!', W / 2, mid, '#ffd84a', 'center', 32, '#7a1a10');
     if (!me && s.mt === 'party') pxText(ctx, 'ESTA PELEA EMPEZO SIN VOS: ENTRAS EN LA PROXIMA', W / 2, H - 70, '#ffd84a', 'center', 8);
-    pxText(ctx, `SALA ${net.code}${me ? ` · VOS SOS J${me.playerNum}` : ''}`, W - 6, n > 3 ? 52 : 50, '#8da2ff', 'right', 8, null);
+    pxText(ctx, `SALA ${net.code}${me ? ` · VOS SOS J${me.playerNum} · NIVEL ${myLevel()}` : ''}`, W - 6, n > 3 ? 52 : 50, '#8da2ff', 'right', 8, null);
+    this.drawLevelUp(ctx);
+  }
+
+  // aviso grande cuando este celular sube de nivel
+  drawLevelUp(ctx) {
+    const up = this.game.net.levelUp;
+    if (!up || performance.now() > up.until) return;
+    pxText(ctx, `¡SUBISTE A NIVEL ${up.level}!`, CONFIG.WIDTH / 2, 96, '#5dff9a', 'center', 16, '#0c3a1c');
   }
 }
