@@ -90,6 +90,7 @@ import buzo from './buzo.js';
 import reina from './reina.js';
 import granjero from './granjero.js';
 import { PACK100 } from './pack100.js';
+import inmortal from './inmortal.js';
 
 export const CHARACTERS = [
   heroeCapa, angel, vaquero, ninjaLapiz, explorador, portales,
@@ -107,7 +108,28 @@ export const CHARACTERS = [
   buzo, reina, granjero,
   ...PACK100, // pack de 100 personajes (pack100.js)
   sombra,
+  inmortal, // SECRETO: siempre el último; solo aparece en el menú con el código
 ];
+
+// personajes secretos desbloqueados con códigos (se guardan en este navegador)
+const SECRET_KEY = 'stick-legends-secretos';
+export const SECRET_CODES = { INMORTAL: 'inmortal' };
+export function unlockedSecrets() {
+  try { return JSON.parse(localStorage.getItem(SECRET_KEY) || '[]'); } catch { return []; }
+}
+export function tryCode(text) {
+  const id = SECRET_CODES[String(text || '').trim().toUpperCase()];
+  if (!id) return null;
+  const list = unlockedSecrets();
+  if (!list.includes(id)) list.push(id);
+  try { localStorage.setItem(SECRET_KEY, JSON.stringify(list)); } catch { /* nada */ }
+  return CHARACTERS.find((c) => c.id === id);
+}
+// cuántos personajes se muestran en el menú (el secreto va al final, si está desbloqueado)
+export function visibleCount() {
+  const secret = CHARACTERS[CHARACTERS.length - 1];
+  return unlockedSecrets().includes(secret.id) ? CHARACTERS.length : CHARACTERS.length - 1;
+}
 
 export function getCharacter(id) {
   return CHARACTERS.find((c) => c.id === id);

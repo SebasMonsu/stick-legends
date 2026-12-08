@@ -1,4 +1,5 @@
-import { CONFIG } from '../config.js';
+import { CONFIG, BASE_WORLD_WIDTH, setWorldWidth, worldWidthFor } from '../config.js';
+import { widenStage } from '../stages/wide.js';
 import { Camera } from '../engine/camera.js';
 import { Keyboard } from '../input/keyboard.js';
 import { BINDINGS, ALL_GAME_KEYS } from '../input/bindings.js';
@@ -17,9 +18,10 @@ import { Hud } from './hud.js';
 import { SelectScreen } from './select.js';
 import { DeviceScreen } from './device.js';
 import { MapEditor } from './editor.js';
-import { NetRoom } from '../net/netroom.js';
+import { NetRoom, MAX_PLAYERS } from '../net/netroom.js';
 import { PadView } from './padview.js';
 import { JoinUI } from '../net/joinui.js';
+import { CodeUI } from '../input/codeui.js';
 import { DrawPad } from '../input/drawpad.js';
 import { isTouchDevice } from '../input/touch.js';
 import { resolveHits, separateFighters } from '../combat/combat.js';
@@ -53,11 +55,11 @@ export class Game {
     this.cpu2.isCpu = true;
     this.cpu3 = new CpuController();
     this.cpu3.isCpu = true;
-    // jugadores conectados desde otro dispositivo (por sala): remotes[1] = J2, remotes[2] = J3
-    this.remotes = [null, null, null];
+    this.partyCtrls = []; // FIESTA: el control de cada luchador
     this.net = new NetRoom(this);
     this.padView = new PadView(this);
     this.joinUI = new JoinUI(this);
+    this.codeUI = new CodeUI(this);
     this.isTouch = false;
     this.hasFocus = true;
 
@@ -116,6 +118,10 @@ export class Game {
   // def = definición del escenario (uno del juego o uno creado en el editor)
   startMatch(p1, p2, def, cpu) {
     if (typeof def === 'number') def = STAGES[def];
+    setWorldWidth(BASE_WORLD_WIDTH);
+    // si hay un celular conectado, juega como Jugador 2 con el personaje que eligió
+    const first = this.net.online[0];
+    if (first && first.pick !== null) p2 = first.pick;
     this.matchType = 'versus';
     this.reserve = null;
     this.reserves = [null, null];
@@ -142,6 +148,7 @@ export class Game {
   startBoss(picks, def, twoPlayers) {
     if (typeof def === 'number') def = STAGES[def];
     twoPlayers = twoPlayers && !this.isMobile;
+    setWorldWidth(BASE_WORLD_WIDTH);
     this.matchType = 'boss';
     this.twoPlayers = twoPlayers;
     this.cpuEnabled = !twoPlayers;
@@ -220,12 +227,10 @@ export class Game {
 
   // quién controla a cada jugador: celular conectado > teclado > CPU
   controllerFor(slot) {
-    if (slot > 0 && this.remotes[slot]) return this.remotes[slot];
+    if (this.matchType === 'party') return this.partyCtrls[slot] || this.cpu3;
+    const remote = this.net.remoteFor(slot);
+    if (remote) return remote;
     if (slot === 0) return this.controllers[0];
-    if (this.matchType === 'party') {
-      if (slot === 1) return this.isMobile ? this.cpu2 : this.controllers[1];
-      return this.select.p3Cpu ? this.cpu3 : this.controllers[2];
-    }
     if (this.matchType === 'boss') return this.controllers[slot];
     return this.cpuEnabled ? this.cpu : this.controllers[1];
   }
@@ -233,6 +238,7 @@ export class Game {
   // un celular se conectó o se fue: actualiza los controles de los luchadores
   refreshControllers() {
     const all = [...(this.fighters || []), ...((this.reserves || []).filter(Boolean))];
+    if (this.matchType === 'party') return; // en FIESTA cada luchador ya tiene su control fijo
     for (const f of all) {
       if (f.def.boss || f.slot === 0) continue;
       if (this.matchType === 'boss' && !this.twoPlayers) continue;
@@ -240,30 +246,77 @@ export class Game {
     }
   }
 
-  // MODO FIESTA: 3 luchadores, todos contra todos (1 vs 1 vs 1)
+  // MODO FIESTA: todos contra todos, de 2 a 20 luchadores.
+  // En la compu: J1 (teclado), J2 y J3 (teclado/mando o CPU, opcionales);
+  // después, cada celular conectado a la sala con el personaje que eligió ahí.
   startParty(picks, def) {
     if (typeof def === 'number') def = STAGES[def];
+    const sel = this.select;
+    const cpu = () => { const c = new CpuController(); c.isCpu = true; return c; };
+    // número de jugador de cada uno (J1 = esta compu; los celulares eligen su número al unirse)
+    const used = new Set();
+    const takeNum = (want) => {
+      let n = Number.isInteger(want) && want >= 1 && want <= MAX_PLAYERS && !used.has(want) ? want : 0;
+      for (let k = 2; !n && k <= 99; k++) if (!used.has(k)) n = k;
+      used.add(n);
+      return n;
+    };
+    const entries = [{ pick: picks[0], ctrl: this.controllers[0], num: takeNum(1) }];
+    [sel.partyP2, sel.partyP3].forEach((mode, k) => {
+      if (mode === 'off') return;
+      const human = mode === 'player' && !(k === 0 && this.isMobile);
+      entries.push({ pick: picks[k + 1], ctrl: human ? this.controllers[k + 1] : cpu(), num: takeNum(k + 2) });
+    });
+    this.net.slotOf = {};
+    for (const pl of this.net.online) {
+      if (entries.length >= MAX_PLAYERS) break;
+      this.net.slotOf[pl.token] = entries.length;
+      const pick = pl.pick !== null ? pl.pick : Math.floor(Math.random() * (CHARACTERS.length - 1));
+      entries.push({ pick, ctrl: pl.ctrl, num: takeNum(pl.num) });
+    }
+    if (entries.length < 2) entries.push({ pick: picks[1] ?? 1, ctrl: cpu(), num: takeNum(2) }); // nunca solo
+    const n = entries.length;
+    const img = def === STAGES[0] ? this.assets.getImage('background') : null;
+    setWorldWidth(worldWidthFor(n));
+    def = widenStage(def);
     this.matchType = 'party';
     this.reserve = null;
     this.reserves = [null, null];
     this.usedOnce = new Set();
-    const img = def === STAGES[0] ? this.assets.getImage('background') : null;
     this.stage = new Stage(def, img);
     this.level = new Level(def.geometry);
-    const mid = CONFIG.WORLD_WIDTH / 2;
-    const pos = [mid - 190, mid, mid + 190];
-    const face = [1, -1, -1];
-    this.fighters = [0, 1, 2].map((slot) => new Fighter({
-      character: CHARACTERS[picks[slot]], sheet: this.assets.getSheet(CHARACTERS[picks[slot]].id),
-      controller: this.controllerFor(slot), x: pos[slot], facing: face[slot], slot, team: slot,
-    }));
+    const W = CONFIG.WORLD_WIDTH;
+    const spacing = Math.min(190, (W - 180) / Math.max(1, n - 1));
+    this.partyCtrls = entries.map((e) => e.ctrl);
+    this.fighters = entries.map((e, slot) => {
+      const x = W / 2 + (slot - (n - 1) / 2) * spacing;
+      const character = CHARACTERS[e.pick] || CHARACTERS[0];
+      const f = new Fighter({
+        character, sheet: this.assets.getSheet(character.id),
+        controller: e.ctrl, x, facing: x < W / 2 ? 1 : -1, slot, team: slot,
+      });
+      f.playerNum = e.num;
+      return f;
+    });
     if (this.touch) this.touch.setFighter(this.fighters[0].def);
-    this.wins = [0, 0, 0];
+    this.wins = new Array(n).fill(0);
     this.round = 1;
     this.paused = false;
     this.hud.helpUntil = this.isTouch ? 0 : this.time + 8;
     this.setScene('fight');
     this.startRound();
+  }
+
+  // a quién sigue la cámara de ESTA pantalla: en FIESTA, a los que juegan en esta compu
+  cameraTargets() {
+    const fs = this.fighters;
+    if (this.matchType !== 'party') return fs;
+    const local = fs.filter((f) => !f.controller.isRemote && !f.controller.isCpu);
+    const alive = local.filter((f) => !f.isKO);
+    if (alive.length) return alive;
+    if (local.length && this.roundState !== 'fight') return local;
+    const others = fs.filter((f) => !f.isKO);
+    return others.length ? others : fs;
   }
 
   openJoin() {
@@ -291,7 +344,7 @@ export class Game {
     this.projectiles.clear();
     this.portals.clearAll();
     this.effects.clear();
-    this.camera.snap(this.fighters);
+    this.camera.snap(this.cameraTargets());
     this.hitstop = 0;
     this.slowmo = 0;
     this.roundState = 'intro';
@@ -300,6 +353,8 @@ export class Game {
 
   backToMenu() {
     this.paused = false;
+    setWorldWidth(BASE_WORLD_WIDTH);
+    this.net.slotOf = {};
     this.select.step = 0;
     this.select.phase = 'mode';
     this.setScene('select');
@@ -336,6 +391,7 @@ export class Game {
     if (this.scene === 'editor') return this.editor.onPointer(x, y, type);
     if (type !== 'down') return;
     if (this.scene === 'select') this.select.onPointer(x, y);
+    else if (this.scene === 'pad') this.padView.onPointer(x, y);
     else if (this.scene === 'device') this.device.onPointer(x, y);
   }
 
@@ -353,25 +409,33 @@ export class Game {
       if (this.scene === 'fight' && !this.paused) this.step(dt);
     }
     this.keyboard.endTick();
-    for (const r of this.remotes) if (r) r.endTick();
+    for (const p of this.net.players.values()) p.ctrl.endTick();
   }
 
   // este dispositivo se convierte en control de otra compu
-  async joinRoom(code, slot) {
-    const err = await this.net.joinAsPad(code, slot);
-    if (!err) this.setScene('pad');
+  async joinRoom(code) {
+    const err = await this.net.joinAsPad(code);
+    if (!err) this.select.startPadPick(); // cada uno elige su personaje en su celular
     return err;
   }
 
+  // volver a elegir personaje estando en una sala
+  changePadPick() {
+    this.select.startPadPick();
+  }
+
   leavePad() {
+    setWorldWidth(BASE_WORLD_WIDTH);
     this.net.host();
+    this.select.phase = 'mode';
+    this.select.padPick = false;
     this.setScene('select');
   }
 
   step(dt) {
     if (this.screenFlash > 0) this.screenFlash--;
     if (this.impact && this.impact.ticks > 0) this.impact.ticks--;
-    this.camera.update(this.fighters);
+    this.camera.update(this.cameraTargets());
 
     // "hitstop": congelamos a los luchadores unos frames al impactar,
     // pero guardamos los botones apretados para que los combos no se pierdan.
@@ -403,7 +467,9 @@ export class Game {
 
   // que ambos luchadores entren siempre en la cámara
   limitSeparation() {
-    const alive = this.fighters.filter((f) => !f.isKO);
+    // en FIESTA solo se juntan los que juegan en esta misma pantalla
+    const pool = this.matchType === 'party' ? this.cameraTargets() : this.fighters;
+    const alive = pool.filter((f) => !f.isKO);
     if (alive.length < 2) return;
     let a = alive[0];
     let b = alive[0];
@@ -577,6 +643,7 @@ export class Game {
     this.portals.draw(ctx, this.time);
     const order = [...this.fighters].sort((a, b) => (a.state === 'attack') - (b.state === 'attack'));
     for (const f of order) drawFighter(ctx, f, this.time, this);
+    if (this.matchType === 'party' && this.fighters.length > 2) this.hud.drawNameTags(ctx, this.fighters, -1);
     this.projectiles.draw(ctx, this.time);
     this.effects.draw(ctx);
     if (this.debug) this.drawDebug(ctx);

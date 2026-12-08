@@ -1,4 +1,5 @@
-import { CONFIG } from '../config.js';
+import { CONFIG, setWorldWidth } from '../config.js';
+import { widenStage } from '../stages/wide.js';
 import { CHARACTERS } from '../characters/index.js';
 import { buildBosses } from '../characters/boss.js';
 import { STAGES } from '../stages/index.js';
@@ -9,7 +10,8 @@ import { GRAVITY_DIRS } from './fighter.js';
 import { drawFighter } from '../render/fighterRenderer.js';
 import { pxRect, pxText, pxCircle, pxLine } from '../render/pixel.js';
 import { glow, glowLine, atmosphere } from '../render/light.js';
-import { drawPanel } from './hud.js';
+import { drawPanel, drawRoster, drawNameTags } from './hud.js';
+import { drawStickmanHD } from '../render/stickman.js';
 
 // Pantalla del CONTROL REMOTO (celular u otra compu que entró a una sala):
 // dibuja la pelea con la "foto" que manda la compu anfitriona, suavizando el movimiento.
@@ -23,6 +25,30 @@ export class PadView {
     this.level = null;
     this.bossCache = {};
     this.lastFighterId = null;
+    this.camX = null;
+  }
+
+  // botones de la pantalla de espera
+  get buttons() {
+    return {
+      change: { x: CONFIG.WIDTH / 2 - 150, y: 300, w: 140, h: 24 },
+      leave: { x: CONFIG.WIDTH / 2 + 10, y: 300, w: 140, h: 24 },
+    };
+  }
+
+  onPointer(x, y) {
+    if (this.game.net.hostSnap) return; // durante la pelea, los toques son de los controles
+    const b = this.buttons;
+    const inside = (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
+    if (inside(b.change)) this.game.changePadPick();
+    else if (inside(b.leave)) this.game.leavePad();
+  }
+
+  drawButton(ctx, r, label, color) {
+    pxRect(ctx, r.x, r.y, r.w, r.h, '#0c0c12');
+    pxRect(ctx, r.x + 1, r.y + 1, r.w - 2, r.h - 2, '#22273f');
+    pxRect(ctx, r.x + 1, r.y + 1, r.w - 2, 2, color);
+    pxText(ctx, label, r.x + r.w / 2, r.y + 9, '#ffffff', 'center', 8);
   }
 
   defFor(id, tp) {
@@ -33,8 +59,8 @@ export class PadView {
     return this.bossCache[key].find((x) => x.id === id) || CHARACTERS[0];
   }
 
-  ensureStage(st) {
-    const key = JSON.stringify(st);
+  ensureStage(st, ww) {
+    const key = JSON.stringify(st) + ':' + ww;
     if (key === this.stageKey) return;
     this.stageKey = key;
     let def;
@@ -43,13 +69,15 @@ export class PadView {
       const pieces = (st.pc || []).map(([x, y, w, h, ow, ty]) => ({ x, y, w, h, oneWay: !!ow, type: ty === 1 ? 'spikes' : ty === 2 ? 'bounce' : null }));
       def = buildCustomStage({ name: 'Mapa', theme: st.th | 0, pieces });
     }
+    setWorldWidth(ww || 1000);
+    def = widenStage(def);
     this.stage = new Stage(def);
     this.level = new Level(def.geometry);
   }
 
   // arma un "luchador de mentira" con lo necesario para dibujarlo
   mock(a, b, k, tp) {
-    const [id, x0, y0, facing, g, anim, at, prog, hp, max, flags, slot, en, weapon, hidden] = a;
+    const [id, x0, y0, facing, g, anim, at, prog, hp, max, flags, slot, en, weapon, hidden, num] = a;
     let x = x0;
     let y = y0;
     if (b && b[0] === id && Math.abs(b[1] - x0) < 120) { x = b[1] + (x0 - b[1]) * k; y = b[2] + (y0 - b[2]) * k; }
@@ -74,7 +102,7 @@ export class PadView {
       weapon: weapon || null, hidden: new Set(hidden ? String(hidden).split(',') : []),
       get hurtbox() { return hurtbox(); },
       get center() { const h = hurtbox(); return { x: h.x + h.w / 2, y: h.y + h.h / 2 }; },
-      health: hp, displayHealth: hp, stats: { maxHealth: max }, energy: en, slot, isKO: anim === 'ko',
+      health: hp, displayHealth: hp, stats: { maxHealth: max }, energy: en, slot, playerNum: num || slot + 1, isKO: anim === 'ko',
       controller: {},
     };
   }
@@ -84,26 +112,47 @@ export class PadView {
     const W = CONFIG.WIDTH;
     const H = CONFIG.HEIGHT;
     const s = net.hostSnap;
+    // los botones táctiles solo aparecen cuando hay pelea
+    const scene = s ? 'pad' : 'padwait';
+    if (document.body.dataset.scene !== scene) document.body.dataset.scene = scene;
     if (!s) {
+      this.camX = null;
       pxRect(ctx, 0, 0, W, H, '#161b34');
-      pxText(ctx, `SALA ${net.code || ''}`, W / 2, 110, '#ffd84a', 'center', 24, '#7a1a10');
-      pxText(ctx, `SOS EL JUGADOR ${net.padSlot + 1}`, W / 2, 150, '#ffffff', 'center', 16);
-      const msg = net.hostMenu === 'sin anfitrion' ? 'NO HAY NADIE CON ESE CODIGO TODAVIA...' : 'ESPERANDO QUE LA COMPU EMPIECE LA PELEA...';
-      pxText(ctx, msg, W / 2, 190, '#cfd6ff', 'center', 8);
-      pxText(ctx, 'Esc / MENU: salir de la sala', W / 2, 300, '#8da2ff', 'center', 8, null);
+      ctx.fillStyle = '#20274a';
+      for (let x = 0; x < W; x += 16) ctx.fillRect(x, 0, 1, H);
+      pxText(ctx, `SALA ${net.code || ''}`, W / 2, 24, '#ffd84a', 'center', 24, '#7a1a10');
+      pxText(ctx, `SOS EL JUGADOR ${net.wantNum}`, W / 2, 64, '#ffffff', 'center', 16);
+      const ch = net.pick !== null ? CHARACTERS[net.pick] : null;
+      if (ch) {
+        pxRect(ctx, W / 2 - 60, 92, 120, 130, '#0c0c12');
+        pxRect(ctx, W / 2 - 58, 94, 116, 126, '#22273f');
+        drawStickmanHD(ctx, ch, W / 2, 200, 1, 'idle', time, 0, { globalTime: time, scale: 1.8 });
+        pxText(ctx, ch.name.toUpperCase(), W / 2, 230, '#ffd84a', 'center', 8);
+      } else pxText(ctx, 'TODAVIA NO ELEGISTE PERSONAJE', W / 2, 150, '#ff9a8a', 'center', 8);
+      const msg = net.hostMenu === 'sin anfitrion' ? 'NO HAY NADIE CON ESE CODIGO TODAVIA...'
+        : `ESPERANDO QUE LA COMPU EMPIECE LA FIESTA...${net.hostPlayers ? `  (${net.hostPlayers} CONECTADOS)` : ''}`;
+      pxText(ctx, msg, W / 2, 256, '#cfd6ff', 'center', 8);
+      const b = this.buttons;
+      this.drawButton(ctx, b.change, 'CAMBIAR PERSONAJE', '#5dff9a');
+      this.drawButton(ctx, b.leave, 'SALIR DE LA SALA', '#ff7a6a');
       return;
     }
-    this.ensureStage(s.st);
+    this.ensureStage(s.st, s.ww);
     // suavizado entre la foto anterior y la actual
     const dtSnap = Math.max(16, net.snapAt - net.prevAt);
     const k = Math.min(1, (performance.now() - net.snapAt) / dtSnap);
     const prev = net.prevSnap;
     const fighters = s.f.map((a, i) => this.mock(a, prev && prev.f && prev.f[i], k, s.tp));
     // botones con los nombres de MIS poderes
-    const me = fighters.find((f) => f.slot === net.padSlot && !f.def.boss);
+    const mySlot = net.mySlot !== null ? net.mySlot : (s.mt !== 'party' ? 1 : -1);
+    const me = fighters.find((f) => f.slot === mySlot && !f.def.boss);
     if (me && this.game.touch && me.def.id !== this.lastFighterId) { this.lastFighterId = me.def.id; this.game.touch.setFighter(me.def); }
 
-    const camX = s.cx;
+    // cámara propia: sigue a MI luchador (si no estoy en la pelea, la de la compu)
+    let target = s.cx;
+    if (me) target = Math.max(0, Math.min(CONFIG.WORLD_WIDTH - W, me.x - W / 2));
+    this.camX = this.camX === null ? target : this.camX + (target - this.camX) * 0.18;
+    const camX = Math.round(this.camX);
     this.stage.drawBack(ctx, camX, time);
     ctx.save();
     ctx.translate(-camX, 0);
@@ -120,27 +169,29 @@ export class PadView {
         pxCircle(ctx, p[0], p[1], p[2], p[3]);
       }
     }
-    // marca sobre MI personaje
-    if (me) {
-      const h = me.hurtbox;
-      pxText(ctx, `J${net.padSlot + 1}`, h.x + h.w / 2, h.y - 14, '#ffd84a', 'center', 8);
-    }
+    // número de cada uno sobre su cabeza (el mío dice VOS)
+    drawNameTags(ctx, fighters.filter((f) => !f.def.boss), me ? me.slot : -1);
     ctx.restore();
     this.stage.drawFront(ctx, camX, time);
     atmosphere(ctx, W, H, this.stage.def.tint);
 
     // barras de vida
     const n = fighters.length;
-    const pw = Math.min(200, (W - 20) / n - 8);
-    fighters.forEach((f, i) => {
-      const label = f.def.boss ? 'JEFE' : `J${f.slot + 1}`;
-      drawPanel(ctx, f, 10 + i * (pw + 8), 6, label, s.w ? s.w[f.slot] : 0, time, pw);
-    });
+    const wins = s.w || [];
+    if (n > 3) drawRoster(ctx, fighters, wins, (f) => `J${f.playerNum}`, me ? me.slot : -1);
+    else {
+      const pw = Math.min(200, (W - 20) / n - 8);
+      fighters.forEach((f, i) => {
+        const label = f.def.boss ? 'JEFE' : f === me ? `VOS J${f.playerNum}` : `J${f.playerNum}`;
+        drawPanel(ctx, f, 10 + i * (pw + 8), 6, label, wins[f.slot] || 0, time, pw);
+      });
+    }
     const mid = H / 2 - 40;
     const texts = { intro: s.mt === 'boss' ? '¡PREPARATE!' : `RONDA ${s.rd}`, ko: 'K.O.', win: '¡GANASTE!', lose: 'PERDISTE', next: '¡JEFE DERROTADO!' };
     if (texts[s.rs] && !(s.rs === 'intro' && CONFIG.ROUND_INTRO_TICKS - s.rt >= 50)) {
       pxText(ctx, texts[s.rs], W / 2, mid, '#ffd84a', 'center', 24, '#7a1a10');
     } else if (s.rs === 'intro') pxText(ctx, '¡PELEA!', W / 2, mid, '#ffd84a', 'center', 32, '#7a1a10');
-    pxText(ctx, `SALA ${net.code} · J${net.padSlot + 1}`, W - 6, 50, '#8da2ff', 'right', 8, null);
+    if (!me && s.mt === 'party') pxText(ctx, 'ESTA PELEA EMPEZO SIN VOS: ENTRAS EN LA PROXIMA', W / 2, H - 70, '#ffd84a', 'center', 8);
+    pxText(ctx, `SALA ${net.code}${me ? ` · VOS SOS J${me.playerNum}` : ''}`, W - 6, n > 3 ? 52 : 50, '#8da2ff', 'right', 8, null);
   }
 }

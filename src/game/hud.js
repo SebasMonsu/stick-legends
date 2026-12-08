@@ -67,7 +67,46 @@ export function drawPanel(ctx, f, x, y, label, wins, time, w = 196) {
   for (let i = 0; i < (wins || 0); i++) pxRect(ctx, x + w - 8 - i * 9, y + 24, 6, 6, '#ffd84a');
 }
 
+// FIESTA grande (4 a 20 luchadores): barritas chicas en 2 filas
+export function drawRoster(ctx, fighters, wins, tagOf, mineSlot = -1) {
+  const n = fighters.length;
+  const cols = Math.min(10, Math.ceil(n / 2));
+  const w = Math.floor((CONFIG.WIDTH - 12) / cols) - 4;
+  const sorted = [...fighters].sort((a, b) => (a.playerNum || a.slot + 1) - (b.playerNum || b.slot + 1));
+  sorted.forEach((f, i) => {
+    const x = 6 + (i % cols) * (w + 4);
+    const y = 4 + Math.floor(i / cols) * 22;
+    const mine = f.slot === mineSlot;
+    pxRect(ctx, x, y, w, 20, mine ? 'rgba(90,70,10,0.9)' : 'rgba(12,12,18,0.82)');
+    pxRect(ctx, x, y, 3, 20, f.def.colors.accent);
+    pxText(ctx, tagOf(f).split('·')[0] + ' ' + (f.def.shortName || f.def.name).toUpperCase().slice(0, Math.max(3, Math.floor((w - 30) / 8))), x + 5, y + 2, mine ? '#ffd84a' : '#ffffff', 'left', 8, null);
+    const ratio = Math.max(0, f.health / f.stats.maxHealth);
+    const color = f.isKO ? '#555' : ratio > 0.5 ? '#3fd45c' : ratio > 0.25 ? '#f2c230' : '#ec3b2f';
+    pxRect(ctx, x + 5, y + 13, w - 9, 4, '#3a1418');
+    pxRect(ctx, x + 5, y + 13, Math.round((w - 9) * ratio), 4, color);
+    for (let k = 0; k < (wins[f.slot] || 0); k++) pxRect(ctx, x + w - 6 - k * 5, y + 3, 3, 3, '#ffd84a');
+  });
+}
+
+// número de cada jugador flotando sobre su cabeza (en el mundo, antes de restaurar la cámara)
+export function drawNameTags(ctx, fighters, mineSlot = -1) {
+  for (const f of fighters) {
+    if (f.isKO || f.invisible > 0) continue;
+    const h = f.hurtbox;
+    const mine = f.slot === mineSlot;
+    const label = mine ? `VOS J${f.playerNum || f.slot + 1}` : `J${f.playerNum || f.slot + 1}`;
+    const x = h.x + h.w / 2;
+    const y = h.y - 16;
+    const w = label.length * 8 + 6;
+    pxRect(ctx, x - w / 2, y - 2, w, 12, mine ? '#ffd84a' : 'rgba(12,12,18,0.75)');
+    pxText(ctx, label, x, y, mine ? '#1a1a24' : f.def.colors.accent, 'center', 8, null);
+    if (mine) pxRect(ctx, x - 3, y + 10, 6, 4, '#ffd84a');
+  }
+}
+
 export class Hud {
+  drawNameTags(ctx, fighters, mineSlot) { drawNameTags(ctx, fighters, mineSlot); }
+
   constructor() {
     this.showHelp = true;
   }
@@ -196,11 +235,11 @@ export class Hud {
       return;
     }
     if (game.matchType === 'party') {
-      // FIESTA: 3 paneles arriba
-      game.fighters.forEach((f, i) => {
-        const tag = f.controller.isCpu ? '·CPU' : f.controller.isRemote ? '·CEL' : '';
-        drawPanel(ctx, f, 10 + i * 211, 8, `P${i + 1}${tag}`, game.wins[i], game.time, 200);
-      });
+      const tagOf = (f) => `J${f.playerNum || f.slot + 1}${f.controller.isCpu ? '·CPU' : f.controller.isRemote ? '·CEL' : ''}`;
+      if (game.fighters.length <= 3) {
+        // FIESTA chica: paneles grandes arriba
+        game.fighters.forEach((f, i) => drawPanel(ctx, f, 10 + i * 211, 8, tagOf(f), game.wins[f.slot], game.time, 200));
+      } else drawRoster(ctx, game.fighters, game.wins, tagOf);
       this.drawCenter(ctx, game, true);
       return;
     }

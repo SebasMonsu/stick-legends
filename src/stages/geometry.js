@@ -8,10 +8,10 @@ export function baseGeometry() {
   const G = CONFIG.GROUND_Y;
   const W = CONFIG.WORLD_WIDTH;
   return [
-    { x: -40, y: G, w: W + 80, h: 80 },                          // suelo
-    { x: -60, y: 0, w: 60 + CONFIG.STAGE_LEFT, h: CONFIG.HEIGHT }, // pared izquierda
-    { x: CONFIG.STAGE_RIGHT, y: 0, w: 60 + W - CONFIG.STAGE_RIGHT, h: CONFIG.HEIGHT }, // pared derecha
-    { x: -40, y: 0, w: W + 80, h: CEILING_Y },                    // techo
+    { x: -40, y: G, w: W + 80, h: 80, base: true },                          // suelo
+    { x: -60, y: 0, w: 60 + CONFIG.STAGE_LEFT, h: CONFIG.HEIGHT, base: true }, // pared izquierda
+    { x: CONFIG.STAGE_RIGHT, y: 0, w: 60 + W - CONFIG.STAGE_RIGHT, h: CONFIG.HEIGHT, base: true }, // pared derecha
+    { x: -40, y: 0, w: W + 80, h: CEILING_Y, base: true },                    // techo
   ];
 }
 

@@ -1,5 +1,5 @@
 import { CONFIG } from '../config.js';
-import { CHARACTERS } from '../characters/index.js';
+import { CHARACTERS, visibleCount } from '../characters/index.js';
 import { STAGES } from '../stages/index.js';
 import { loadCustomMaps, saveCustomMaps, buildCustomStage } from '../stages/custom.js';
 import { BINDINGS } from '../input/bindings.js';
@@ -29,6 +29,7 @@ const BTN_BACK = { x: 12, y: 330, w: 92, h: 22, label: 'ATRAS' };
 const BTN_OK = { x: CONFIG.WIDTH - 104, y: 330, w: 92, h: 22, label: 'ELEGIR' };
 const BTN_CPU = { x: CONFIG.WIDTH / 2 - 80, y: 330, w: 160, h: 22 };
 const BTN_EDIT = { x: CONFIG.WIDTH / 2 - 112, y: 330, w: 104, h: 22 };
+const BTN_CODE = { x: CONFIG.WIDTH - 104, y: 330, w: 92, h: 22 };
 const BTN_DEL = { x: CONFIG.WIDTH / 2 + 8, y: 330, w: 104, h: 22 };
 
 const inside = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
@@ -53,7 +54,10 @@ export class SelectScreen {
     this.mapIdx = 0;
     this.picks = [null, null, null, null];
     this.cpu = true;            // versus: rival CPU · modo jefe: 1 jugador
-    this.p3Cpu = false;         // FIESTA: el Jugador 3 es una persona (o la CPU)
+    // FIESTA: J2 y J3 de esta compu: 'player' (teclado/mando), 'cpu' o 'off' (nadie)
+    this.partyP2 = 'player';
+    this.partyP3 = 'player';
+    this.padPick = false;       // este celular está en una sala eligiendo su personaje
     this.phase = 'mode';        // 'mode' (elegir modo) o 'pick' (personajes y escenario)
     this.mode = 'versus';
     this.modeCursor = 0;
@@ -68,11 +72,18 @@ export class SelectScreen {
     if (i === 3) return this.game.openJoin(); // UNIRSE a la sala de otra compu
     this.mode = ['versus', 'boss', 'party'][i];
     this.phase = 'pick';
+    this.padPick = false;
+    if (this.mode === 'party') {
+      // con celulares conectados, por defecto juega solo J1 en la compu
+      const phones = this.game.net.online.length > 0;
+      this.partyP2 = phones ? 'off' : 'player';
+      this.partyP3 = phones ? 'off' : 'player';
+    }
     this.step = 0;
     this.cpu = true;
     const enemy = CHARACTERS.findIndex((c) => c.role === 'enemigo');
     // en versus el rival por defecto es el enemigo; en modo jefe, otro héroe
-    this.cursor[1] = this.mode === 'versus' ? (enemy >= 0 ? enemy : 1) : (this.cursor[0] + 1) % CHARACTERS.length;
+    this.cursor[1] = this.mode === 'versus' ? (enemy >= 0 ? enemy : 1) : (this.cursor[0] + 1) % visibleCount();
   }
 
   // lista de escenarios: los del juego + los creados + la tarjeta "CREAR MAPA"
@@ -125,7 +136,7 @@ export class SelectScreen {
   }
 
   get count() {
-    return this.step === this.mapStep ? this.maps.length : CHARACTERS.length;
+    return this.step === this.mapStep ? this.maps.length : visibleCount();
   }
 
   cardRect(i) {
@@ -157,12 +168,35 @@ export class SelectScreen {
   }
 
   changePage(d) {
-    const pages = Math.ceil(CHARACTERS.length / PER_PAGE);
+    const pages = Math.ceil(visibleCount() / PER_PAGE);
     const page = (Math.floor(this.cur / PER_PAGE) + d + pages) % pages;
-    this.cur = Math.min(CHARACTERS.length - 1, page * PER_PAGE + (this.cur % PER_PAGE));
+    this.cur = Math.min(visibleCount() - 1, page * PER_PAGE + (this.cur % PER_PAGE));
+  }
+
+  // celular dentro de una sala: solo elige su personaje
+  startPadPick() {
+    this.padPick = true;
+    this.phase = 'pick';
+    this.mode = 'versus';
+    this.step = 0;
+    const net = this.game.net;
+    if (net.pick !== null) this.cursor[0] = net.pick;
+    this.game.setScene('select');
+  }
+
+  cyclePartySlot(k) {
+    const order = ['player', 'cpu', 'off'];
+    const key = k === 1 ? 'partyP2' : 'partyP3';
+    this[key] = order[(order.indexOf(this[key]) + 1) % order.length];
   }
 
   confirm() {
+    if (this.padPick) {
+      this.game.net.setPick(this.cursor[0]);
+      this.padPick = false;
+      this.game.setScene('pad');
+      return;
+    }
     if (this.step < this.mapStep) {
       this.picks[this.step] = this.cursor[this.step];
       this.step++;
@@ -189,6 +223,7 @@ export class SelectScreen {
   }
 
   back() {
+    if (this.padPick) { this.padPick = false; this.game.setScene('pad'); return; }
     if (this.phase === 'mode') return this.game.setScene('device'); // volver a computadora / celular
     if (this.step > 0) this.step--;
     else this.phase = 'mode';
@@ -211,7 +246,7 @@ export class SelectScreen {
     if (kb.wasPressed(m.confirm)) this.confirm();
     else if (kb.wasPressed(m.back)) this.back();
     if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && kb.wasPressed(BINDINGS.global.toggleCpu)) this.cpu = !this.cpu;
-    if (this.step === 2 && this.mode === 'party' && kb.wasPressed(BINDINGS.global.toggleCpu)) this.p3Cpu = !this.p3Cpu;
+    if ((this.step === 1 || this.step === 2) && this.mode === 'party' && !this.padPick && kb.wasPressed(BINDINGS.global.toggleCpu)) this.cyclePartySlot(this.step);
     if (this.step !== this.mapStep && kb.wasPressed(['PageDown', 'KeyN'])) this.changePage(1);
     if (this.step !== this.mapStep && kb.wasPressed(['PageUp', 'KeyB'])) this.changePage(-1);
   }
@@ -221,11 +256,12 @@ export class SelectScreen {
     if (inside(BTN_BACK, x, y)) return this.back();
     if (this.phase === 'mode') {
       for (let i = 0; i < 4; i++) if (inside(this.modeRect(i), x, y)) return this.chooseMode(i);
+      if (inside(BTN_CODE, x, y)) return this.game.codeUI.open();
       return;
     }
     if (inside(BTN_OK, x, y)) return this.confirm();
     if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
-    if (this.step === 2 && this.mode === 'party' && inside(BTN_CPU, x, y)) { this.p3Cpu = !this.p3Cpu; return; }
+    if ((this.step === 1 || this.step === 2) && this.mode === 'party' && !this.padPick && inside(BTN_CPU, x, y)) { this.cyclePartySlot(this.step); return; }
     if (this.step !== this.mapStep && inside(BTN_PREV, x, y)) return this.changePage(-1);
     if (this.step !== this.mapStep && inside(BTN_NEXT, x, y)) return this.changePage(1);
     if (this.selectedCustom && inside(BTN_EDIT, x, y)) return this.game.openEditor(this.selectedCustom);
@@ -259,11 +295,24 @@ export class SelectScreen {
       pxText(ctx, 'ELEGI EL MODO DE JUEGO', W / 2, 34, '#ffffff', 'center', 8);
       this.drawModes(ctx, time);
       this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
+      this.drawButton(ctx, BTN_CODE, 'CODIGO', '#c78bff');
       return;
     }
     const boss = this.mode === 'boss';
     const party = this.mode === 'party';
-    const titles = party ? ['JUGADOR 1: ELEGI', 'JUGADOR 2: ELEGI', 'JUGADOR 3: ELEGI', 'ELEGI EL ESCENARIO']
+    if (this.padPick) {
+      const net = this.game.net;
+      pxText(ctx, `SALA ${net.code || ''} · ELEGI TU LUCHADOR EN ESTE CELULAR`, W / 2, 34, '#5dff9a', 'center', 8);
+      this.drawCharacters(ctx, time);
+      const pages = Math.ceil(visibleCount() / PER_PAGE);
+      this.drawButton(ctx, BTN_PREV, '<', '#8da2ff');
+      this.drawButton(ctx, BTN_NEXT, '>', '#8da2ff');
+      pxText(ctx, `PAG ${Math.floor(this.cur / PER_PAGE) + 1}/${pages}`, BTN_NEXT.x - 6, 32, '#8da2ff', 'right', 8, null);
+      this.drawButton(ctx, BTN_BACK, 'VOLVER', '#8da2ff');
+      this.drawButton(ctx, BTN_OK, 'LISTO');
+      return;
+    }
+    const titles = party ? ['JUGADOR 1: ELEGI', 'JUGADOR 2 (COMPU): ELEGI', 'JUGADOR 3 (COMPU): ELEGI', 'ELEGI EL ESCENARIO']
       : !boss ? ['ELEGI TU LUCHADOR', 'ELEGI TU RIVAL', 'ELEGI EL ESCENARIO']
       : this.cpu ? ['ELEGI TU PERSONAJE', 'ELEGI TU 2do PERSONAJE (RESERVA)', 'ELEGI EL ESCENARIO']
         : ['JUGADOR 1: PERSONAJE 1', 'JUGADOR 1: 2do (RESERVA)', 'JUGADOR 2: PERSONAJE 1', 'JUGADOR 2: 2do (RESERVA)', 'ELEGI EL ESCENARIO'];
@@ -272,7 +321,7 @@ export class SelectScreen {
     if (this.step === this.mapStep) this.drawMaps(ctx, time);
     else {
       this.drawCharacters(ctx, time);
-      const pages = Math.ceil(CHARACTERS.length / PER_PAGE);
+      const pages = Math.ceil(visibleCount() / PER_PAGE);
       if (pages > 1) {
         this.drawButton(ctx, BTN_PREV, '<', '#8da2ff');
         this.drawButton(ctx, BTN_NEXT, '>', '#8da2ff');
@@ -293,10 +342,22 @@ export class SelectScreen {
       if (this.game.isMobile) this.drawButton(ctx, BTN_CPU, solo, '#ff7a6a');
       else this.drawButton(ctx, BTN_CPU, `${this.cpu ? solo : duo} (C)`, this.cpu ? '#ff7a6a' : '#7fd4ff');
     }
-    if (this.step === 2 && party) {
-      const remote = this.game.remotes[2];
-      if (remote) this.drawButton(ctx, BTN_CPU, 'J3: CELULAR', '#5dff9a');
-      else this.drawButton(ctx, BTN_CPU, this.p3Cpu ? 'J3: CPU (C)' : 'J3: JUGADOR (C)', this.p3Cpu ? '#ff7a6a' : '#5dff9a');
+    if ((this.step === 1 || this.step === 2) && party) {
+      const mode = this.step === 1 ? this.partyP2 : this.partyP3;
+      const txt = { player: 'JUGADOR', cpu: 'CPU', off: 'NADIE' }[mode];
+      const color = { player: '#5dff9a', cpu: '#ff7a6a', off: '#8da2ff' }[mode];
+      this.drawButton(ctx, BTN_CPU, `J${this.step + 1}: ${txt} (C)`, color);
+    }
+    if (party && this.step === this.mapStep) {
+      // quiénes juegan desde la sala (cada uno eligió en su celular)
+      const net = this.game.net;
+      const list = net.online;
+      const local = 1 + (this.partyP2 !== 'off' ? 1 : 0) + (this.partyP3 !== 'off' ? 1 : 0);
+      const names = list.slice(0, 6).map((p) => (p.pick !== null ? CHARACTERS[p.pick].shortName : '...').toUpperCase()).join(', ');
+      const more = list.length > 6 ? ` +${list.length - 6}` : '';
+      const txt = list.length ? `SALA ${net.code}: ${list.length} EN LINEA (${names}${more}) · TOTAL ${Math.min(20, local + list.length)}`
+        : net.code ? `SALA ${net.code}: nadie conectado todavia (otros: UNIRSE y este codigo)` : 'Sin sala en linea';
+      pxText(ctx, txt, W / 2, 44, list.length ? '#5dff9a' : '#cfd6ff', 'center', 8, null);
     }
   }
 
@@ -348,16 +409,18 @@ export class SelectScreen {
     // info de la sala para jugar desde otros dispositivos
     const net = this.game.net;
     if (net.available && net.role === 'host' && net.code) {
-      const pads = [...net.padPeers.values()].map((s) => `J${s + 1}`).join(' ');
+      const n = net.online.length;
       pxText(ctx, `SALA ${net.code}`, CONFIG.WIDTH / 2, 286, '#ffd84a', 'center', 16, '#7a1a10');
-      pxText(ctx, pads ? `CONECTADOS: ${pads}` : 'Otro celular/compu: abri este juego > UNIRSE > este codigo', CONFIG.WIDTH / 2, 310, pads ? '#5dff9a' : '#cfd6ff', 'center', 8, null);
+      pxText(ctx, n ? `${n} CONECTADO${n > 1 ? 'S' : ''} · elegi FIESTA para jugar todos (hasta 20)` : 'Otros celulares/compus: abri este juego > UNIRSE > este codigo', CONFIG.WIDTH / 2, 310, n ? '#5dff9a' : '#cfd6ff', 'center', 8, null);
     }
   }
 
   drawCharacters(ctx, time) {
     const sel = this.cur;
-    const tags = this.mode === 'party' ? ['P1', 'P2', 'P3'] : this.mode === 'boss' && !this.cpu ? ['P1', 'P1', 'P2', 'P2'] : this.mode === 'boss' ? ['1', '2'] : ['P1'];
+    const tags = this.padPick ? ['VOS'] : this.mode === 'party' ? ['P1', this.partyP2 === 'off' ? null : 'P2', this.partyP3 === 'off' ? null : 'P3'] : this.mode === 'boss' && !this.cpu ? ['P1', 'P1', 'P2', 'P2'] : this.mode === 'boss' ? ['1', '2'] : ['P1'];
+    const visible = visibleCount();
     CHARACTERS.forEach((ch, i) => {
+      if (i >= visible) return; // personaje secreto sin desbloquear
       const r = this.cardRect(i);
       if (r.x < -100) return;
       const on = i === sel;
@@ -378,7 +441,7 @@ export class SelectScreen {
       }
       // marcas de los personajes ya elegidos
       for (let k = 0; k < this.step && k < tags.length; k++) {
-        if (this.picks[k] !== i) continue;
+        if (this.picks[k] !== i || !tags[k]) continue;
         pxRect(ctx, r.x + r.w - 27, r.y + 3 + bob, 24, 12, tags[k] === 'P2' ? '#ff4a3a' : tags[k] === 'P3' ? '#3fd45c' : '#2a7fff');
         pxText(ctx, tags[k], r.x + r.w - 15, r.y + 5 + bob, '#ffffff', 'center', 8, null);
       }

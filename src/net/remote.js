@@ -36,6 +36,12 @@ export class RemoteController {
     };
   }
 
+  // se desconectó: suelta todo (el luchador se queda quieto)
+  release() {
+    this.held = {};
+    this.pressed.clear();
+  }
+
   // se llama al final de cada tick (como el teclado)
   endTick() {
     this.pressed.clear();

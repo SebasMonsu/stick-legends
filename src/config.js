@@ -23,3 +23,15 @@ export const CONFIG = {
   ROUND_INTRO_TICKS: 80,
   ROUND_RESET_TICKS: 170,
 };
+
+// Ancho del mapa de la pelea actual (en FIESTA con muchos jugadores el mapa es más ancho).
+export const BASE_WORLD_WIDTH = 1000;
+export function setWorldWidth(w) {
+  CONFIG.WORLD_WIDTH = w;
+  CONFIG.STAGE_RIGHT = w - 16;
+}
+
+// Cuánto mide el mapa según la cantidad de luchadores: 2 = normal, 20 = casi el triple.
+export function worldWidthFor(players) {
+  return Math.min(2900, BASE_WORLD_WIDTH + Math.max(0, players - 2) * 110);
+}

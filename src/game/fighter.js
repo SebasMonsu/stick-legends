@@ -208,7 +208,7 @@ export class Fighter {
     if (this.shield > 0) this.shield--;
     if (this.poison) {
       if (this.poison.ticks % 30 === 0 && !this.isKO) {
-        this.health = Math.max(1, this.health - this.poison.dmg);
+        if (!this.def.immortal) this.health = Math.max(1, this.health - this.poison.dmg);
         world.effects.particles.push({ x: this.center.x, y: this.center.y, vx: 0, vy: -40, life: 20, size: 2, color: this.poison.color, gravity: 0 });
       }
       if (--this.poison.ticks <= 0) this.poison = null;
@@ -475,6 +475,15 @@ export class Fighter {
       world.effects.text(this.center.x, this.center.y - 50, 'BLOQUEADO', this.shieldColor || '#7fd4ff');
       return false;
     }
+    // EL INMORTAL: se pone blanco y no le pasa nada
+    if (this.def.immortal) {
+      this.flash = 12;
+      if (!this.immortalMsg || this.immortalMsg < world.time) {
+        world.effects.text(this.center.x, this.center.y - 50, 'INMORTAL', '#ffffff');
+        this.immortalMsg = world.time + 0.6;
+      }
+      return true;
+    }
     const dir = dirOverride || Math.sign(this.center.x - (attacker ? attacker.center.x : this.x)) || (attacker ? attacker.forward.x : 1) || 1;
     this.health = Math.max(0, this.health - hit.damage);
     this.flash = 6;
@@ -544,7 +553,7 @@ export class Fighter {
       const b = this.hurtbox;
       if (world.level.hazards.some((h) => overlap(b, h))) {
         this.spikeCd = 45;
-        this.health = Math.max(1, this.health - 8);
+        if (!this.def.immortal) this.health = Math.max(1, this.health - 8);
         this.flash = 6;
         this.vy = -620;
         this.onGround = false;
@@ -564,7 +573,9 @@ export class Fighter {
 
   collideAxis(axis, world, prevBox) {
     let box = this.hurtbox;
+    const ghost = this.def.ghost; // atraviesa todo menos el suelo, las paredes y el techo
     for (const s of world.level.solids) {
+      if (ghost && !s.base) continue;
       if (!overlap(box, s)) continue;
       if (s.oneWay) {
         if (axis !== 'y' || this.grav !== 'down' || this.vy < 0 || this.dropTimer > 0) continue;
@@ -597,7 +608,7 @@ export class Fighter {
   depenetrate(world) {
     for (let i = 0; i < 4; i++) {
       const b = this.hurtbox;
-      const s = world.level.solids.find((q) => !q.oneWay && overlap(b, q));
+      const s = world.level.solids.find((q) => !q.oneWay && (!this.def.ghost || q.base) && overlap(b, q));
       if (!s) return;
       const pushes = [
         { dx: s.x - (b.x + b.w), dy: 0 }, { dx: s.x + s.w - b.x, dy: 0 },
