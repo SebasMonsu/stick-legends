@@ -230,7 +230,7 @@ export class Hud {
       }
       if (game.roundState === 'win') {
         pxText(ctx, '¡GANASTE!', cx0, mid, '#ffd84a', 'center', 32, '#7a1a10');
-        pxText(ctx, 'DERROTASTE A LOS 5 JEFES', cx0, mid + 44, '#ffffff', 'center', 8);
+        pxText(ctx, `DERROTASTE A LOS ${game.bossDefs.length} JEFES`, cx0, mid + 44, '#ffffff', 'center', 8);
       }
       if (game.roundState === 'lose') {
         pxText(ctx, 'PERDISTE', cx0, mid, '#ff4a3a', 'center', 32, '#2a0a08');
