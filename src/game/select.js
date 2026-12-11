@@ -184,6 +184,7 @@ export class SelectScreen {
     this.step = 0;
     const net = this.game.net;
     if (net.pick !== null) this.cursor[0] = net.pick;
+    this.cursor[1] = net.pick2 !== null ? net.pick2 : (this.cursor[0] + 1) % visibleCount();
     this.game.setScene('select');
   }
 
@@ -194,8 +195,15 @@ export class SelectScreen {
   }
 
   confirm() {
+    if (this.padPick && this.step === 0) {
+      // primero el personaje principal, después el de reserva (para pelear contra los jefes)
+      this.picks[0] = this.cursor[0];
+      this.step = 1;
+      return;
+    }
     if (this.padPick) {
-      this.game.net.setPick(this.cursor[0]);
+      this.game.net.setPick(this.cursor[0], this.cursor[1]);
+      this.step = 0;
       this.padPick = false;
       this.game.setScene('pad');
       return;
@@ -234,6 +242,7 @@ export class SelectScreen {
   }
 
   back() {
+    if (this.padPick && this.step > 0) { this.step = 0; return; }
     if (this.padPick) { this.padPick = false; this.game.setScene('pad'); return; }
     if (this.phase === 'mode') return this.game.setScene('device'); // volver a computadora / celular
     if (this.step > 0) this.step--;
@@ -317,7 +326,7 @@ export class SelectScreen {
     const party = this.mode === 'party';
     if (this.padPick) {
       const net = this.game.net;
-      pxText(ctx, `SALA ${net.code || ''} · ELEGI TU LUCHADOR EN ESTE CELULAR`, W / 2, 34, '#5dff9a', 'center', 8);
+      pxText(ctx, this.step === 0 ? `SALA ${net.code || ''} · 1/2 ELEGI TU LUCHADOR` : `SALA ${net.code || ''} · 2/2 ELEGI TU 2do PERSONAJE (RESERVA)`, W / 2, 34, '#5dff9a', 'center', 8);
       this.drawCharacters(ctx, time);
       const pages = Math.ceil(visibleCount() / PER_PAGE);
       this.drawButton(ctx, BTN_PREV, '<', '#8da2ff');
@@ -446,7 +455,7 @@ export class SelectScreen {
 
   drawCharacters(ctx, time) {
     const sel = this.cur;
-    const tags = this.padPick ? ['VOS'] : this.mode === 'party' ? ['P1', this.partyP2 === 'off' ? null : 'P2', this.partyP3 === 'off' ? null : 'P3'] : this.mode === 'boss' && !this.cpu ? ['P1', 'P1', 'P2', 'P2'] : this.mode === 'boss' ? ['1', '2'] : ['P1'];
+    const tags = this.padPick ? ['1', '2'] : this.mode === 'party' ? ['P1', this.partyP2 === 'off' ? null : 'P2', this.partyP3 === 'off' ? null : 'P3'] : this.mode === 'boss' && !this.cpu ? ['P1', 'P1', 'P2', 'P2'] : this.mode === 'boss' ? ['1', '2'] : ['P1'];
     const visible = visibleCount();
     CHARACTERS.forEach((ch, i) => {
       if (i >= visible) return; // personaje secreto sin desbloquear

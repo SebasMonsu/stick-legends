@@ -129,6 +129,15 @@ export class PadView {
         pxRect(ctx, W / 2 - 58, 94, 116, 126, '#22273f');
         drawStickmanHD(ctx, ch, W / 2, 200, 1, 'idle', time, 0, { globalTime: time, scale: 1.8 });
         pxText(ctx, ch.name.toUpperCase(), W / 2, 230, '#ffd84a', 'center', 8);
+        // su 2do personaje (reserva para los jefes)
+        const ch2 = net.pick2 !== null ? CHARACTERS[net.pick2] : null;
+        if (ch2) {
+          const rx = W / 2 - 130;
+          pxRect(ctx, rx - 40, 112, 80, 96, '#0c0c12');
+          pxRect(ctx, rx - 38, 114, 76, 92, '#22273f');
+          drawStickmanHD(ctx, ch2, rx, 196, 1, 'idle', time + 0.4, 0, { globalTime: time, scale: 1.2 });
+          pxText(ctx, '2do: ' + ch2.shortName.toUpperCase(), rx, 214, '#cfd6ff', 'center', 8, null);
+        }
       } else pxText(ctx, 'TODAVIA NO ELEGISTE PERSONAJE', W / 2, 150, '#ff9a8a', 'center', 8);
       // mi nivel (se guarda en este celular)
       const lv = myLevel();

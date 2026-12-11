@@ -45,6 +45,7 @@ export class NetRoom {
     // control remoto
     this.token = makeToken();
     this.pick = null;      // personaje elegido en ESTE celular
+    this.pick2 = null;     // su 2do personaje (reserva en MODO JEFE)
     this.wantNum = 2;      // número de jugador que quiere ser (2..20)
     this.mySlot = null;
     this.hostSnap = null;
@@ -149,6 +150,7 @@ export class NetRoom {
       this.peerToken.set(p.peer, token);
       const pick = Number.isInteger(pr.pick) && pr.pick >= 0 && pr.pick < CHARACTERS.length ? pr.pick : null;
       pl.pick = pick;
+      pl.pick2 = Number.isInteger(pr.pick2) && pr.pick2 >= 0 && pr.pick2 < CHARACTERS.length ? pr.pick2 : null;
       pl.num = Number.isInteger(pr.num) ? pr.num : null;
       pl.lv = Number.isInteger(pr.lv) ? Math.max(1, Math.min(999, pr.lv)) : 1;
       pl.ctrl.apply(pr.in);
@@ -212,8 +214,9 @@ export class NetRoom {
     return '';
   }
 
-  setPick(index) {
+  setPick(index, index2 = null) {
     this.pick = index;
+    this.pick2 = index2;
     this.sendPad(true);
   }
 
@@ -258,10 +261,10 @@ export class NetRoom {
       if (kb.wasPressed(codes(btn))) this.counts[i] = (this.counts[i] + 1) % 1000;
     });
     const msg = { h, c: this.counts };
-    const key = JSON.stringify(msg) + this.pick + ':' + this.wantNum + ':' + myLevel();
+    const key = JSON.stringify(msg) + this.pick + ':' + this.pick2 + ':' + this.wantNum + ':' + myLevel();
     if (!force && key === this.lastSent) return;
     this.lastSent = key;
-    this.named.presence({ role: 'pad', id: this.token, pick: this.pick, num: this.wantNum, lv: myLevel(), in: msg }).catch(() => {});
+    this.named.presence({ role: 'pad', id: this.token, pick: this.pick, pick2: this.pick2, num: this.wantNum, lv: myLevel(), in: msg }).catch(() => {});
   }
 
   // ---------------------------------------------------------------- cada tick

@@ -155,7 +155,7 @@ export class Game {
     this.twoPlayers = twoPlayers;
     this.cpuEnabled = !twoPlayers;
     this.usedOnce = new Set();
-    // celulares de la sala: cada uno con el personaje que eligió (sin reserva)
+    // celulares de la sala: cada uno con los 2 personajes que eligió (el 2do es su reserva)
     const online = this.net.online.slice(0, MAX_PLAYERS - (twoPlayers ? 2 : 1));
     const totalPlayers = (twoPlayers ? 2 : 1) + online.length;
     setWorldWidth(worldWidthFor(totalPlayers + 1));
@@ -199,6 +199,11 @@ export class Game {
       const rf = make(ch, pl.ctrl, posFor(slot), 1, slot, 0, num);
       rf.netToken = pl.token;
       players.push(rf);
+      // su 2do personaje (el que eligió en el celular) entra cuando cae el primero
+      const ch2 = CHARACTERS[pl.pick2 !== null && pl.pick2 !== undefined ? pl.pick2 : Math.floor(Math.random() * (CHARACTERS.length - 1))];
+      const r2 = make(ch2, pl.ctrl, posFor(slot), 1, slot, 0, num);
+      r2.netToken = pl.token;
+      this.reserves[slot] = r2;
     }
     this.fighters = [...players, boss];
     this.reserve = this.reserves[0]; // (compatibilidad con el HUD)
