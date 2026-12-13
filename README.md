@@ -207,3 +207,14 @@ Cada dispositivo (compu o celular) tiene su **NIVEL**, que se guarda en ese disp
 - VERSUS: 20 por ronda ganada.
 
 El nivel aparece en el menú (con su barra), sobre la cabeza de cada jugador (`J3 NV5`) y en la pantalla de espera del celular. Cuando subís, aparece "¡SUBISTE A NIVEL N!".
+
+## Tienda: dinero, personajes y mejoras
+
+- Jugando ganás **dinero** (lo mismo que la experiencia: rondas, jefes derrotados, victorias). Cada dispositivo guarda el suyo.
+- Los primeros **6 personajes son gratis**. Los demás tienen candado y precio: de 100 a 600 monedas (más caros cuanto más atrás en la lista). Para jugar con uno bloqueado, tocá ELEGIR: te pregunta si lo querés comprar y con otro toque lo comprás.
+- En el menú está el botón **TIENDA** (muestra tus monedas). Ahí comprás personajes y **mejoras para cada personaje por separado**:
+  - **VIDA**: +10% de vida por nivel.
+  - **FUERZA**: +8% de daño por nivel.
+  - **VELOC**: +6% de velocidad por nivel.
+  - Cada mejora llega hasta el nivel 5. Cuesta 60, 120, 180, 240 y 300. Teclas 1, 2 y 3, o tocando los botones.
+- Los rivales de la CPU pueden ser cualquier personaje. Los celulares usan sus propias compras y mejoras.

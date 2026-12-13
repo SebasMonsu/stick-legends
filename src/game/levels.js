@@ -1,5 +1,7 @@
 // NIVELES: cada dispositivo (compu o celular) guarda su experiencia y su nivel.
 // Se gana experiencia jugando: ganar rondas en FIESTA, derrotar jefes, etc.
+import { addCoins } from './shop.js';
+
 const KEY = 'stick-legends-nivel';
 
 let xp = 0;
@@ -26,6 +28,7 @@ export function levelProgress(points = xp) {
 // suma experiencia; devuelve el nivel nuevo si subió (o 0)
 export function addXp(n) {
   if (!(n > 0)) return 0;
+  addCoins(n); // jugando también ganás dinero (lo mismo que la experiencia)
   const before = levelOf(xp);
   xp += Math.round(n);
   try { localStorage.setItem(KEY, String(xp)); } catch { /* nada */ }

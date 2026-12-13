@@ -3,6 +3,7 @@ import { widenStage } from '../stages/wide.js';
 import { CHARACTERS } from '../characters/index.js';
 import { buildBosses } from '../characters/boss.js';
 import { myLevel, levelProgress } from './levels.js';
+import { coins } from './shop.js';
 import { STAGES } from '../stages/index.js';
 import { buildCustomStage } from '../stages/custom.js';
 import { Stage } from './stage.js';
@@ -145,6 +146,7 @@ export class PadView {
       pxRect(ctx, W / 2 + 80, 172, 100, 6, '#0c0c12');
       pxRect(ctx, W / 2 + 81, 173, Math.round(98 * levelProgress()), 4, '#ffd84a');
       pxText(ctx, 'JUGANDO SUBIS', W / 2 + 130, 186, '#cfd6ff', 'center', 8, null);
+      pxText(ctx, `MONEDAS: $${coins()}`, W / 2 + 130, 202, '#5dff9a', 'center', 8, null);
       this.drawLevelUp(ctx);
       const msg = net.hostMenu === 'sin anfitrion' ? 'NO HAY NADIE CON ESE CODIGO TODAVIA...'
         : `ESPERANDO QUE LA COMPU EMPIECE LA FIESTA...${net.hostPlayers ? `  (${net.hostPlayers} CONECTADOS)` : ''}`;

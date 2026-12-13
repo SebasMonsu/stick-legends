@@ -8,6 +8,7 @@ import { pxRect, pxText } from '../render/pixel.js';
 import { drawStickmanHD } from '../render/stickman.js';
 import { MIN_BOSSES, MAX_BOSSES } from '../characters/boss.js';
 import { myLevel, levelProgress } from './levels.js';
+import { coins, priceOf, isOwned, buyCharacter, upgradesOf, upgradePrice, buyUpgrade, UPGRADES, MAX_UPGRADE } from './shop.js';
 
 // Menú: 0) modo: VERSUS o MODO JEFE
 //       1) elegí tu luchador  2) elegí el rival (CPU o Jugador 2)  3) elegí el escenario.
@@ -33,6 +34,9 @@ const BTN_CPU = { x: CONFIG.WIDTH / 2 - 80, y: 330, w: 160, h: 22 };
 const BTN_EDIT = { x: CONFIG.WIDTH / 2 - 112, y: 330, w: 104, h: 22 };
 const BTN_CODE = { x: CONFIG.WIDTH - 104, y: 330, w: 92, h: 22 };
 const BTN_DEL = { x: CONFIG.WIDTH / 2 + 8, y: 330, w: 104, h: 22 };
+const BTN_SHOP = { x: CONFIG.WIDTH - 208, y: 330, w: 96, h: 22 };
+// botones de mejoras en la TIENDA (vida, fuerza, velocidad)
+const BTN_UP = [0, 1, 2].map((k) => ({ x: 112 + k * 140, y: 330, w: 136, h: 22 }));
 
 const inside = (r, x, y) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 
@@ -194,7 +198,50 @@ export class SelectScreen {
     this[key] = order[(order.indexOf(this[key]) + 1) % order.length];
   }
 
+  // ¿este paso lo juega una persona de este dispositivo? (entonces tiene que tener el personaje)
+  needsOwn() {
+    if (this.padPick) return true;
+    if (this.mode === 'versus') return this.step === 0 || !this.cpu;
+    if (this.mode === 'party') return this.step === 0 || (this.step === 1 ? this.partyP2 : this.partyP3) === 'player';
+    return true; // jefes: todos los personajes son de jugadores
+  }
+
+  say(text, color = '#ffd84a') {
+    this.msg = { text, color, until: performance.now() + 2600 };
+  }
+
+  // comprar un personaje: el primer toque pregunta, el segundo compra
+  tryBuy(i) {
+    const ch = CHARACTERS[i];
+    const p = priceOf(i);
+    if (coins() < p) { this.buyConfirm = null; return this.say(`${ch.shortName.toUpperCase()} CUESTA $${p} · TE FALTAN $${p - coins()} (GANALAS PELEANDO)`, '#ff9a8a'); }
+    if (this.buyConfirm !== i) {
+      this.buyConfirm = i;
+      return this.say(`¿COMPRAR ${ch.shortName.toUpperCase()} POR $${p}? TOCA DE NUEVO PARA COMPRAR`);
+    }
+    this.buyConfirm = null;
+    const err = buyCharacter(i);
+    this.say(err || `¡COMPRASTE A ${ch.shortName.toUpperCase()}!`, err ? '#ff9a8a' : '#5dff9a');
+  }
+
+  tryUpgrade(k) {
+    const i = this.cursor[0];
+    const err = buyUpgrade(i, k);
+    this.say(err || `¡${UPGRADES[k].name} DE ${CHARACTERS[i].shortName.toUpperCase()} AL NIVEL ${upgradesOf(i)[k]}!`, err ? '#ff9a8a' : '#5dff9a');
+  }
+
+  openShop() {
+    this.phase = 'shop';
+    this.mode = 'versus';
+    this.step = 0;
+    this.padPick = false;
+    this.buyConfirm = null;
+  }
+
   confirm() {
+    if (this.phase === 'shop') { if (!isOwned(this.cur)) this.tryBuy(this.cur); else this.say('YA ES TUYO · ABAJO PODES COMPRAR MEJORAS'); return; }
+    if ((this.padPick || this.step < this.mapStep) && this.needsOwn() && !isOwned(this.cur)) return this.tryBuy(this.cur);
+    this.buyConfirm = null;
     if (this.padPick && this.step === 0) {
       // primero el personaje principal, después el de reserva (para pelear contra los jefes)
       this.picks[0] = this.cursor[0];
@@ -242,6 +289,8 @@ export class SelectScreen {
   }
 
   back() {
+    this.buyConfirm = null;
+    if (this.phase === 'shop') { this.phase = 'mode'; return; }
     if (this.padPick && this.step > 0) { this.step = 0; return; }
     if (this.padPick) { this.padPick = false; this.game.setScene('pad'); return; }
     if (this.phase === 'mode') return this.game.setScene('device'); // volver a computadora / celular
@@ -258,6 +307,9 @@ export class SelectScreen {
       if (kb.wasPressed(m.confirm)) this.chooseMode(this.modeCursor);
       else if (kb.wasPressed(m.back)) this.back();
       return;
+    }
+    if (this.phase === 'shop') {
+      ['Digit1', 'Digit2', 'Digit3'].forEach((c, k) => { if (kb.wasPressed([c])) this.tryUpgrade(k); });
     }
     if (kb.wasPressed(m.left)) this.move(-1, 0);
     if (kb.wasPressed(m.right)) this.move(1, 0);
@@ -279,7 +331,11 @@ export class SelectScreen {
     if (this.phase === 'mode') {
       for (let i = 0; i < 4; i++) if (inside(this.modeRect(i), x, y)) return this.chooseMode(i);
       if (inside(BTN_CODE, x, y)) return this.game.codeUI.open();
+      if (inside(BTN_SHOP, x, y)) return this.openShop();
       return;
+    }
+    if (this.phase === 'shop') {
+      for (let k = 0; k < 3; k++) if (inside(BTN_UP[k], x, y)) return this.tryUpgrade(k);
     }
     if (inside(BTN_OK, x, y)) return this.confirm();
     if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
@@ -320,6 +376,27 @@ export class SelectScreen {
       this.drawModes(ctx, time);
       this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
       this.drawButton(ctx, BTN_CODE, 'CODIGO', '#c78bff');
+      this.drawButton(ctx, BTN_SHOP, `TIENDA $${coins()}`, '#5dff9a');
+      this.drawMsg(ctx);
+      return;
+    }
+    if (this.phase === 'shop') {
+      pxText(ctx, `TIENDA · TUS MONEDAS: $${coins()}`, W / 2, 34, '#5dff9a', 'center', 8);
+      this.drawCharacters(ctx, time);
+      const pages = Math.ceil(visibleCount() / PER_PAGE);
+      this.drawButton(ctx, BTN_PREV, '<', '#8da2ff');
+      this.drawButton(ctx, BTN_NEXT, '>', '#8da2ff');
+      pxText(ctx, `PAG ${Math.floor(this.cur / PER_PAGE) + 1}/${pages}`, BTN_NEXT.x - 6, 32, '#8da2ff', 'right', 8, null);
+      this.drawButton(ctx, BTN_BACK, 'VOLVER', '#8da2ff');
+      const i = this.cur;
+      const owned = isOwned(i);
+      if (!owned) this.drawButton(ctx, BTN_OK, `COMPRAR $${priceOf(i)}`, '#5dff9a');
+      const u = upgradesOf(i);
+      UPGRADES.forEach((up, k) => {
+        const lbl = u[k] >= MAX_UPGRADE ? `${up.name} MAX` : `${k + 1}) ${up.name} $${upgradePrice(u[k])}`;
+        this.drawButton(ctx, BTN_UP[k], lbl, owned ? ['#ff6a6a', '#ffb84a', '#7fd4ff'][k] : '#444a60');
+      });
+      this.drawMsg(ctx);
       return;
     }
     const boss = this.mode === 'boss';
@@ -353,6 +430,7 @@ export class SelectScreen {
       }
     }
 
+    this.drawMsg(ctx);
     this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
     const creating = this.step === this.mapStep && this.maps[this.mapIdx].create;
     this.drawButton(ctx, BTN_OK, this.step === this.mapStep ? (creating ? 'CREAR' : 'PELEAR') : BTN_OK.label);
@@ -453,6 +531,15 @@ export class SelectScreen {
     }
   }
 
+  // mensajes de la tienda (comprar, te faltan monedas...)
+  drawMsg(ctx) {
+    if (!this.msg || performance.now() > this.msg.until) return;
+    const y = GY + ROWS * (CH + GAP);
+    pxRect(ctx, GX, y, W_PANEL(), 38, '#0c0c12');
+    pxRect(ctx, GX + 1, y + 1, W_PANEL() - 2, 36, '#2a2410');
+    pxText(ctx, this.msg.text, CONFIG.WIDTH / 2, y + 14, this.msg.color, 'center', 8, null);
+  }
+
   drawCharacters(ctx, time) {
     const sel = this.cur;
     const tags = this.padPick ? ['1', '2'] : this.mode === 'party' ? ['P1', this.partyP2 === 'off' ? null : 'P2', this.partyP3 === 'off' ? null : 'P3'] : this.mode === 'boss' && !this.cpu ? ['P1', 'P1', 'P2', 'P2'] : this.mode === 'boss' ? ['1', '2'] : ['P1'];
@@ -477,6 +564,19 @@ export class SelectScreen {
         pxRect(ctx, r.x + 2, r.y + 2 + bob, 62, 11, '#b81d1d');
         pxText(ctx, 'ENEMIGO', r.x + 4, r.y + 4 + bob, '#ffffff', 'left', 8, null);
       }
+      // candado: hay que comprarlo
+      if (!isOwned(i)) {
+        pxRect(ctx, r.x, r.y + bob, r.w, r.h - 16, 'rgba(8,8,14,0.55)');
+        pxRect(ctx, r.x + r.w / 2 - 6, r.y + 16 + bob, 12, 10, '#ffd84a');
+        pxRect(ctx, r.x + r.w / 2 - 4, r.y + 10 + bob, 8, 2, '#ffd84a');
+        pxRect(ctx, r.x + r.w / 2 - 4, r.y + 10 + bob, 2, 7, '#ffd84a');
+        pxRect(ctx, r.x + r.w / 2 + 2, r.y + 10 + bob, 2, 7, '#ffd84a');
+        pxText(ctx, `$${priceOf(i)}`, r.x + r.w / 2, r.y + 30 + bob, '#ffd84a', 'center', 8, null);
+      } else if (this.phase === 'shop') {
+        const u = upgradesOf(i);
+        const tot = u[0] + u[1] + u[2];
+        if (tot) { pxRect(ctx, r.x + 2, r.y + 2 + bob, 30, 11, '#1f7a3a'); pxText(ctx, `+${tot}`, r.x + 17, r.y + 4 + bob, '#ffffff', 'center', 8, null); }
+      }
       // marcas de los personajes ya elegidos
       for (let k = 0; k < this.step && k < tags.length; k++) {
         if (this.picks[k] !== i || !tags[k]) continue;
@@ -492,6 +592,22 @@ export class SelectScreen {
     pxRect(ctx, GX + 1, y + 1, W_PANEL() - 2, 36, '#1a1f38');
     pxText(ctx, ch.name.toUpperCase(), GX + 6, y + 4, ch.role !== 'enemigo' ? '#ffffff' : '#ff6a6a', 'left', 8);
     const lines = wrap(`PODERES: ${ch.powers.join(' · ')}`, 73);
+    if (this.phase === 'shop') {
+      // tienda: precio o mejoras de este personaje
+      const owned = isOwned(sel);
+      pxText(ctx, owned ? 'TUYO' : `PRECIO $${priceOf(sel)}`, GX + W_PANEL() - 6, y + 4, owned ? '#5dff9a' : '#ffd84a', 'right', 8);
+      const u = upgradesOf(sel);
+      UPGRADES.forEach((up, k) => {
+        const bx = GX + 6 + k * 200;
+        pxText(ctx, `${up.name} +${Math.round(up.per * 100 * u[k])}%`, bx, y + 17, '#cfd6ff', 'left', 8, null);
+        for (let q = 0; q < MAX_UPGRADE; q++) pxRect(ctx, bx + 104 + q * 14, y + 18, 11, 7, q < u[k] ? ['#ff6a6a', '#ffb84a', '#7fd4ff'][k] : '#2a2f4a');
+      });
+      return;
+    }
+    if (!isOwned(sel) && this.needsOwn()) {
+      pxText(ctx, `BLOQUEADO · CUESTA $${priceOf(sel)} · TENES $${coins()} (ELEGIR = COMPRAR)`, GX + 6, y + 15, '#ffd84a', 'left', 8, null);
+      return;
+    }
     lines.slice(0, 2).forEach((l, i) => pxText(ctx, l, GX + 6, y + 15 + i * 10, '#cfd6ff', 'left', 8, null));
   }
 

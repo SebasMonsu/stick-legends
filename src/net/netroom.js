@@ -5,6 +5,7 @@ import { CHARACTERS } from '../characters/index.js';
 import { CONFIG } from '../config.js';
 import { createPeerRoom } from './peerroom.js';
 import { myLevel, addXp } from '../game/levels.js';
+import { upgradesOf } from '../game/shop.js';
 
 // JUGAR EN RED (salas con código) usando la capacidad "room" de la página.
 //  - La compu que pelea es la ANFITRIONA: crea una sala con un código de 4 números.
@@ -150,6 +151,8 @@ export class NetRoom {
       this.peerToken.set(p.peer, token);
       const pick = Number.isInteger(pr.pick) && pr.pick >= 0 && pr.pick < CHARACTERS.length ? pr.pick : null;
       pl.pick = pick;
+      // mejoras compradas en el celular para sus 2 personajes
+      pl.up = Array.isArray(pr.up) ? pr.up.slice(0, 2).map((u) => (Array.isArray(u) ? u.slice(0, 3).map((x) => Math.max(0, Math.min(5, x | 0))) : [0, 0, 0])) : [];
       pl.pick2 = Number.isInteger(pr.pick2) && pr.pick2 >= 0 && pr.pick2 < CHARACTERS.length ? pr.pick2 : null;
       pl.num = Number.isInteger(pr.num) ? pr.num : null;
       pl.lv = Number.isInteger(pr.lv) ? Math.max(1, Math.min(999, pr.lv)) : 1;
@@ -261,10 +264,11 @@ export class NetRoom {
       if (kb.wasPressed(codes(btn))) this.counts[i] = (this.counts[i] + 1) % 1000;
     });
     const msg = { h, c: this.counts };
-    const key = JSON.stringify(msg) + this.pick + ':' + this.pick2 + ':' + this.wantNum + ':' + myLevel();
+    const up = [this.pick, this.pick2].map((i) => (i !== null ? upgradesOf(i) : [0, 0, 0]));
+    const key = JSON.stringify(msg) + JSON.stringify(up) + this.pick + ':' + this.pick2 + ':' + this.wantNum + ':' + myLevel();
     if (!force && key === this.lastSent) return;
     this.lastSent = key;
-    this.named.presence({ role: 'pad', id: this.token, pick: this.pick, pick2: this.pick2, num: this.wantNum, lv: myLevel(), in: msg }).catch(() => {});
+    this.named.presence({ role: 'pad', id: this.token, pick: this.pick, pick2: this.pick2, up, num: this.wantNum, lv: myLevel(), in: msg }).catch(() => {});
   }
 
   // ---------------------------------------------------------------- cada tick

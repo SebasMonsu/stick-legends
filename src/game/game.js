@@ -1,6 +1,7 @@
 import { CONFIG, BASE_WORLD_WIDTH, setWorldWidth, worldWidthFor } from '../config.js';
 import { widenStage } from '../stages/wide.js';
 import { myLevel, addXp } from './levels.js';
+import { applyUpgrades, upgradesOf } from './shop.js';
 import { Camera } from '../engine/camera.js';
 import { Keyboard } from '../input/keyboard.js';
 import { BINDINGS, ALL_GAME_KEYS } from '../input/bindings.js';
@@ -135,6 +136,8 @@ export class Game {
     this.stage = new Stage(def, img);
     this.level = new Level(def.geometry);
     this.fighters = [this.createFighter(0), this.createFighter(1)];
+    if (first) this.fighters[1].netToken = first.token;
+    this.applyAllUpgrades();
     if (this.touch) this.touch.setFighter(this.fighters[0].def);
     this.wins = [0, 0];
     this.round = 1;
@@ -208,6 +211,7 @@ export class Game {
     this.fighters = [...players, boss];
     this.reserve = this.reserves[0]; // (compatibilidad con el HUD)
     this.boss = boss;
+    this.applyAllUpgrades();
     if (this.touch) this.touch.setFighter(p1.def);
     this.wins = [0, 0];
     this.round = 1;
@@ -331,6 +335,7 @@ export class Game {
       f.netToken = e.token || null;
       return f;
     });
+    this.applyAllUpgrades();
     if (this.touch) this.touch.setFighter(this.fighters[0].def);
     this.wins = new Array(n).fill(0);
     this.round = 1;
@@ -356,6 +361,22 @@ export class Game {
     if (local.length && this.roundState !== 'fight') return local;
     const others = fs.filter((f) => !f.isKO);
     return others.length ? others : fs;
+  }
+
+  // ---- TIENDA: mejoras compradas (las de esta compu para sus jugadores; las de cada celular para el suyo)
+  applyAllUpgrades() {
+    const all = [...this.fighters, ...((this.reserves || []).filter(Boolean))];
+    for (const f of all) {
+      if (f.def.boss) continue;
+      const i = CHARACTERS.indexOf(f.def);
+      if (i < 0) continue;
+      if (f.netToken) {
+        const pl = this.net.players.get(f.netToken);
+        if (!pl || !pl.up) continue;
+        const k = i === pl.pick ? 0 : i === pl.pick2 ? 1 : -1;
+        if (k >= 0) applyUpgrades(f, pl.up[k]);
+      } else if (this.controllers.includes(f.controller)) applyUpgrades(f, upgradesOf(i));
+    }
   }
 
   // ---- NIVELES: el nivel de cada luchador (J1 = esta compu; celulares = el suyo)
