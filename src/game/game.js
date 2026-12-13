@@ -5,7 +5,7 @@ import { applyUpgrades, upgradesOf } from './shop.js';
 import { Camera } from '../engine/camera.js';
 import { Keyboard } from '../input/keyboard.js';
 import { BINDINGS, ALL_GAME_KEYS } from '../input/bindings.js';
-import { KeyboardController, CpuController } from '../input/controllers.js';
+import { KeyboardController, CpuController, emptyIntent } from '../input/controllers.js';
 import { GamepadInput } from '../input/gamepad.js';
 import { CHARACTERS } from '../characters/index.js';
 import { buildBosses } from '../characters/boss.js';
@@ -121,6 +121,7 @@ export class Game {
   // def = definición del escenario (uno del juego o uno creado en el editor)
   startMatch(p1, p2, def, cpu) {
     if (typeof def === 'number') def = STAGES[def];
+    this.practice = false;
     setWorldWidth(BASE_WORLD_WIDTH);
     // si hay un celular conectado, juega como Jugador 2 con el personaje que eligió
     const first = this.net.online[0];
@@ -152,6 +153,7 @@ export class Game {
   // picks: [p1, p1Reserva] o [p1, p1Reserva, p2, p2Reserva]
   startBoss(picks, def, twoPlayers, bossCount = 5) {
     if (typeof def === 'number') def = STAGES[def];
+    this.practice = false;
     twoPlayers = twoPlayers && !this.isMobile;
     const img = def === STAGES[0] ? this.assets.getImage('background') : null;
     this.matchType = 'boss';
@@ -273,7 +275,7 @@ export class Game {
   // un celular se conectó o se fue: actualiza los controles de los luchadores
   refreshControllers() {
     const all = [...(this.fighters || []), ...((this.reserves || []).filter(Boolean))];
-    if (this.matchType === 'party') return; // en FIESTA cada luchador ya tiene su control fijo
+    if (this.matchType === 'party' || this.practice) return; // en FIESTA (y en la prueba) cada luchador ya tiene su control fijo
     for (const f of all) {
       if (f.def.boss || f.slot === 0) continue;
       if (this.matchType === 'boss' && f.slot > 1) continue; // celulares: control fijo
@@ -287,6 +289,7 @@ export class Game {
   // después, cada celular conectado a la sala con el personaje que eligió ahí.
   startParty(picks, def) {
     if (typeof def === 'number') def = STAGES[def];
+    this.practice = false;
     const sel = this.select;
     const cpu = () => { const c = new CpuController(); c.isCpu = true; return c; };
     // número de jugador de cada uno (J1 = esta compu; los celulares eligen su número al unirse)
@@ -363,6 +366,23 @@ export class Game {
     return others.length ? others : fs;
   }
 
+  // ---- MODO PRUEBA: probar cualquier personaje (aunque no lo tengas) contra un muñeco quieto.
+  // No se gana dinero ni experiencia.
+  startPractice(charIndex) {
+    this.startMatch(charIndex, 0, STAGES[0], true);
+    this.practice = true;
+    const base = CHARACTERS[0];
+    const dummyDef = {
+      ...base, id: 'muneco', name: 'Muñeco de prueba', shortName: 'MUÑECO', accessories: [],
+      colors: { ...base.colors, body: '#c8a870', bodyBack: '#a0844c', accent: '#8a6a3a', accent2: '#e8d8a8' },
+      stats: { ...base.stats, maxHealth: 150 },
+    };
+    const still = { isCpu: true, getIntent: () => emptyIntent() }; // no se mueve ni ataca
+    const mid = CONFIG.WORLD_WIDTH / 2;
+    this.fighters[1] = new Fighter({ character: dummyDef, sheet: null, controller: still, x: mid + 90, facing: -1, slot: 1 });
+    this.startRound();
+  }
+
   // ---- TIENDA: mejoras compradas (las de esta compu para sus jugadores; las de cada celular para el suyo)
   applyAllUpgrades() {
     const all = [...this.fighters, ...((this.reserves || []).filter(Boolean))];
@@ -388,7 +408,7 @@ export class Game {
 
   // experiencia para un luchador: J1 la guarda acá; a los celulares se la manda la sala
   giveXp(f, n) {
-    if (!f || f.def.boss) return;
+    if (!f || f.def.boss || this.practice) return; // en MODO PRUEBA no se gana nada
     if (f.netToken) {
       this.net.xpEarned[f.netToken] = (this.net.xpEarned[f.netToken] || 0) + n;
     } else if (f.controller === this.controllers[0]) {
@@ -438,7 +458,8 @@ export class Game {
     setWorldWidth(BASE_WORLD_WIDTH);
     this.net.slotOf = {};
     this.select.step = 0;
-    this.select.phase = 'mode';
+    this.select.phase = this.practice ? 'shop' : 'mode'; // de la prueba se vuelve a la tienda
+    this.practice = false;
     this.setScene('select');
   }
 
@@ -583,7 +604,7 @@ export class Game {
         this.camera.addShake(8);
       }
     } else if (this.roundState === 'ko' && --this.roundTimer <= 0) {
-      if (this.wins.some((w) => w >= CONFIG.ROUNDS_TO_WIN)) this.backToMenu();
+      if (this.wins.some((w) => w >= CONFIG.ROUNDS_TO_WIN) && !this.practice) this.backToMenu();
       else {
         this.round++;
         this.startRound();

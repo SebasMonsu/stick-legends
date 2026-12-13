@@ -1,4 +1,6 @@
 import { tryCode } from '../characters/index.js';
+import { redeemCode } from '../game/shop.js';
+import { addXp } from '../game/levels.js';
 
 // Ventana para escribir CÓDIGOS SECRETOS (desbloquean personajes).
 export class CodeUI {
@@ -41,6 +43,14 @@ export class CodeUI {
 
   submit() {
     const ch = tryCode(this.input.value);
+    const r = ch ? null : redeemCode(this.input.value);
+    if (r) {
+      if (r.xp) addXp(r.xp);
+      const bad = r.text.startsWith('YA ');
+      this.msg.style.color = bad ? '#ffd84a' : '#5dff9a';
+      this.msg.textContent = r.text;
+      return;
+    }
     if (!ch) {
       this.msg.style.color = '';
       this.msg.textContent = 'Codigo incorrecto';

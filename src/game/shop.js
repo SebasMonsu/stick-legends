@@ -18,6 +18,7 @@ try {
     data.coins = Math.max(0, Number(raw.coins) || 0);
     data.owned = Array.isArray(raw.owned) ? raw.owned.filter((x) => typeof x === 'string') : [];
     data.up = raw.up && typeof raw.up === 'object' ? raw.up : {};
+    data.codes = Array.isArray(raw.codes) ? raw.codes.filter((x) => typeof x === 'string') : [];
   }
 } catch { /* nada */ }
 
@@ -98,4 +99,52 @@ export function applyUpgrades(f, levels) {
   f.stats = { ...f.stats, maxHealth: b.maxHealth, strength: b.strength, walkSpeed: b.walkSpeed, dashSpeed: b.dashSpeed, flySpeed: b.flySpeed };
   f.health = b.maxHealth;
   f.displayHealth = f.health;
+}
+
+// ===================== CÓDIGOS (se escriben en el botón CODIGO del menú) =====================
+const PACKS = {
+  PIEDRAS: ['rubi', 'zafiro', 'esmeralda', 'diamante', 'obsidiana', 'ambar', 'perla', 'bronce', 'plata', 'oro'],
+  ESPACIO: ['astronauta', 'alien', 'cometa', 'meteoro', 'nebulosa', 'eclipse', 'aurora', 'solar', 'lunar', 'estelar', 'piloto-espacial'],
+  FANTASIA: ['mago', 'hada', 'bruja', 'elfa', 'enano', 'ogro', 'genio', 'duende', 'druida', 'paladin', 'hechicera'],
+  ENEMIGO: ['sombra'],
+};
+const MONEY = { MONEDAS: 300, RICO: 1000, MILLONARIO: 5000 };
+
+function unlockIds(ids) {
+  let n = 0;
+  for (const id of ids) {
+    if (CHARACTERS.some((c) => c.id === id) && !data.owned.includes(id)) { data.owned.push(id); n++; }
+  }
+  return n;
+}
+
+// devuelve { text, xp } si el código existe, o null
+export function redeemCode(raw) {
+  const code = String(raw || '').trim().toUpperCase();
+  data.codes = Array.isArray(data.codes) ? data.codes : [];
+  const once = () => {
+    if (data.codes.includes(code)) return false;
+    data.codes.push(code);
+    return true;
+  };
+  let out = null;
+  if (MONEY[code]) {
+    if (!once()) return { text: 'YA USASTE ESTE CODIGO EN ESTE DISPOSITIVO' };
+    data.coins += MONEY[code];
+    out = { text: `¡GANASTE $${MONEY[code]}!` };
+  } else if (PACKS[code]) {
+    const n = unlockIds(PACKS[code]);
+    out = { text: n ? `¡DESBLOQUEASTE ${n} PERSONAJE${n === 1 ? '' : 'S'}!` : 'YA TENIAS TODOS ESOS PERSONAJES' };
+  } else if (code === 'TODOS') {
+    const n = unlockIds(CHARACTERS.filter((c) => !c.secret).map((c) => c.id));
+    out = { text: `¡TODOS LOS PERSONAJES DESBLOQUEADOS! (${n} NUEVOS)` };
+  } else if (code === 'SUPERHEROE') {
+    data.up['heroe-capa'] = UPGRADES.map(() => MAX_UPGRADE);
+    out = { text: '¡EL HEROE TIENE TODAS LAS MEJORAS AL MAXIMO!' };
+  } else if (code === 'NIVEL') {
+    if (!once()) return { text: 'YA USASTE ESTE CODIGO EN ESTE DISPOSITIVO' };
+    out = { text: '¡+500 DE EXPERIENCIA (Y $500)!', xp: 500 };
+  }
+  if (out) save();
+  return out;
 }

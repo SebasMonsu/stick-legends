@@ -283,6 +283,10 @@ export class Hud {
       }
     }
     if (game.paused) pxText(ctx, 'PAUSA', cx, mid, '#ffffff', 'center', 24);
+    if (game.practice) {
+      pxRect(ctx, cx - 170, 58, 340, 14, 'rgba(12,12,18,0.8)');
+      pxText(ctx, 'MODO PRUEBA · NO GANAS DINERO · ESC: VOLVER', cx, 61, '#5dff9a', 'center', 8, null);
+    }
 
     this.drawHelp(ctx, game);
   }

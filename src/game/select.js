@@ -34,6 +34,7 @@ const BTN_CPU = { x: CONFIG.WIDTH / 2 - 80, y: 330, w: 160, h: 22 };
 const BTN_EDIT = { x: CONFIG.WIDTH / 2 - 112, y: 330, w: 104, h: 22 };
 const BTN_CODE = { x: CONFIG.WIDTH - 104, y: 330, w: 92, h: 22 };
 const BTN_DEL = { x: CONFIG.WIDTH / 2 + 8, y: 330, w: 104, h: 22 };
+const BTN_TRY = { x: 58, y: 28, w: 96, h: 18 };
 const BTN_SHOP = { x: CONFIG.WIDTH - 208, y: 330, w: 96, h: 22 };
 // botones de mejoras en la TIENDA (vida, fuerza, velocidad)
 const BTN_UP = [0, 1, 2].map((k) => ({ x: 112 + k * 140, y: 330, w: 136, h: 22 }));
@@ -214,7 +215,7 @@ export class SelectScreen {
   tryBuy(i) {
     const ch = CHARACTERS[i];
     const p = priceOf(i);
-    if (coins() < p) { this.buyConfirm = null; return this.say(`${ch.shortName.toUpperCase()} CUESTA $${p} · TE FALTAN $${p - coins()} (GANALAS PELEANDO)`, '#ff9a8a'); }
+    if (coins() < p) { this.buyConfirm = null; return this.say(`${ch.shortName.toUpperCase()} CUESTA $${p} · TE FALTAN $${p - coins()} · PROBALO EN LA TIENDA`, '#ff9a8a'); }
     if (this.buyConfirm !== i) {
       this.buyConfirm = i;
       return this.say(`¿COMPRAR ${ch.shortName.toUpperCase()} POR $${p}? TOCA DE NUEVO PARA COMPRAR`);
@@ -310,6 +311,7 @@ export class SelectScreen {
     }
     if (this.phase === 'shop') {
       ['Digit1', 'Digit2', 'Digit3'].forEach((c, k) => { if (kb.wasPressed([c])) this.tryUpgrade(k); });
+      if (kb.wasPressed(['KeyT'])) return this.game.startPractice(this.cur);
     }
     if (kb.wasPressed(m.left)) this.move(-1, 0);
     if (kb.wasPressed(m.right)) this.move(1, 0);
@@ -336,6 +338,7 @@ export class SelectScreen {
     }
     if (this.phase === 'shop') {
       for (let k = 0; k < 3; k++) if (inside(BTN_UP[k], x, y)) return this.tryUpgrade(k);
+      if (inside(BTN_TRY, x, y)) return this.game.startPractice(this.cur);
     }
     if (inside(BTN_OK, x, y)) return this.confirm();
     if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
@@ -388,6 +391,7 @@ export class SelectScreen {
       this.drawButton(ctx, BTN_NEXT, '>', '#8da2ff');
       pxText(ctx, `PAG ${Math.floor(this.cur / PER_PAGE) + 1}/${pages}`, BTN_NEXT.x - 6, 32, '#8da2ff', 'right', 8, null);
       this.drawButton(ctx, BTN_BACK, 'VOLVER', '#8da2ff');
+      this.drawButton(ctx, BTN_TRY, 'PROBAR (T)', '#ffd84a');
       const i = this.cur;
       const owned = isOwned(i);
       if (!owned) this.drawButton(ctx, BTN_OK, `COMPRAR $${priceOf(i)}`, '#5dff9a');

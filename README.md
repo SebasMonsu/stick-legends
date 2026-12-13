@@ -218,3 +218,23 @@ El nivel aparece en el menú (con su barra), sobre la cabeza de cada jugador (`J
   - **VELOC**: +6% de velocidad por nivel.
   - Cada mejora llega hasta el nivel 5. Cuesta 60, 120, 180, 240 y 300. Teclas 1, 2 y 3, o tocando los botones.
 - Los rivales de la CPU pueden ser cualquier personaje. Los celulares usan sus propias compras y mejoras.
+
+### Probar personajes
+
+En la TIENDA, el botón **PROBAR (T)** te deja jugar con cualquier personaje, aunque no lo tengas, contra un **muñeco quieto**. En el modo prueba no ganás dinero ni experiencia. Con Esc volvés a la tienda.
+
+### Códigos (botón CODIGO del menú)
+
+| Código | Qué hace |
+|---|---|
+| `MONEDAS` | +$300 (una vez por dispositivo) |
+| `RICO` | +$1000 (una vez) |
+| `MILLONARIO` | +$5000 (una vez) |
+| `NIVEL` | +500 de experiencia y $500 (una vez) |
+| `PIEDRAS` | desbloquea los 10 personajes de piedras preciosas |
+| `ESPACIO` | desbloquea 11 personajes del espacio |
+| `FANTASIA` | desbloquea 11 personajes de fantasía |
+| `ENEMIGO` | desbloquea a la Entidad Oscura (Sombra) |
+| `SUPERHEROE` | el Héroe con todas las mejoras al máximo |
+| `TODOS` | desbloquea todos los personajes |
+| `INMORTAL` | el personaje secreto Inmortal |
