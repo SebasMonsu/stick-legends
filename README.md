@@ -239,6 +239,7 @@ En la TIENDA, el botón **PROBAR (T)** te deja jugar con cualquier personaje, au
 | `TODOS` | desbloquea todos los personajes |
 | `INMORTAL` | el personaje secreto Inmortal |
 | `NACHO` | el personaje secreto Nacho: naranja, bajito y muy fuerte; tira nachos y el que recibe se queda quieto comiendo nachos sin poder atacar |
+| `EUTANASIO` | el personaje secreto Eutanasio: una persona con orejas de conejo (con su nombre arriba). E tira zanahorias. Q, después de 5 segundos de pelea, muestra en todas las pantallas cómo se come una zanahoria dorada brillante y se vuelve un CONEJO GIGANTE (gordito, una oreja, ojos rojos brillantes) que aplasta al caminar: el rival queda bajito y aplastado. El mapa se agranda y se vuelve negro con fuego y zanahorias cayendo; en la ronda siguiente todo vuelve a la normal |
 
 ## Celular o computadora: automático
 

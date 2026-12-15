@@ -45,6 +45,9 @@ export class Stage {
     }
   }
 
-  drawBack(ctx, camX, time) { this.drawLayers(ctx, this.back, camX, time); }
+  drawBack(ctx, camX, time) {
+    this.drawLayers(ctx, this.back, camX, time);
+    if (this.def.animate) this.def.animate(ctx, camX, time); // fondo animado (fuego del conejo)
+  }
   drawFront(ctx, camX, time) { this.drawLayers(ctx, this.front, camX, time); }
 }

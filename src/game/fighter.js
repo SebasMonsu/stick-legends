@@ -69,6 +69,8 @@ export class Fighter {
     this.plane = 0;             // ticks en avión
     this.frozen = 0;            // ticks congelado (burbuja del tiempo)
     this.eating = 0;            // ticks comiendo nachos (no se mueve ni ataca)
+    this.squashed = 0;          // ticks aplastado por el conejo gigante (queda bajito)
+    this.stompCd = 0;
     this.shield = 0;            // ticks de escudo (bloquea golpes)
     this.poison = null;         // { ticks, dmg, color } daño en el tiempo
     this.noGravity = false;
@@ -193,8 +195,10 @@ export class Fighter {
       return;
     }
     if (this.eating > 0) this.eating--;
+    if (this.squashed > 0) this.squashed--;
+    if (this.stompCd > 0) this.stompCd--;
     // comiendo nachos: se queda quieto y no puede atacar
-    const inp = world.inputLocked || this.eating > 0 ? emptyIntent() : this.controller.getIntent(this, world);
+    const inp = world.inputLocked || this.eating > 0 || this.squashed > 200 ? emptyIntent() : this.controller.getIntent(this, world);
     this.lastIntent = inp;
     this.jumpHeld = inp.jumpHeld;
     this.stateTicks++;

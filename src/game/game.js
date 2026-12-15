@@ -26,10 +26,12 @@ import { JoinUI } from '../net/joinui.js';
 import { CodeUI } from '../input/codeui.js';
 import { DrawPad } from '../input/drawpad.js';
 import { isTouchDevice } from '../input/touch.js';
-import { resolveHits, separateFighters } from '../combat/combat.js';
+import { resolveHits, separateFighters, applyHit } from '../combat/combat.js';
 import { drawFighter } from '../render/fighterRenderer.js';
 import { atmosphere } from '../render/light.js';
 import { pxText } from '../render/pixel.js';
+import { drawBunnyCutscene, CUTSCENE_TICKS } from '../render/bunny.js';
+import { bunnyStageDef } from '../stages/bunny.js';
 
 // ¿es un celular o tablet? (pantalla táctil sin mouse, o el navegador dice que es un móvil)
 function detectMobile() {
@@ -452,7 +454,89 @@ export class Game {
     });
   }
 
+  // ---- EUTANASIO: animación de la zanahoria dorada y después el CONEJO GIGANTE
+  startBunny(f) {
+    if (this.cutscene || f.giant) return;
+    f.bunnyUsed = true;
+    this.cutscene = { f, t: 0 };
+  }
+
+  makeGiantBunny(f) {
+    if (!this.preBunny) this.preBunny = { stage: this.stage, level: this.level, ww: CONFIG.WORLD_WIDTH };
+    const oldW = CONFIG.WORLD_WIDTH;
+    const newW = Math.min(3000, Math.round(oldW * 1.6));
+    setWorldWidth(newW);
+    const def = bunnyStageDef();
+    this.stage = new Stage(def);
+    this.level = new Level(def.geometry);
+    this.level.dynamic = [];
+    this.projectiles.clear();
+    this.portals.clearAll();
+    const k = newW / oldW;
+    for (const x of this.fighters) { x.x = Math.max(CONFIG.STAGE_LEFT + 20, Math.min(CONFIG.STAGE_RIGHT - 20, x.x * k)); x.y = CONFIG.GROUND_Y; x.vy = 0; }
+    f.normalDef = f.def;
+    f.normalBase = f.baseStats;
+    f.giant = true;
+    f.def = { ...f.def, body: { w: 64, h: 120 }, renderScale: 4.5, nameTag: null };
+    f.baseStats = { ...f.baseStats, walkSpeed: 150, strength: (f.baseStats.strength || 1) * 1.6, damageTaken: 0.5, jumpVelocity: 420, airJumps: 0, weight: 4 };
+    f.stats = { ...f.stats, ...f.baseStats, maxHealth: f.stats.maxHealth };
+    f.health = Math.min(f.stats.maxHealth, f.health + 40);
+    f.move = null;
+    f.setState('idle');
+    f.invuln = 60;
+    const c = f.center;
+    this.effects.explosion(c.x, c.y, 80);
+    this.effects.text(c.x, c.y - 140, '¡EUTANASIO GIGANTE!', '#ff3a2a');
+    this.camera.addShake(12);
+    this.screenFlash = 6;
+    this.camera.snap(this.cameraTargets());
+  }
+
+  // vuelve todo a la normal (nueva ronda / nueva pelea)
+  undoBunny() {
+    this.cutscene = null;
+    for (const f of this.fighters) {
+      if (f.giant) { f.def = f.normalDef; f.baseStats = f.normalBase; f.giant = false; }
+      f.bunnyUsed = false;
+    }
+    // (si ya se armó otro escenario para una pelea nueva, no se toca)
+    if (this.preBunny && this.stage && this.stage.def.bunny) {
+      setWorldWidth(this.preBunny.ww);
+      this.stage = this.preBunny.stage;
+      this.level = this.preBunny.level;
+    }
+    this.preBunny = null;
+  }
+
+  // el conejo gigante aplasta a los que pisa al caminar
+  bunnyStomps() {
+    for (const g of this.fighters) {
+      if (!g.giant || g.isKO) continue;
+      const moving = Math.abs(g.vx) > 30;
+      if (moving && g.onGround && Math.floor(this.time * 60) % 20 === 0) {
+        this.effects.dust(g.x - g.facing * 30, CONFIG.GROUND_Y, 8, -g.facing);
+        this.camera.addShake(2);
+      }
+      const gb = g.hurtbox;
+      for (const t of this.fighters) {
+        if (t === g || t.team === g.team || t.isKO || t.stompCd > 0 || t.def.immortal) continue;
+        const tb = t.hurtbox;
+        if (!(tb.x < gb.x + gb.w + 6 && tb.x + tb.w > gb.x - 6 && tb.y < gb.y + gb.h && tb.y + tb.h > gb.y)) continue;
+        if (!moving && g.onGround && !(g.vy > 0)) continue;
+        t.stompCd = 50;
+        const dir = t.x >= g.x ? 1 : -1;
+        if (applyHit(g, t, { damage: 8, knockback: { x: 60, y: 0 }, hitstun: 30, hitstop: 4, shake: 6 }, this, t.x, CONFIG.GROUND_Y - 10, dir)) {
+          t.squashed = Math.max(t.squashed, t.def.boss ? 120 : 240);
+          this.effects.groundSlam(t.x, CONFIG.GROUND_Y);
+          this.effects.text(t.x, CONFIG.GROUND_Y - 40, '¡PLAF!', '#ffd8e8');
+        }
+      }
+    }
+  }
+
   startRound() {
+    this.undoBunny();
+    this.fightTicks = 0;
     this.roundIntroText = null;
     this.fighters.forEach((f) => f.reset());
     this.level.dynamic = [];
@@ -468,6 +552,7 @@ export class Game {
 
   backToMenu() {
     this.paused = false;
+    this.undoBunny();
     setWorldWidth(BASE_WORLD_WIDTH);
     this.net.slotOf = {};
     this.select.step = 0;
@@ -551,6 +636,16 @@ export class Game {
   step(dt) {
     if (this.screenFlash > 0) this.screenFlash--;
     if (this.impact && this.impact.ticks > 0) this.impact.ticks--;
+    // animación de Eutanasio: todo se queda quieto mientras se come la zanahoria dorada
+    if (this.cutscene) {
+      if (++this.cutscene.t >= CUTSCENE_TICKS) {
+        const f = this.cutscene.f;
+        this.cutscene = null;
+        if (this.fighters.includes(f) && !f.isKO) this.makeGiantBunny(f);
+      }
+      return;
+    }
+    if (this.roundState === 'fight') this.fightTicks = (this.fightTicks || 0) + 1;
     this.camera.update(this.cameraTargets());
 
     // "hitstop": congelamos a los luchadores unos frames al impactar,
@@ -577,6 +672,7 @@ export class Game {
     for (const f of this.fighters) f.depenetrate(this);
     this.portals.update(this);
     resolveHits(this.fighters, this);
+    this.bunnyStomps();
     this.projectiles.update(dt, this);
     this.effects.update(dt);
     this.updateRound();
@@ -784,6 +880,7 @@ export class Game {
     }
     if (this.impact && this.impact.ticks > 0) this.drawImpactFrame(ctx, camX);
     this.hud.draw(ctx, this);
+    if (this.cutscene) drawBunnyCutscene(ctx, this.cutscene.t, this.cutscene.f.def, this.time);
     if (this.levelUpUntil > this.time) pxText(ctx, `¡SUBISTE A NIVEL ${this.levelUpTo}!`, CONFIG.WIDTH / 2, 96, '#5dff9a', 'center', 16, '#0c3a1c');
     this.drawFocusHint(ctx);
   }

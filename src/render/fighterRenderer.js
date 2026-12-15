@@ -1,6 +1,7 @@
 import { Animator } from '../engine/animator.js';
 import { drawStickmanHD } from './stickman.js';
 import { pxRing, pxRect, pxText } from './pixel.js';
+import { drawGiantBunny } from './bunny.js';
 import { softShadow, glow } from './light.js';
 import { drawCharge } from '../powers/megalaser.js';
 
@@ -83,12 +84,23 @@ export function drawFighter(ctx, f, globalTime, world) {
   const fullyInvisible = f.invisible > 0 && world && !world.cpuEnabled;
   if (f.invisible > 0) alpha = f.invisible < 40 && Math.floor(globalTime * 15) % 2 ? 0.5 : Math.floor(globalTime * 4) % 5 === 0 ? 0.14 : 0.07;
   if (fullyInvisible && f.invisible >= 40) return;
-  withFrame(ctx, f.x, f.y, f.G.angle, () => {
+  if (f.giant) {
+    // EUTANASIO convertido en conejo gigante
+    const moving = Math.abs(f.vx || 0) > 30 || anim === 'walk' || anim === 'run';
+    drawGiantBunny(ctx, f.x, f.y, f.facing, globalTime, { height: 150, moving, flash: f.flash > 0, alpha });
+  } else withFrame(ctx, f.x, f.y, f.G.angle, () => {
+    // aplastado por el conejo gigante: queda bajito y ancho
+    if (f.squashed > 0) ctx.scale(1.35, 0.35);
     drawPose(ctx, f, anim, f.anim.time, progress, {
       facing: f.facing, alpha, flash: f.flash > 0, vx: f.vx, globalTime, fighter: f, hidden: f.hidden,
     });
     drawSmear(ctx, f);
   });
+  // nombre arriba de la cabeza (Eutanasio)
+  if (f.def.nameTag && !f.isKO && !(f.invisible > 0)) {
+    const b = f.hurtbox;
+    pxText(ctx, f.def.nameTag, Math.round(f.x), Math.round(b.y - 14 + Math.sin(globalTime * 3) * 1.5), '#ffd8e8', 'center', 8, '#3a2a4a');
+  }
   // carga del mega láser de los jefes
   drawCharge(ctx, f, globalTime);
   // aura de la segunda forma de los jefes

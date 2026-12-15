@@ -187,12 +187,14 @@ export class NetRoom {
     const def = g.stage && g.stage.def;
     const base = def && (def.baseDef || def);
     let st = STAGES.indexOf(base);
-    if (st < 0 && base && base.custom) {
+    if (def && def.bunny) st = 'bunny'; // escenario negro con fuego del conejo gigante
+    if (st === -1 && base && base.custom) {
       st = { th: def.themeIndex | 0, pc: (base.pieces || []).slice(0, 30).map((q) => [q.x, q.y, q.w, q.h, q.oneWay ? 1 : 0, q.type === 'spikes' ? 1 : q.type === 'bounce' ? 2 : 0]) };
     }
     const f = g.fighters.map((x) => {
       const flags = (x.flash > 0 ? 1 : 0) | (x.invisible > 0 ? 2 : 0) | (x.shield > 0 ? 4 : 0) | (x.frozen > 0 ? 8 : 0)
-        | (x.phase2 ? 16 : 0) | (x.riding > 0 ? 32 : 0) | (x.plane > 0 ? 64 : 0) | (x.eating > 0 ? 128 : 0);
+        | (x.phase2 ? 16 : 0) | (x.riding > 0 ? 32 : 0) | (x.plane > 0 ? 64 : 0) | (x.eating > 0 ? 128 : 0)
+        | (x.giant ? 256 : 0) | (x.squashed > 0 ? 512 : 0);
       return [x.def.id, Math.round(x.x), Math.round(x.y), x.facing, GMAP[x.grav] || 'd', x.animName(), +x.anim.time.toFixed(2),
         x.move ? +x.moveProgress.toFixed(2) : -1, Math.round(x.health), x.stats.maxHealth, flags, x.slot, Math.round(x.energy),
         x.weapon || 0, x.hidden && x.hidden.size ? [...x.hidden].join(',') : 0, x.playerNum || x.slot + 1, x.level || 0];
@@ -216,6 +218,8 @@ export class NetRoom {
       cx: g.camera.viewX, ww: CONFIG.WORLD_WIDTH, st, rs: g.roundState, rt: g.roundTimer, rd: g.round, w: g.wins, mt: g.matchType,
       bi: g.bossIndex || 0, tp: g.twoPlayers ? 1 : 0, f, p, fx: (this.fx || []).slice(-14), dy, po,
     };
+    // animación de la zanahoria dorada (se ve en todas las pantallas)
+    if (g.cutscene) snap.cs = [g.cutscene.t, g.fighters.indexOf(g.cutscene.f)];
     if (JSON.stringify(snap).length > 3300) snap.fx = snap.fx.slice(-5);
     if (JSON.stringify(snap).length > 3300) snap.dy = snap.dy.slice(0, 4);
     if (JSON.stringify(snap).length > 3300) snap.p = [];

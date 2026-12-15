@@ -92,6 +92,7 @@ import granjero from './granjero.js';
 import { PACK100 } from './pack100.js';
 import inmortal from './inmortal.js';
 import nacho from './nacho.js';
+import eutanasio from './eutanasio.js';
 
 export const CHARACTERS = [
   heroeCapa, angel, vaquero, ninjaLapiz, explorador, portales,
@@ -112,6 +113,7 @@ export const CHARACTERS = [
   // SECRETOS: siempre al final; solo aparecen en el menú con su código
   inmortal,
   nacho,
+  eutanasio,
 ];
 
 // cuántos personajes NO secretos hay (los secretos van todos al final)
@@ -120,7 +122,7 @@ export const randomNormalIndex = () => Math.floor(Math.random() * NORMAL_COUNT);
 
 // personajes secretos desbloqueados con códigos (se guardan en este navegador)
 const SECRET_KEY = 'stick-legends-secretos';
-export const SECRET_CODES = { INMORTAL: 'inmortal', NACHO: 'nacho' };
+export const SECRET_CODES = { INMORTAL: 'inmortal', NACHO: 'nacho', EUTANASIO: 'eutanasio' };
 export function unlockedSecrets() {
   try { return JSON.parse(localStorage.getItem(SECRET_KEY) || '[]'); } catch { return []; }
 }

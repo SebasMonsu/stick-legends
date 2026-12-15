@@ -17,6 +17,8 @@ import { drawStickmanHD } from '../render/stickman.js';
 import { Effects } from './effects.js';
 import { PortalSystem } from '../powers/portals.js';
 import { drawNacho } from '../characters/nacho.js';
+import { drawCarrot, drawBunnyCutscene } from '../render/bunny.js';
+import { bunnyStageDef } from '../stages/bunny.js';
 
 const FX_NAMES = { x: 'explosion', g: 'groundSlam', r: 'ring', b: 'burst', t: 'text', s: 'spark', d: 'dust' };
 
@@ -97,6 +99,13 @@ export class PadView {
     if (key === this.stageKey) return;
     this.stageKey = key;
     let def;
+    if (st === 'bunny') {
+      setWorldWidth(ww || 1000);
+      def = bunnyStageDef();
+      this.stage = new Stage(def);
+      this.level = new Level(def.geometry);
+      return;
+    }
     if (typeof st === 'number') def = STAGES[st] || STAGES[0];
     else {
       const pieces = (st.pc || []).map(([x, y, w, h, ow, ty]) => ({ x, y, w, h, oneWay: !!ow, type: ty === 1 ? 'spikes' : ty === 2 ? 'bounce' : null }));
@@ -116,7 +125,9 @@ export class PadView {
     if (b && b[0] === id && Math.abs(b[1] - x0) < 120) { x = b[1] + (x0 - b[1]) * k; y = b[2] + (y0 - b[2]) * k; }
     const def0 = this.defFor(id, tp);
     const phase2 = !!(flags & 16);
-    const def = phase2 ? { ...def0, colors: def0.colors2 || def0.colors, renderScale: (def0.renderScale || 2.25) * 1.12 } : def0;
+    const giant = !!(flags & 256);
+    let def = phase2 ? { ...def0, colors: def0.colors2 || def0.colors, renderScale: (def0.renderScale || 2.25) * 1.12 } : def0;
+    if (giant) def = { ...def, body: { w: 64, h: 120 }, renderScale: 4.5, nameTag: null };
     const grav = GRAV[g] || 'down';
     const G = GRAVITY_DIRS[grav];
     const body = def.body || { w: 20, h: 56 };
@@ -131,7 +142,7 @@ export class PadView {
       def, x, y, facing, grav, G, trail: [], anim: { time: at }, animName: () => anim,
       move: prog >= 0 ? { name: '', smear: false } : null, moveProgress: Math.max(0, prog), moveTick: 0,
       invuln: 0, state: anim, flash: flags & 1, invisible: flags & 2 ? 100 : 0, shield: flags & 4 ? 100 : 0,
-      shieldColor: '#7fd4ff', frozen: flags & 8 ? 10 : 0, eating: flags & 128 ? 10 : 0, phase2, riding: flags & 32 ? 1 : 0, plane: flags & 64 ? 1 : 0,
+      shieldColor: '#7fd4ff', frozen: flags & 8 ? 10 : 0, eating: flags & 128 ? 10 : 0, giant, squashed: flags & 512 ? 10 : 0, vx: b && b[0] === id ? (x0 - b[1]) * 20 : 0, phase2, riding: flags & 32 ? 1 : 0, plane: flags & 64 ? 1 : 0,
       weapon: weapon || null, hidden: new Set(hidden ? String(hidden).split(',') : []),
       get hurtbox() { return hurtbox(); },
       get center() { const h = hurtbox(); return { x: h.x + h.w / 2, y: h.y + h.h / 2 }; },
@@ -219,6 +230,8 @@ export class PadView {
         pxLine(ctx, p[1], p[2], p[3], p[4], big ? 4 : 1, '#fff2c8');
       } else if (p[4] === 'n') {
         drawNacho(ctx, { x: p[0], y: p[1], age: time * 60 }, time);
+      } else if (p[4] === 'c') {
+        drawCarrot(ctx, p[0], p[1], 1, 1, false);
       } else {
         glow(ctx, p[0], p[1], p[2] * 2.4, p[3], 0.55);
         pxCircle(ctx, p[0], p[1], p[2], p[3]);
@@ -249,6 +262,8 @@ export class PadView {
     } else if (s.rs === 'intro') pxText(ctx, '¡PELEA!', W / 2, mid, '#ffd84a', 'center', 32, '#7a1a10');
     if (!me && s.mt === 'party') pxText(ctx, 'ESTA PELEA EMPEZO SIN VOS: ENTRAS EN LA PROXIMA', W / 2, H - 70, '#ffd84a', 'center', 8);
     pxText(ctx, `SALA ${net.code}${me ? ` · VOS SOS J${me.playerNum} · NIVEL ${myLevel()}` : ''}`, W - 6, n > 3 ? 52 : 50, '#8da2ff', 'right', 8, null);
+    // animación de Eutanasio comiendo la zanahoria dorada (encima de todo)
+    if (s.cs) drawBunnyCutscene(ctx, s.cs[0] + k * 3, fighters[s.cs[1]] && fighters[s.cs[1]].def, time);
     this.drawLevelUp(ctx);
   }
 
