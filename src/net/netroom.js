@@ -161,6 +161,26 @@ export class NetRoom {
     if (changed) this.game.refreshControllers();
   }
 
+  // EFECTOS: anota cada explosión, chispa, texto... para repetirlos en los celulares
+  hookEffects(eff) {
+    this.fx = [];
+    this.fxSeq = 0;
+    let depth = 0;
+    const codes = { explosion: 'x', groundSlam: 'g', ring: 'r', burst: 'b', text: 't', spark: 's', dust: 'd' };
+    for (const [name, code] of Object.entries(codes)) {
+      const orig = eff[name].bind(eff);
+      eff[name] = (...args) => {
+        // (solo lo de afuera: la explosión ya hace sus propios anillos en el celular)
+        if (depth === 0 && this.role === 'host' && this.game.scene === 'fight') {
+          this.fx.push([++this.fxSeq, code, ...args.map((a) => (typeof a === 'number' ? Math.round(a * 10) / 10 : typeof a === 'string' ? a.slice(0, 24) : 0))]);
+          if (this.fx.length > 24) this.fx.shift();
+        }
+        depth++;
+        try { return orig(...args); } finally { depth--; }
+      };
+    }
+  }
+
   // "foto" compacta de la pelea para los controles remotos (cabe en 4 KB)
   snapshot() {
     const g = this.game;
@@ -172,7 +192,7 @@ export class NetRoom {
     }
     const f = g.fighters.map((x) => {
       const flags = (x.flash > 0 ? 1 : 0) | (x.invisible > 0 ? 2 : 0) | (x.shield > 0 ? 4 : 0) | (x.frozen > 0 ? 8 : 0)
-        | (x.phase2 ? 16 : 0) | (x.riding > 0 ? 32 : 0) | (x.plane > 0 ? 64 : 0);
+        | (x.phase2 ? 16 : 0) | (x.riding > 0 ? 32 : 0) | (x.plane > 0 ? 64 : 0) | (x.eating > 0 ? 128 : 0);
       return [x.def.id, Math.round(x.x), Math.round(x.y), x.facing, GMAP[x.grav] || 'd', x.animName(), +x.anim.time.toFixed(2),
         x.move ? +x.moveProgress.toFixed(2) : -1, Math.round(x.health), x.stats.maxHealth, flags, x.slot, Math.round(x.energy),
         x.weapon || 0, x.hidden && x.hidden.size ? [...x.hidden].join(',') : 0, x.playerNum || x.slot + 1, x.level || 0];
@@ -181,12 +201,23 @@ export class NetRoom {
     for (const q of g.projectiles.list) {
       if (p.length >= 20) break;
       if (q.ox !== undefined && q.ex !== undefined) p.push(['L', Math.round(q.ox), Math.round(q.oy), Math.round(q.ex), Math.round(q.ey), q.kind === 'megalaser' ? 1 : 0]);
-      else p.push([Math.round(q.x), Math.round(q.y), Math.max(2, Math.round(Math.max(q.w, q.h) / 2)), q.glowColor || '#ffffff']);
+      else {
+        const e = [Math.round(q.x), Math.round(q.y), Math.max(2, Math.round(Math.max(q.w, q.h) / 2)), q.glowColor || '#ffffff'];
+        if (q.netShape) e.push(q.netShape);
+        p.push(e);
+      }
     }
+    // cosas dibujadas en el escenario (paredes, casas, arcos...) y portales
+    const dy = g.level.dynamic.slice(0, 12).map((d) => [Math.round(d.x), Math.round(d.y), Math.round(d.w), Math.round(d.h),
+      d.kind === 'casa' ? 1 : d.kind === 'arco' ? 2 : 0, Math.min(999, d.life | 0), d.facing || 1]);
+    const pos = (q) => (q ? [Math.round(q.x), Math.round(q.y), q.color] : 0);
+    const po = g.portals ? [...g.portals.pairs.values()].slice(0, 6).map((arr) => [pos(arr[0]), pos(arr[1])]) : [];
     const snap = {
       cx: g.camera.viewX, ww: CONFIG.WORLD_WIDTH, st, rs: g.roundState, rt: g.roundTimer, rd: g.round, w: g.wins, mt: g.matchType,
-      bi: g.bossIndex || 0, tp: g.twoPlayers ? 1 : 0, f, p,
+      bi: g.bossIndex || 0, tp: g.twoPlayers ? 1 : 0, f, p, fx: (this.fx || []).slice(-14), dy, po,
     };
+    if (JSON.stringify(snap).length > 3300) snap.fx = snap.fx.slice(-5);
+    if (JSON.stringify(snap).length > 3300) snap.dy = snap.dy.slice(0, 4);
     if (JSON.stringify(snap).length > 3300) snap.p = [];
     if (JSON.stringify(snap).length > 3300 && typeof st === 'object') snap.st = st.th;
     return snap;

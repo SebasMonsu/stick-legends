@@ -1,6 +1,6 @@
 // TIENDA: cada dispositivo (compu o celular) guarda su dinero, sus personajes comprados
 // y las mejoras de cada personaje (por separado). Todo queda guardado en este dispositivo.
-import { CHARACTERS } from '../characters/index.js';
+import { CHARACTERS, isSecretUnlocked } from '../characters/index.js';
 
 const KEY = 'stick-legends-tienda';
 export const FREE_COUNT = 6;          // los primeros 6 personajes son gratis
@@ -43,13 +43,15 @@ export function priceOf(i) {
 export function isOwned(i) {
   const ch = CHARACTERS[i];
   if (!ch) return false;
-  if (i < FREE_COUNT || ch.secret) return true; // los secretos se consiguen con código
+  if (ch.secret) return isSecretUnlocked(i); // los secretos solo se consiguen con su código
+  if (i < FREE_COUNT) return true;
   return data.owned.includes(ch.id);
 }
 
 // compra un personaje: devuelve '' si salió bien, o el motivo
 export function buyCharacter(i) {
   if (isOwned(i)) return '';
+  if (CHARACTERS[i].secret) return 'SOLO CON CODIGO SECRETO';
   const p = priceOf(i);
   if (data.coins < p) return `TE FALTAN $${p - data.coins}`;
   data.coins -= p;

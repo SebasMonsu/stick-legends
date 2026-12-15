@@ -52,6 +52,7 @@ export function shoot(f, world, o = {}) {
         if (o.trail && p.age % 2 === 0) w.effects.particles.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 10, size: 2, color: o.trail, gravity: 0 });
       },
       glowColor: o.color || '#ffd84a',
+      netShape: o.netShape, // forma para los celulares de la sala ('n' = nacho)
       onDead(p, w) { if (o.blastOnEnd) areaBlast(f, w, { x: p.x, y: p.y, ...o.blastOnEnd }); },
       draw(ctx, p, time) {
         if (o.draw) return o.draw(ctx, p, time);

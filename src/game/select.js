@@ -214,6 +214,7 @@ export class SelectScreen {
   // comprar un personaje: el primer toque pregunta, el segundo compra
   tryBuy(i) {
     const ch = CHARACTERS[i];
+    if (ch.secret) return this.say('PERSONAJE SECRETO: SOLO SE CONSIGUE CON UN CODIGO', '#c78bff');
     const p = priceOf(i);
     if (coins() < p) { this.buyConfirm = null; return this.say(`${ch.shortName.toUpperCase()} CUESTA $${p} · TE FALTAN $${p - coins()} · PROBALO EN LA TIENDA`, '#ff9a8a'); }
     if (this.buyConfirm !== i) {
@@ -229,6 +230,12 @@ export class SelectScreen {
     const i = this.cursor[0];
     const err = buyUpgrade(i, k);
     this.say(err || `¡${UPGRADES[k].name} DE ${CHARACTERS[i].shortName.toUpperCase()} AL NIVEL ${upgradesOf(i)[k]}!`, err ? '#ff9a8a' : '#5dff9a');
+  }
+
+  // probar un personaje (los secretos que no tenés no se pueden probar)
+  tryPractice() {
+    if (CHARACTERS[this.cur].secret && !isOwned(this.cur)) return this.say('PERSONAJE SECRETO: SOLO SE CONSIGUE CON UN CODIGO', '#c78bff');
+    this.game.startPractice(this.cur);
   }
 
   openShop() {
@@ -311,7 +318,7 @@ export class SelectScreen {
     }
     if (this.phase === 'shop') {
       ['Digit1', 'Digit2', 'Digit3'].forEach((c, k) => { if (kb.wasPressed([c])) this.tryUpgrade(k); });
-      if (kb.wasPressed(['KeyT'])) return this.game.startPractice(this.cur);
+      if (kb.wasPressed(['KeyT'])) return this.tryPractice();
     }
     if (kb.wasPressed(m.left)) this.move(-1, 0);
     if (kb.wasPressed(m.right)) this.move(1, 0);
@@ -338,7 +345,7 @@ export class SelectScreen {
     }
     if (this.phase === 'shop') {
       for (let k = 0; k < 3; k++) if (inside(BTN_UP[k], x, y)) return this.tryUpgrade(k);
-      if (inside(BTN_TRY, x, y)) return this.game.startPractice(this.cur);
+      if (inside(BTN_TRY, x, y)) return this.tryPractice();
     }
     if (inside(BTN_OK, x, y)) return this.confirm();
     if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
@@ -568,6 +575,13 @@ export class SelectScreen {
         pxRect(ctx, r.x + 2, r.y + 2 + bob, 62, 11, '#b81d1d');
         pxText(ctx, 'ENEMIGO', r.x + 4, r.y + 4 + bob, '#ffffff', 'left', 8, null);
       }
+      // secreto que todavía no tenés: no se ve quién es
+      if (ch.secret && !isOwned(i)) {
+        pxRect(ctx, r.x, r.y + bob, r.w, r.h, '#14101f');
+        pxText(ctx, '???', r.x + r.w / 2, r.y + 24 + bob, '#c78bff', 'center', 16);
+        pxText(ctx, 'SECRETO', r.x + r.w / 2, r.y + r.h - 12 + bob, '#c78bff', 'center', 8);
+        return;
+      }
       // candado: hay que comprarlo
       if (!isOwned(i)) {
         pxRect(ctx, r.x, r.y + bob, r.w, r.h - 16, 'rgba(8,8,14,0.55)');
@@ -594,6 +608,11 @@ export class SelectScreen {
     const y = GY + ROWS * (CH + GAP);
     pxRect(ctx, GX, y, W_PANEL(), 38, '#0c0c12');
     pxRect(ctx, GX + 1, y + 1, W_PANEL() - 2, 36, '#1a1f38');
+    if (ch.secret && !isOwned(sel)) {
+      pxText(ctx, '??? PERSONAJE SECRETO', GX + 6, y + 4, '#c78bff', 'left', 8);
+      pxText(ctx, 'Se consigue escribiendo su codigo en el boton CODIGO del menu', GX + 6, y + 17, '#cfd6ff', 'left', 8, null);
+      return;
+    }
     pxText(ctx, ch.name.toUpperCase(), GX + 6, y + 4, ch.role !== 'enemigo' ? '#ffffff' : '#ff6a6a', 'left', 8);
     const lines = wrap(`PODERES: ${ch.powers.join(' · ')}`, 73);
     if (this.phase === 'shop') {

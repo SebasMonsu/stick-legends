@@ -7,7 +7,7 @@ import { Keyboard } from '../input/keyboard.js';
 import { BINDINGS, ALL_GAME_KEYS } from '../input/bindings.js';
 import { KeyboardController, CpuController, emptyIntent } from '../input/controllers.js';
 import { GamepadInput } from '../input/gamepad.js';
-import { CHARACTERS } from '../characters/index.js';
+import { CHARACTERS, randomNormalIndex } from '../characters/index.js';
 import { buildBosses } from '../characters/boss.js';
 import { STAGES } from '../stages/index.js';
 import { Fighter } from './fighter.js';
@@ -30,6 +30,17 @@ import { resolveHits, separateFighters } from '../combat/combat.js';
 import { drawFighter } from '../render/fighterRenderer.js';
 import { atmosphere } from '../render/light.js';
 import { pxText } from '../render/pixel.js';
+
+// ¿es un celular o tablet? (pantalla táctil sin mouse, o el navegador dice que es un móvil)
+function detectMobile() {
+  const ua = navigator.userAgent || '';
+  if (/Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua)) return true;
+  // iPad nuevo dice ser una Mac, pero tiene pantalla táctil
+  if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  const fine = matchMedia('(any-pointer: fine)').matches;
+  return coarse && !fine;
+}
 
 // La partida. Tiene dos "escenas": 'select' (menú) y 'fight' (la pelea).
 export class Game {
@@ -68,6 +79,7 @@ export class Game {
 
     this.camera = new Camera();
     this.effects = new Effects();
+    this.net.hookEffects(this.effects); // los efectos también se ven en los celulares de la sala
     this.projectiles = new Projectiles();
     this.portals = new PortalSystem();
     this.hud = new Hud();
@@ -86,7 +98,8 @@ export class Game {
     this.screenFlash = 0;
     this.paused = false;
     this.debug = false;
-    this.setScene('device');
+    // descubre solo si es un celular/tablet o una computadora (se puede cambiar con ATRAS)
+    this.chooseMode(detectMobile() ? 'mobile' : 'pc');
   }
 
   // 'pc' o 'mobile' (se elige en la primera pantalla)
@@ -200,12 +213,12 @@ export class Game {
       used.add(num);
       const slot = players.length;
       this.net.slotOf[pl.token] = slot;
-      const ch = CHARACTERS[pl.pick !== null ? pl.pick : Math.floor(Math.random() * (CHARACTERS.length - 1))];
+      const ch = CHARACTERS[pl.pick !== null ? pl.pick : randomNormalIndex()];
       const rf = make(ch, pl.ctrl, posFor(slot), 1, slot, 0, num);
       rf.netToken = pl.token;
       players.push(rf);
       // su 2do personaje (el que eligió en el celular) entra cuando cae el primero
-      const ch2 = CHARACTERS[pl.pick2 !== null && pl.pick2 !== undefined ? pl.pick2 : Math.floor(Math.random() * (CHARACTERS.length - 1))];
+      const ch2 = CHARACTERS[pl.pick2 !== null && pl.pick2 !== undefined ? pl.pick2 : randomNormalIndex()];
       const r2 = make(ch2, pl.ctrl, posFor(slot), 1, slot, 0, num);
       r2.netToken = pl.token;
       this.reserves[slot] = r2;
@@ -310,7 +323,7 @@ export class Game {
     for (const pl of this.net.online) {
       if (entries.length >= MAX_PLAYERS) break;
       this.net.slotOf[pl.token] = entries.length;
-      const pick = pl.pick !== null ? pl.pick : Math.floor(Math.random() * (CHARACTERS.length - 1));
+      const pick = pl.pick !== null ? pl.pick : randomNormalIndex();
       entries.push({ pick, ctrl: pl.ctrl, num: takeNum(pl.num), token: pl.token });
     }
     if (entries.length < 2) entries.push({ pick: picks[1] ?? 1, ctrl: cpu(), num: takeNum(2) }); // nunca solo

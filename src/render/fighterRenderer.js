@@ -1,6 +1,6 @@
 import { Animator } from '../engine/animator.js';
 import { drawStickmanHD } from './stickman.js';
-import { pxRing } from './pixel.js';
+import { pxRing, pxRect, pxText } from './pixel.js';
 import { softShadow, glow } from './light.js';
 import { drawCharge } from '../powers/megalaser.js';
 
@@ -107,6 +107,23 @@ export function drawFighter(ctx, f, globalTime, world) {
     ctx.fillStyle = f.shieldColor || '#7fd4ff';
     ctx.fillRect(Math.round(b.x - 8), Math.round(b.y - 6), Math.round(b.w + 16), Math.round(b.h + 12));
     ctx.restore();
+  }
+  // comiendo nachos: bolsa naranja en la mano y un nacho que va a la boca
+  if (f.eating > 0 && !f.isKO) {
+    const b = f.hurtbox;
+    const hx = Math.round(f.x + f.facing * (b.w / 2 + 4));
+    const hy = Math.round(b.y + b.h * 0.45);
+    pxRect(ctx, hx - 6, hy - 2, 12, 15, '#8a2a00');
+    pxRect(ctx, hx - 5, hy - 1, 10, 13, '#ff7a1a');
+    pxRect(ctx, hx - 5, hy + 3, 10, 4, '#ffd84a');
+    pxRect(ctx, hx - 2, hy + 4, 4, 2, '#c83a10');
+    pxRect(ctx, hx - 6, hy - 4, 12, 2, '#c8c8d0'); // borde de la bolsa
+    const k = (globalTime * 2) % 1; // el nacho sube de la bolsa a la boca
+    const nx = Math.round(hx + (f.x - hx) * k);
+    const ny = Math.round(hy - 2 + (b.y + 8 - (hy - 2)) * k);
+    pxRect(ctx, nx - 2, ny - 2, 4, 4, '#ff9a1a');
+    pxRect(ctx, nx - 1, ny - 3, 2, 1, '#ffd84a');
+    if (Math.floor(globalTime * 3) % 2 === 0) pxText(ctx, 'ÑAM', f.x, b.y - 14, '#ffb02e', 'center', 8, null);
   }
   // congelado: burbuja cian y el símbolo de pausa
   if (f.frozen > 0) {

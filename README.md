@@ -238,3 +238,12 @@ En la TIENDA, el botón **PROBAR (T)** te deja jugar con cualquier personaje, au
 | `SUPERHEROE` | el Héroe con todas las mejoras al máximo |
 | `TODOS` | desbloquea todos los personajes |
 | `INMORTAL` | el personaje secreto Inmortal |
+| `NACHO` | el personaje secreto Nacho: naranja, bajito y muy fuerte; tira nachos y el que recibe se queda quieto comiendo nachos sin poder atacar |
+
+## Celular o computadora: automático
+
+El juego descubre solo si se abrió en un celular/tablet o en una computadora y entra directo al menú. Si se equivoca, con ATRAS en el menú se puede elegir a mano.
+
+## En la sala, todos ven todo
+
+Los celulares de la sala ven lo mismo que la compu: explosiones, chispas, textos, anillos, paredes y casas dibujadas, portales, los nachos y quién está comiendo nachos.

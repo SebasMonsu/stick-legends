@@ -14,6 +14,11 @@ import { pxRect, pxText, pxCircle, pxLine } from '../render/pixel.js';
 import { glow, glowLine, atmosphere } from '../render/light.js';
 import { drawPanel, drawRoster, drawNameTags } from './hud.js';
 import { drawStickmanHD } from '../render/stickman.js';
+import { Effects } from './effects.js';
+import { PortalSystem } from '../powers/portals.js';
+import { drawNacho } from '../characters/nacho.js';
+
+const FX_NAMES = { x: 'explosion', g: 'groundSlam', r: 'ring', b: 'burst', t: 'text', s: 'spark', d: 'dust' };
 
 // Pantalla del CONTROL REMOTO (celular u otra compu que entró a una sala):
 // dibuja la pelea con la "foto" que manda la compu anfitriona, suavizando el movimiento.
@@ -28,6 +33,32 @@ export class PadView {
     this.bossCache = {};
     this.lastFighterId = null;
     this.camX = null;
+    this.effects = new Effects();   // explosiones, chispas y textos (los repite de la compu)
+    this.portals = new PortalSystem();
+    this.fxSeen = 0;
+    this.fxTime = 0;
+  }
+
+  // repite los efectos nuevos que mandó la compu y los hace avanzar
+  syncEffects(s) {
+    const fx = s.fx || [];
+    const maxSeq = fx.length ? fx[fx.length - 1][0] : 0;
+    if (maxSeq < this.fxSeen) this.fxSeen = 0; // la compu empezó de nuevo
+    for (const e of fx) {
+      if (e[0] <= this.fxSeen) continue;
+      const fn = FX_NAMES[e[1]];
+      if (fn) try { this.effects[fn](...e.slice(2)); } catch { /* nada */ }
+    }
+    this.fxSeen = Math.max(this.fxSeen, maxSeq);
+    const now = performance.now();
+    if (!this.fxTime) this.fxTime = now;
+    let steps = Math.min(4, Math.floor((now - this.fxTime) / (1000 / 60)));
+    this.fxTime += steps * (1000 / 60);
+    if (now - this.fxTime > 200) this.fxTime = now;
+    while (steps-- > 0) this.effects.update(1 / 60);
+    // paredes / casas dibujadas y portales
+    this.level.dynamic = (s.dy || []).map(([x, y, w, h, k, life, facing]) => ({ x, y, w, h, kind: k === 1 ? 'casa' : k === 2 ? 'arco' : '', life, facing }));
+    this.portals.pairs = new Map((s.po || []).map((pp, i) => [i, pp.map((q) => (q ? { x: q[0], y: q[1], color: q[2] } : null))]));
   }
 
   // botones de la pantalla de espera
@@ -100,7 +131,7 @@ export class PadView {
       def, x, y, facing, grav, G, trail: [], anim: { time: at }, animName: () => anim,
       move: prog >= 0 ? { name: '', smear: false } : null, moveProgress: Math.max(0, prog), moveTick: 0,
       invuln: 0, state: anim, flash: flags & 1, invisible: flags & 2 ? 100 : 0, shield: flags & 4 ? 100 : 0,
-      shieldColor: '#7fd4ff', frozen: flags & 8 ? 10 : 0, phase2, riding: flags & 32 ? 1 : 0, plane: flags & 64 ? 1 : 0,
+      shieldColor: '#7fd4ff', frozen: flags & 8 ? 10 : 0, eating: flags & 128 ? 10 : 0, phase2, riding: flags & 32 ? 1 : 0, plane: flags & 64 ? 1 : 0,
       weapon: weapon || null, hidden: new Set(hidden ? String(hidden).split(',') : []),
       get hurtbox() { return hurtbox(); },
       get center() { const h = hurtbox(); return { x: h.x + h.w / 2, y: h.y + h.h / 2 }; },
@@ -175,6 +206,9 @@ export class PadView {
     this.stage.drawBack(ctx, camX, time);
     ctx.save();
     ctx.translate(-camX, 0);
+    this.syncEffects(s);
+    this.level.drawDynamic(ctx);
+    this.portals.draw(ctx, time);
     const world = { level: this.level, cpuEnabled: false };
     for (const f of fighters) drawFighter(ctx, f, time, world);
     for (const p of s.p || []) {
@@ -183,11 +217,14 @@ export class PadView {
         glowLine(ctx, p[1], p[2], p[3], p[4], big ? 22 : 8, '#ff3a2a', 0.85);
         pxLine(ctx, p[1], p[2], p[3], p[4], big ? 10 : 3, '#ff4a2a');
         pxLine(ctx, p[1], p[2], p[3], p[4], big ? 4 : 1, '#fff2c8');
+      } else if (p[4] === 'n') {
+        drawNacho(ctx, { x: p[0], y: p[1], age: time * 60 }, time);
       } else {
         glow(ctx, p[0], p[1], p[2] * 2.4, p[3], 0.55);
         pxCircle(ctx, p[0], p[1], p[2], p[3]);
       }
     }
+    this.effects.draw(ctx);
     // número de cada uno sobre su cabeza (el mío dice VOS)
     drawNameTags(ctx, fighters.filter((f) => !f.def.boss), me ? me.slot : -1);
     ctx.restore();

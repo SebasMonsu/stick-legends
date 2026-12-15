@@ -91,6 +91,7 @@ import reina from './reina.js';
 import granjero from './granjero.js';
 import { PACK100 } from './pack100.js';
 import inmortal from './inmortal.js';
+import nacho from './nacho.js';
 
 export const CHARACTERS = [
   heroeCapa, angel, vaquero, ninjaLapiz, explorador, portales,
@@ -108,12 +109,18 @@ export const CHARACTERS = [
   buzo, reina, granjero,
   ...PACK100, // pack de 100 personajes (pack100.js)
   sombra,
-  inmortal, // SECRETO: siempre el último; solo aparece en el menú con el código
+  // SECRETOS: siempre al final; solo aparecen en el menú con su código
+  inmortal,
+  nacho,
 ];
+
+// cuántos personajes NO secretos hay (los secretos van todos al final)
+export const NORMAL_COUNT = CHARACTERS.filter((c) => !c.secret).length;
+export const randomNormalIndex = () => Math.floor(Math.random() * NORMAL_COUNT);
 
 // personajes secretos desbloqueados con códigos (se guardan en este navegador)
 const SECRET_KEY = 'stick-legends-secretos';
-export const SECRET_CODES = { INMORTAL: 'inmortal' };
+export const SECRET_CODES = { INMORTAL: 'inmortal', NACHO: 'nacho' };
 export function unlockedSecrets() {
   try { return JSON.parse(localStorage.getItem(SECRET_KEY) || '[]'); } catch { return []; }
 }
@@ -125,10 +132,15 @@ export function tryCode(text) {
   try { localStorage.setItem(SECRET_KEY, JSON.stringify(list)); } catch { /* nada */ }
   return CHARACTERS.find((c) => c.id === id);
 }
-// cuántos personajes se muestran en el menú (el secreto va al final, si está desbloqueado)
+export function isSecretUnlocked(i) {
+  const ch = CHARACTERS[i];
+  return !!ch && (!ch.secret || unlockedSecrets().includes(ch.id));
+}
+// cuántos personajes se muestran en el menú: si desbloqueaste algún secreto, aparecen
+// los lugares de todos los secretos (los que te faltan se ven como "???")
 export function visibleCount() {
-  const secret = CHARACTERS[CHARACTERS.length - 1];
-  return unlockedSecrets().includes(secret.id) ? CHARACTERS.length : CHARACTERS.length - 1;
+  const any = CHARACTERS.some((c, i) => c.secret && isSecretUnlocked(i));
+  return any ? CHARACTERS.length : NORMAL_COUNT;
 }
 
 export function getCharacter(id) {
