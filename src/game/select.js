@@ -9,7 +9,7 @@ import { drawStickmanHD } from '../render/stickman.js';
 import { MIN_BOSSES, MAX_BOSSES } from '../characters/boss.js';
 import { myLevel, levelProgress } from './levels.js';
 import { drawAd, openAd, AD_RECT } from './ad.js';
-import { coins, priceOf, isOwned, buyCharacter, upgradesOf, upgradePrice, buyUpgrade, UPGRADES, MAX_UPGRADE } from './shop.js';
+import { coins, priceOf, isOwned, buyCharacter, upgradesOf, upgradePrice, buyUpgrade, UPGRADES, MAX_UPGRADE, powerOf, POWER_NAMES } from './shop.js';
 
 // Menú: 0) modo: VERSUS o MODO JEFE
 //       1) elegí tu luchador  2) elegí el rival (CPU o Jugador 2)  3) elegí el escenario.
@@ -415,7 +415,7 @@ export class SelectScreen {
       this.drawButton(ctx, BTN_TRY, 'PROBAR (T)', '#ffd84a');
       const i = this.cur;
       const owned = isOwned(i);
-      if (!owned) this.drawButton(ctx, BTN_OK, `COMPRAR $${priceOf(i)}`, '#5dff9a');
+      if (!owned) this.drawButton(ctx, BTN_OK, priceOf(i) >= 1000 ? 'COMPRAR' : `COMPRAR $${priceOf(i)}`, '#5dff9a');
       const u = upgradesOf(i);
       UPGRADES.forEach((up, k) => {
         const lbl = u[k] >= MAX_UPGRADE ? `${up.name} MAX` : `${k + 1}) ${up.name} $${upgradePrice(u[k])}`;
@@ -633,6 +633,13 @@ export class SelectScreen {
       // tienda: precio o mejoras de este personaje
       const owned = isOwned(sel);
       pxText(ctx, owned ? 'TUYO' : `PRECIO $${priceOf(sel)}`, GX + W_PANEL() - 6, y + 4, owned ? '#5dff9a' : '#ffd84a', 'right', 8);
+      // nivel de PODER (el precio depende de esto)
+      const pw = powerOf(sel);
+      const pcol = ['#9aa4c0', '#7fd4ff', '#5dff9a', '#ffd84a', '#ffb02e', '#ff5ad8'][pw];
+      const px0 = GX + 250;
+      pxText(ctx, 'PODER', px0, y + 4, '#cfd6ff', 'left', 8, null);
+      for (let k = 0; k < 6; k++) pxRect(ctx, px0 + 46 + k * 9, y + 4, 7, 7, k <= pw ? pcol : '#2a3050');
+      pxText(ctx, POWER_NAMES[pw], px0 + 104, y + 4, pcol, 'left', 8, null);
       const u = upgradesOf(sel);
       UPGRADES.forEach((up, k) => {
         const bx = GX + 6 + k * 200;

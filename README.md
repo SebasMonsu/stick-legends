@@ -211,7 +211,7 @@ El nivel aparece en el menú (con su barra), sobre la cabeza de cada jugador (`J
 ## Tienda: dinero, personajes y mejoras
 
 - Jugando ganás **dinero** (lo mismo que la experiencia: rondas, jefes derrotados, victorias). Cada dispositivo guarda el suyo.
-- Los primeros **6 personajes son gratis**. Los demás tienen candado y precio: de 100 a 600 monedas (más caros cuanto más atrás en la lista). Para jugar con uno bloqueado, tocá ELEGIR: te pregunta si lo querés comprar y con otro toque lo comprás.
+- Los primeros **6 personajes son gratis**. Los demás tienen candado y precio **según su PODER** (vida, fuerza, velocidad, resistencia y si vuela): DEBIL $150 · NORMAL $300 · BUENO $500 · FUERTE $800 · MUY FUERTE $1200 · LEGENDARIO $2000. En la tienda se ve la barra de PODER de cada uno. Para jugar con uno bloqueado, tocá ELEGIR: te pregunta si lo querés comprar y con otro toque lo comprás.
 - En el menú está el botón **TIENDA** (muestra tus monedas). Ahí comprás personajes y **mejoras para cada personaje por separado**:
   - **VIDA**: +10% de vida por nivel.
   - **FUERZA**: +8% de daño por nivel.
@@ -227,10 +227,7 @@ En la TIENDA, el botón **PROBAR (T)** te deja jugar con cualquier personaje, au
 
 | Código | Qué hace |
 |---|---|
-| `MONEDAS` | +$300 (una vez por dispositivo) |
-| `RICO` | +$1000 (una vez) |
-| `MILLONARIO` | +$5000 (una vez) |
-| `NIVEL` | +500 de experiencia y $500 (una vez) |
+| `NIVEL` | +500 de experiencia (una vez; no da monedas) |
 | `PIEDRAS` | desbloquea los 10 personajes de piedras preciosas |
 | `ESPACIO` | desbloquea 11 personajes del espacio |
 | `FANTASIA` | desbloquea 11 personajes de fantasía |
@@ -254,6 +251,10 @@ Los celulares de la sala ven lo mismo que la compu: explosiones, chispas, textos
 - En el menú de modos hay un cartel con la foto que invita a probar **WAR ONLINE** (sin la palabra "publicidad"). Al tocarlo se abre el juego en otra pestaña.
 - Cada **3 rondas de VERSUS** aparece la propaganda a pantalla completa con la foto. A los **5 segundos** aparece una **X** arriba a la derecha para volver (o Esc). Tocar la foto abre el juego.
 - El link, el nombre y los textos se cambian en `src/game/ad.js`; la foto es `assets/ad/war.jpg`.
+
+## Política de privacidad
+
+Está en `privacy.html`: https://sebasmonsu.github.io/stick-legends/privacy.html (es el link que pide Google Play).
 
 ## Instalar como aplicación
 

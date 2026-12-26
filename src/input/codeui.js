@@ -45,7 +45,7 @@ export class CodeUI {
     const ch = tryCode(this.input.value);
     const r = ch ? null : redeemCode(this.input.value);
     if (r) {
-      if (r.xp) addXp(r.xp);
+      if (r.xp) addXp(r.xp, !r.noCoins);
       const bad = r.text.startsWith('YA ');
       this.msg.style.color = bad ? '#ffd84a' : '#5dff9a';
       this.msg.textContent = r.text;

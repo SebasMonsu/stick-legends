@@ -26,9 +26,9 @@ export function levelProgress(points = xp) {
 }
 
 // suma experiencia; devuelve el nivel nuevo si subió (o 0)
-export function addXp(n) {
+export function addXp(n, withCoins = true) {
   if (!(n > 0)) return 0;
-  addCoins(n); // jugando también ganás dinero (lo mismo que la experiencia)
+  if (withCoins) addCoins(n); // jugando también ganás dinero (lo mismo que la experiencia)
   const before = levelOf(xp);
   xp += Math.round(n);
   try { localStorage.setItem(KEY, String(xp)); } catch { /* nada */ }

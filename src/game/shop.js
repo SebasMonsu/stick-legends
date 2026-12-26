@@ -34,10 +34,43 @@ export function addCoins(n) {
   save();
 }
 
-// precio de un personaje: más caro cuanto más atrás está en la lista
+// ---- PODER de cada personaje (sale de su vida, fuerza, velocidad, resistencia y si vuela)
+// y el PRECIO según el poder: los más poderosos son los más caros.
+export const POWER_NAMES = ['DEBIL', 'NORMAL', 'BUENO', 'FUERTE', 'MUY FUERTE', 'LEGENDARIO'];
+export const POWER_PRICES = [150, 300, 500, 800, 1200, 2000];
+const TIER_CUTS = [0.3, 0.55, 0.75, 0.9, 0.97]; // parte de la lista que entra en cada nivel
+
+function powerScore(c) {
+  const s = c.stats || {};
+  return ((s.maxHealth || 100) / 100) * 0.35 + (s.strength || 1) * 0.4 + ((s.walkSpeed || 165) / 165) * 0.15
+    + (1 / (s.damageTaken || 1)) * 0.1 + (s.canFly ? 0.08 : 0) + (s.wallWalk ? 0.05 : 0) + ((s.airJumps ?? 1) - 1) * 0.03;
+}
+
+let tiers = null;
+function computeTiers() {
+  tiers = new Map();
+  const list = CHARACTERS.filter((c) => !c.secret).map((c) => [c.id, powerScore(c)]).sort((a, b) => a[1] - b[1]);
+  list.forEach(([id], r) => {
+    const p = list.length > 1 ? r / (list.length - 1) : 0;
+    let t = 0;
+    while (t < TIER_CUTS.length && p >= TIER_CUTS[t]) t++;
+    tiers.set(id, t);
+  });
+}
+
+// nivel de poder 0..5 (los secretos son LEGENDARIOS)
+export function powerOf(i) {
+  const c = CHARACTERS[i];
+  if (!c) return 0;
+  if (c.secret) return 5;
+  if (!tiers) computeTiers();
+  return tiers.get(c.id) ?? 0;
+}
+
+// precio de un personaje: según su poder (los primeros 6 son gratis)
 export function priceOf(i) {
   if (i < FREE_COUNT) return 0;
-  return 100 + Math.floor(i / 18) * 50;
+  return POWER_PRICES[powerOf(i)];
 }
 
 export function isOwned(i) {
@@ -110,7 +143,6 @@ const PACKS = {
   FANTASIA: ['mago', 'hada', 'bruja', 'elfa', 'enano', 'ogro', 'genio', 'duende', 'druida', 'paladin', 'hechicera'],
   ENEMIGO: ['sombra'],
 };
-const MONEY = { MONEDAS: 300, RICO: 1000, MILLONARIO: 5000 };
 
 function unlockIds(ids) {
   let n = 0;
@@ -130,11 +162,7 @@ export function redeemCode(raw) {
     return true;
   };
   let out = null;
-  if (MONEY[code]) {
-    if (!once()) return { text: 'YA USASTE ESTE CODIGO EN ESTE DISPOSITIVO' };
-    data.coins += MONEY[code];
-    out = { text: `¡GANASTE $${MONEY[code]}!` };
-  } else if (PACKS[code]) {
+  if (PACKS[code]) {
     const n = unlockIds(PACKS[code]);
     out = { text: n ? `¡DESBLOQUEASTE ${n} PERSONAJE${n === 1 ? '' : 'S'}!` : 'YA TENIAS TODOS ESOS PERSONAJES' };
   } else if (code === 'TODOS') {
@@ -145,7 +173,7 @@ export function redeemCode(raw) {
     out = { text: '¡EL HEROE TIENE TODAS LAS MEJORAS AL MAXIMO!' };
   } else if (code === 'NIVEL') {
     if (!once()) return { text: 'YA USASTE ESTE CODIGO EN ESTE DISPOSITIVO' };
-    out = { text: '¡+500 DE EXPERIENCIA (Y $500)!', xp: 500 };
+    out = { text: '¡+500 DE EXPERIENCIA!', xp: 500, noCoins: true };
   }
   if (out) save();
   return out;
