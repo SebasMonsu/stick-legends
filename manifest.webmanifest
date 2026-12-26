@@ -1,7 +1,7 @@
 {
-  "name": "Stick Legends",
-  "short_name": "Stick Legends",
-  "description": "Juego de peleas de palitos: versus, jefes y fiesta con celulares.",
+  "name": "Palizonka",
+  "short_name": "Palizonka",
+  "description": "Palizonka: juego gratis de peleas de palitos. Versus, jefes y fiesta con celulares.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
@@ -10,8 +10,25 @@
   "theme_color": "#161b34",
   "lang": "es",
   "icons": [
-    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "id": "./",
+  "categories": [
+    "games"
   ]
 }

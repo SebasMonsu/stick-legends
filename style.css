@@ -151,3 +151,6 @@ body[data-pad="1"] .touch .left, body[data-pad="1"] .touch .actions { display: n
 
 /* propaganda a pantalla completa: se esconden los botones táctiles */
 body[data-ad="1"] .touch { display: none !important; }
+
+/* texto solo para buscadores y lectores de pantalla */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

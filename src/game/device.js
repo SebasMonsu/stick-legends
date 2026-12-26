@@ -62,7 +62,7 @@ export class DeviceScreen {
     ctx.fillStyle = '#20274a';
     for (let x = 0; x < W; x += 16) ctx.fillRect(x, 0, 1, H);
     for (let y = 0; y < H; y += 16) ctx.fillRect(0, y, W, 1);
-    pxText(ctx, 'STICK LEGENDS', W / 2, 18, '#ffd84a', 'center', 24, '#7a1a10');
+    pxText(ctx, 'PALIZONKA', W / 2, 18, '#ffd84a', 'center', 24, '#7a1a10');
     pxText(ctx, '¿DONDE ESTAS JUGANDO?', W / 2, 60, '#ffffff', 'center', 8);
     CARDS.forEach((c, i) => {
       const r = this.rect(i);

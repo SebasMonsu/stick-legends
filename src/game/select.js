@@ -392,7 +392,7 @@ export class SelectScreen {
     for (let x = 0; x < W; x += 16) ctx.fillRect(x, 0, 1, H);
     for (let y = 0; y < H; y += 16) ctx.fillRect(0, y, W, 1);
 
-    pxText(ctx, 'STICK LEGENDS', W / 2, 10, '#ffd84a', 'center', 16, '#7a1a10');
+    pxText(ctx, 'PALIZONKA', W / 2, 10, '#ffd84a', 'center', 16, '#7a1a10');
     if (this.phase === 'mode') {
       pxText(ctx, 'ELEGI EL MODO DE JUEGO', W / 2, 34, '#ffffff', 'center', 8);
       this.drawModes(ctx, time);

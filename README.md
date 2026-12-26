@@ -1,4 +1,4 @@
-# Stick Legends
+# Palizonka
 
 Juego 2D de combate de stickmen en pixel art (HTML5 Canvas + JavaScript, sin motor ni dependencias).
 Resolución interna 640×360 (se ve nítido en 1280×720, 1920×1080...), cámara con parallax, rondas al mejor de 3.
@@ -265,4 +265,5 @@ El juego es una **aplicación web instalable** (PWA): tiene `manifest.webmanifes
 - **Android (Chrome):** abrí https://sebasmonsu.github.io/stick-legends/ → botón **INSTALAR** en el menú (o menú ⋮ → *Instalar aplicación*). Queda con su ícono, a pantalla completa.
 - **Computadora (Chrome/Edge):** botón **INSTALAR** del menú o el ícono de instalar en la barra de direcciones.
 - **iPhone (Safari):** Compartir → *Agregar a inicio*.
-- **Google Play:** se puede publicar esta misma app con [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) (`bubblewrap init --manifest https://sebasmonsu.github.io/stick-legends/manifest.webmanifest`), que arma el `.aab` para subir. Hace falta una cuenta de desarrollador de Google Play.
+- **Google Play:** usá [PWABuilder](https://www.pwabuilder.com) con el link del juego → *Package for stores* → *Android*. Nombre de la app: **Palizonka**; ID del paquete sugerido: `io.github.sebasmonsu.palizonka`. También se puede con [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) (`bubblewrap init --manifest https://sebasmonsu.github.io/stick-legends/manifest.webmanifest`), que arma el `.aab` para subir. Hace falta una cuenta de desarrollador de Google Play a nombre de un adulto.
+- **Que aparezca en Google:** la página tiene descripción, datos para buscadores y `sitemap.xml`. Para que Google la encuentre antes, el dueño la agrega en [Google Search Console](https://search.google.com/search-console) y envía el sitemap.

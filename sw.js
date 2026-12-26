@@ -1,6 +1,6 @@
-// Service worker: permite INSTALAR Stick Legends como aplicación y jugar sin internet.
+// Service worker: permite INSTALAR Palizonka como aplicación y jugar sin internet.
 // Primero intenta bajar la versión nueva; si no hay internet, usa la guardada.
-const CACHE = 'stick-legends-v1';
+const CACHE = 'palizonka-v2';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'style.css', 'src/main.js', 'manifest.webmanifest'])).catch(() => {}));
