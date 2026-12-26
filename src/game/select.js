@@ -8,6 +8,7 @@ import { pxRect, pxText } from '../render/pixel.js';
 import { drawStickmanHD } from '../render/stickman.js';
 import { MIN_BOSSES, MAX_BOSSES } from '../characters/boss.js';
 import { myLevel, levelProgress } from './levels.js';
+import { drawAd, openAd, AD_RECT } from './ad.js';
 import { coins, priceOf, isOwned, buyCharacter, upgradesOf, upgradePrice, buyUpgrade, UPGRADES, MAX_UPGRADE } from './shop.js';
 
 // Menú: 0) modo: VERSUS o MODO JEFE
@@ -341,6 +342,7 @@ export class SelectScreen {
       for (let i = 0; i < 4; i++) if (inside(this.modeRect(i), x, y)) return this.chooseMode(i);
       if (inside(BTN_CODE, x, y)) return this.game.codeUI.open();
       if (inside(BTN_SHOP, x, y)) return this.openShop();
+      if (inside(AD_RECT, x, y)) return openAd(); // propaganda
       return;
     }
     if (this.phase === 'shop') {
@@ -384,6 +386,7 @@ export class SelectScreen {
     if (this.phase === 'mode') {
       pxText(ctx, 'ELEGI EL MODO DE JUEGO', W / 2, 34, '#ffffff', 'center', 8);
       this.drawModes(ctx, time);
+      drawAd(ctx, time);
       this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
       this.drawButton(ctx, BTN_CODE, 'CODIGO', '#c78bff');
       this.drawButton(ctx, BTN_SHOP, `TIENDA $${coins()}`, '#5dff9a');

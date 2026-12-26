@@ -248,3 +248,7 @@ El juego descubre solo si se abrió en un celular/tablet o en una computadora y 
 ## En la sala, todos ven todo
 
 Los celulares de la sala ven lo mismo que la compu: explosiones, chispas, textos, anillos, paredes y casas dibujadas, portales, los nachos y quién está comiendo nachos.
+
+## Propaganda
+
+En el menú de modos hay un cartel de **PUBLICIDAD** que invita a probar otro juego. Al tocarlo o hacer clic se abre el link en otra pestaña. El link y los textos se cambian en `src/game/ad.js` (`AD_URL`, `AD_TITLE`, `AD_LINES`).
