@@ -32,6 +32,7 @@ import { atmosphere } from '../render/light.js';
 import { pxText } from '../render/pixel.js';
 import { drawBunnyCutscene, CUTSCENE_TICKS } from '../render/bunny.js';
 import { bunnyStageDef } from '../stages/bunny.js';
+import { drawFullAd, openAd, AD_CLOSE, AD_CLOSE_AFTER, AD_EVERY_ROUNDS } from './ad.js';
 
 // ¿es un celular o tablet? (pantalla táctil sin mouse, o el navegador dice que es un móvil)
 function detectMobile() {
@@ -589,6 +590,14 @@ export class Game {
 
   // clic / toque sobre el canvas (coordenadas internas). type: 'down' | 'move' | 'up'
   onPointer(x, y, type = 'down') {
+    if (this.adShow) {
+      if (type !== 'down') return;
+      const c = AD_CLOSE;
+      const onX = x >= c.x - 6 && x <= c.x + c.w + 6 && y >= c.y - 6 && y <= c.y + c.h + 6;
+      if (onX) { if (this.adShow.t >= AD_CLOSE_AFTER) this.adShow = null; }
+      else openAd();
+      return;
+    }
     if (this.scene === 'editor') return this.editor.onPointer(x, y, type);
     if (type !== 'down') return;
     if (this.scene === 'select') this.select.onPointer(x, y);
@@ -600,6 +609,15 @@ export class Game {
     this.gamepads.poll();
     this.time += dt;
     this.net.update();
+    // propaganda abierta: todo espera hasta que se cierre con la X
+    if (document.body.dataset.ad !== (this.adShow ? '1' : '')) document.body.dataset.ad = this.adShow ? '1' : '';
+    if (this.adShow) {
+      this.adShow.t += dt;
+      if (this.adShow.t >= AD_CLOSE_AFTER && this.keyboard.wasPressed(BINDINGS.global.menu)) this.adShow = null;
+      this.keyboard.endTick();
+      for (const p of this.net.players.values()) p.ctrl.endTick();
+      return;
+    }
     if (this.scene === 'pad') {
       if (this.keyboard.wasPressed(BINDINGS.global.menu)) this.leavePad();
     } else if (this.scene === 'device') this.device.update();
@@ -820,6 +838,11 @@ export class Game {
         this.impact = { x: c.x, y: c.y, ticks: 6 };
       }
     } else if (this.roundState === 'ko' && --this.roundTimer <= 0) {
+      // cada 3 rondas de versus: propaganda a pantalla completa
+      if (!this.practice) {
+        this.versusRounds = (this.versusRounds || 0) + 1;
+        if (this.versusRounds % AD_EVERY_ROUNDS === 0) this.adShow = { t: 0 };
+      }
       if (this.wins.some((w) => w >= CONFIG.ROUNDS_TO_WIN)) this.backToMenu();
       else {
         this.round++;
@@ -829,6 +852,11 @@ export class Game {
   }
 
   render() {
+    this.renderScene();
+    if (this.adShow) drawFullAd(this.ctx, this.adShow.t, this.time);
+  }
+
+  renderScene() {
     const ctx = this.ctx;
     // todo se dibuja en coordenadas del juego (640x360) escaladas a la resolución real
     const res = this.canvas.width / CONFIG.WIDTH;

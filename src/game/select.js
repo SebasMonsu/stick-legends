@@ -36,6 +36,7 @@ const BTN_EDIT = { x: CONFIG.WIDTH / 2 - 112, y: 330, w: 104, h: 22 };
 const BTN_CODE = { x: CONFIG.WIDTH - 104, y: 330, w: 92, h: 22 };
 const BTN_DEL = { x: CONFIG.WIDTH / 2 + 8, y: 330, w: 104, h: 22 };
 const BTN_TRY = { x: 58, y: 28, w: 96, h: 18 };
+const BTN_INSTALL = { x: CONFIG.WIDTH - 112, y: 28, w: 100, h: 18 };
 const BTN_SHOP = { x: CONFIG.WIDTH - 208, y: 330, w: 96, h: 22 };
 // botones de mejoras en la TIENDA (vida, fuerza, velocidad)
 const BTN_UP = [0, 1, 2].map((k) => ({ x: 112 + k * 140, y: 330, w: 136, h: 22 }));
@@ -71,6 +72,14 @@ export class SelectScreen {
     this.modeCursor = 0;
     this.bossCount = MIN_BOSSES; // MODO JEFE: cuántos jefes seguidos (5 a 30)
     this.refreshMaps();
+  }
+
+  // instalar el juego como aplicación (Chrome / Android)
+  install() {
+    const p = this.game.installPrompt;
+    if (!p) return;
+    p.prompt();
+    p.userChoice.then((r) => { if (r && r.outcome === 'accepted') this.game.installPrompt = null; }).catch(() => {});
   }
 
   modeRect(i) {
@@ -343,6 +352,7 @@ export class SelectScreen {
       if (inside(BTN_CODE, x, y)) return this.game.codeUI.open();
       if (inside(BTN_SHOP, x, y)) return this.openShop();
       if (inside(AD_RECT, x, y)) return openAd(); // propaganda
+      if (this.game.installPrompt && inside(BTN_INSTALL, x, y)) return this.install();
       return;
     }
     if (this.phase === 'shop') {
@@ -387,6 +397,7 @@ export class SelectScreen {
       pxText(ctx, 'ELEGI EL MODO DE JUEGO', W / 2, 34, '#ffffff', 'center', 8);
       this.drawModes(ctx, time);
       drawAd(ctx, time);
+      if (this.game.installPrompt) this.drawButton(ctx, BTN_INSTALL, 'INSTALAR', '#5dff9a');
       this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
       this.drawButton(ctx, BTN_CODE, 'CODIGO', '#c78bff');
       this.drawButton(ctx, BTN_SHOP, `TIENDA $${coins()}`, '#5dff9a');

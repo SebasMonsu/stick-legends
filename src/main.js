@@ -111,3 +111,13 @@ canvas.addEventListener('dblclick', () => {
 document.addEventListener('fullscreenchange', resize);
 window.game = game; // para inspeccionar desde la consola del navegador (F12)
 startLoop((dt) => game.update(dt), () => game.render(), CONFIG.FIXED_DT);
+
+// INSTALAR como aplicación (Chrome / Android): service worker + botón INSTALAR en el menú
+if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') {
+  try { navigator.serviceWorker?.register('sw.js').catch(() => { /* acá no se puede instalar */ }); } catch (e) { /* nada */ }
+}
+addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  game.installPrompt = e; // el menú muestra el botón INSTALAR
+});
+addEventListener('appinstalled', () => { game.installPrompt = null; });

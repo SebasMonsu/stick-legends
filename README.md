@@ -249,6 +249,17 @@ El juego descubre solo si se abrió en un celular/tablet o en una computadora y 
 
 Los celulares de la sala ven lo mismo que la compu: explosiones, chispas, textos, anillos, paredes y casas dibujadas, portales, los nachos y quién está comiendo nachos.
 
-## Propaganda
+## Propaganda (WAR ONLINE)
 
-En el menú de modos hay un cartel de **PUBLICIDAD** que invita a probar otro juego. Al tocarlo o hacer clic se abre el link en otra pestaña. El link y los textos se cambian en `src/game/ad.js` (`AD_URL`, `AD_TITLE`, `AD_LINES`).
+- En el menú de modos hay un cartel con la foto que invita a probar **WAR ONLINE** (sin la palabra "publicidad"). Al tocarlo se abre el juego en otra pestaña.
+- Cada **3 rondas de VERSUS** aparece la propaganda a pantalla completa con la foto. A los **5 segundos** aparece una **X** arriba a la derecha para volver (o Esc). Tocar la foto abre el juego.
+- El link, el nombre y los textos se cambian en `src/game/ad.js`; la foto es `assets/ad/war.jpg`.
+
+## Instalar como aplicación
+
+El juego es una **aplicación web instalable** (PWA): tiene `manifest.webmanifest`, íconos y un service worker (`sw.js`) que lo deja jugar sin internet.
+
+- **Android (Chrome):** abrí https://sebasmonsu.github.io/stick-legends/ → botón **INSTALAR** en el menú (o menú ⋮ → *Instalar aplicación*). Queda con su ícono, a pantalla completa.
+- **Computadora (Chrome/Edge):** botón **INSTALAR** del menú o el ícono de instalar en la barra de direcciones.
+- **iPhone (Safari):** Compartir → *Agregar a inicio*.
+- **Google Play:** se puede publicar esta misma app con [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap) (`bubblewrap init --manifest https://sebasmonsu.github.io/stick-legends/manifest.webmanifest`), que arma el `.aab` para subir. Hace falta una cuenta de desarrollador de Google Play.

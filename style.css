@@ -148,3 +148,6 @@ body[data-pad="1"] .touch .left, body[data-pad="1"] .touch .actions { display: n
 .join-num { align-items: center; }
 .join-num-label { font-size: 12px; color: #ffd84a; min-width: 11em; text-align: center; }
 .code-input { width: 10em; text-transform: uppercase; }
+
+/* propaganda a pantalla completa: se esconden los botones táctiles */
+body[data-ad="1"] .touch { display: none !important; }
