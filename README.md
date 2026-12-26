@@ -258,6 +258,8 @@ Está en `privacy.html`: https://sebasmonsu.github.io/stick-legends/privacy.html
 
 ## Instalar como aplicación
 
+**Link para compartir:** https://sebasmonsu.github.io/stick-legends/ (código QR: `assets/icons/qr-instalar.png`)
+
 El juego es una **aplicación web instalable** (PWA): tiene `manifest.webmanifest`, íconos y un service worker (`sw.js`) que lo deja jugar sin internet.
 
 - **Android (Chrome):** abrí https://sebasmonsu.github.io/stick-legends/ → botón **INSTALAR** en el menú (o menú ⋮ → *Instalar aplicación*). Queda con su ícono, a pantalla completa.
