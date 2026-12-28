@@ -1087,7 +1087,7 @@ export class LavaWorld {
     const cx = g.camera.viewX + W / 2;
     this.dragon = {
       x: cx + 500, y: 40, z: 900, dir: -1, flap: 0, open: 0, flash: 0, mode: 'enter', t: 0, guard: new Map(),
-      max: Math.round(380 + 150 * Math.max(0, n - 1)), hp: 0,
+      max: Math.round(240 + 90 * Math.max(0, n - 1)), hp: 0,
     };
     this.dragon.hp = this.dragon.max;
     const dr = this.dragon;
@@ -1206,7 +1206,7 @@ export class LavaWorld {
         dr.z = ease(dr.z, 260, 0.04);
         dr.dir = avg < dr.x ? -1 : 1;
         dr.open = Math.max(0, dr.open - 0.05);
-        if (dr.t % 55 === 30 && players.length) {
+        if (dr.t % 90 === 30 && players.length) {
           dr.open = 1;
           const n = Math.min(3, 1 + Math.floor(players.length / 2));
           for (let i = 0; i < n; i++) this.dragonFireball(tp(), i * 30);
@@ -1254,7 +1254,7 @@ export class LavaWorld {
           g.camera.addShake(10);
           g.effects.text(dr.x, dr.y - 80, '¡PUM!', '#ff3a2a');
           for (const f of players) {
-            if (Math.abs(f.x - dr.x) < 150 && Math.abs(f.z || 0) < 120) applyHit(monster(dr, dr.x, dr.y), f, { damage: 9, knockback: { x: 380, y: 520 }, hitstun: 30, hitstop: 6, shake: 4 }, g, f.center.x, f.center.y, Math.sign(f.x - dr.x) || 1);
+            if (Math.abs(f.x - dr.x) < 150 && Math.abs(f.z || 0) < 120) applyHit(monster(dr, dr.x, dr.y), f, { damage: 6, knockback: { x: 320, y: 460 }, hitstun: 24, hitstop: 6, shake: 4 }, g, f.center.x, f.center.y, Math.sign(f.x - dr.x) || 1);
           }
         }
         if (dr.t > 70 && dr.t % 60 === 40) {
@@ -1262,7 +1262,7 @@ export class LavaWorld {
           dr.open = 1;
           for (const f of players) {
             const dx = (f.x - dr.x) * dr.dir;
-            if (dx < -20 && dx > -190 && Math.abs(f.y - r.top) < 80 && Math.abs(f.z || 0) < 100) applyHit(monster(dr, dr.x, dr.y), f, { damage: 8, knockback: { x: 420, y: 300 }, hitstun: 26, hitstop: 5, shake: 3 }, g, f.center.x, f.center.y, -dr.dir);
+            if (dx < -20 && dx > -190 && Math.abs(f.y - r.top) < 80 && Math.abs(f.z || 0) < 100) applyHit(monster(dr, dr.x, dr.y), f, { damage: 5, knockback: { x: 360, y: 260 }, hitstun: 20, hitstop: 5, shake: 3 }, g, f.center.x, f.center.y, -dr.dir);
           }
           g.effects.text(dr.x - dr.dir * 90, dr.y - 10, '¡ZAS!', '#ffd84a');
         }
@@ -1307,7 +1307,7 @@ export class LavaWorld {
         g.camera.addShake(3);
         for (const p of this.alivePlayers()) {
           const c = p.center;
-          if (Math.hypot(c.x - f.x, c.y - f.y, (p.z || 0) - f.z) < 44) applyHit(monster(this.dragon || {}, f.x, f.y), p, { damage: 10, knockback: { x: 260, y: 360 }, hitstun: 26, hitstop: 5, shake: 3 }, g, c.x, c.y, Math.sign(c.x - f.x) || 1);
+          if (Math.hypot(c.x - f.x, c.y - f.y, (p.z || 0) - f.z) < 44) applyHit(monster(this.dragon || {}, f.x, f.y), p, { damage: 6, knockback: { x: 220, y: 300 }, hitstun: 20, hitstop: 5, shake: 3 }, g, c.x, c.y, Math.sign(c.x - f.x) || 1);
         }
       }
     }
@@ -1323,7 +1323,7 @@ export class LavaWorld {
     g.projectiles.add({
       owner: monster(dr, x, y), kind: 'dragonfire', x, y, w: 16, h: 16,
       vx: dr.dir * (120 + Math.random() * 80), vy: 260 + Math.random() * 80, life: 50, solid: true, pierce: true, rehit: 30,
-      hit: { damage: 5, knockback: { x: 140, y: 240 }, hitstun: 16, hitstop: 2, shake: 1 },
+      hit: { damage: 3, knockback: { x: 120, y: 200 }, hitstun: 12, hitstop: 2, shake: 1 },
       glowColor: '#ff7a1a',
       update(p, dt) { p.x += p.vx * dt; p.y += p.vy * dt; p.w += 0.4; p.h += 0.4; if (p.y > G - 6) p.dead = true; },
       draw(ctx, p) {

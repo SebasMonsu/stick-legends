@@ -1,5 +1,6 @@
 import { defineCharacter } from './base.js';
 import { power, use, shoot, shield } from '../powers/kit.js';
+import { LEGEND_LOOK } from '../render/legend.js';
 
 // PERSONAJE SECRETO (código CIPICO): re poderoso.
 // E: bolas de fuego LILA (3, que persiguen).  Q: ESCUDO lila que devuelve los disparos.
@@ -37,13 +38,14 @@ export default defineCharacter({
   name: 'Cipico',
   shortName: 'CIPICO',
   secret: true,
+  legendary: true,
   nameTag: 'CIPICO',
   powers: ['Bolas de fuego lila que persiguen (E)', 'Escudo lila que devuelve los disparos (Q)', 'DRAGON INMORTAL por 8 segundos (R)'],
   buttons: ['FUEGO LILA', 'ESCUDO'],
   flyLabel: 'DRAGON',
   dragonPower: goDragon,
-  colors: { body: '#5a1a9a', bodyBack: '#3a0e6a', accent: '#d9a8ff', accent2: '#b45aff', smear: '#e8c8ff' },
-  accessories: ['eyes'],
+  colors: { body: '#0e0a18', bodyBack: '#07050c', accent: '#2a0f4a', accent2: '#b45aff', smear: '#e8c8ff' },
+  accessories: LEGEND_LOOK,
   stats: { maxHealth: 150, strength: 1.6, walkSpeed: 210, energyRegen: 40, flySpeed: 330, flyCost: 0, damageTaken: 0.7 },
   moves: {
     e: power('FUEGO LILA', 40, purple, { anim: 'throw', startup: 6 }),

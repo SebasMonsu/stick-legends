@@ -58,7 +58,16 @@ También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en *
   - **Hasta 20 jugadores**: los celulares que entraron con UNIRSE juegan también contra los jefes. **Todos eligen 2 personajes** (en el celular: primero el luchador y después el de reserva); cuando cae el primero, entra el segundo. Con más jugadores, los jefes tienen más vida y el mapa es más ancho.
 - **FIESTA (de 2 a 20 jugadores)**: todos contra todos. Gana la ronda el último en pie; gana el que llega a 2 rondas. En la compu juegan J1 (A/D/W/F...), y si querés J2 (flechas y K/L/J/U/I) y J3 (**teclado numérico**: 4/6 mover, 8 saltar, 5 bajar, 7 golpe, 9 impulso, 1 poder, 3 poder 2, 0 volar), cada uno como JUGADOR, CPU o NADIE (botón o tecla C). Los demás juegan desde sus **celulares** con el código de sala. **Con más jugadores el mapa es más ancho** (repite sus plataformas), y en cada celular **la cámara sigue a tu luchador**, que tiene arriba la marca **VOS J5**.
 - **UNIRSE (jugar en red)**: en la pantalla de modos la compu muestra **SALA ####**. En el celular abrí el mismo link → **UNIRSE** → escribí el código. **El número de jugador es automático**: el primer celular es el 2, el siguiente el 3, y así (la compu es el 1). Después **elegís tu personaje en el celular** y esperás a que la compu empiece la FIESTA. Funciona en cualquier internet, tanto en el link de Claude como en la página web de GitHub Pages. En la página web la conexión es directa entre los dispositivos (WebRTC con [PeerJS](https://peerjs.com), incluido en `src/vendor/`, licencia MIT) y usa el servidor gratuito de PeerJS solo para encontrarse.
-- **CIPICO** (código **CIPICO**): personaje secreto re poderoso. **E** bolas de fuego lila que persiguen, **Q** escudo lila que devuelve los disparos, **R** se convierte en un **DRAGON INMORTAL** lila por 8 segundos (vuela y no le hacen daño).
+- **LEGENDARIOS** (solo con código, botón CODIGO): todos con abrigo largo y capucha, cara blanca con una cruz y aura de energía.
+  - **RAYO ETERNO** (código `RAYOETERNO`): cortes de rayo azul / tormenta de rayos.
+  - **CARMESI** (`CARMESI`): dos cortes rojos / espinas que salen del piso.
+  - **SOL DIVINO** (`SOLDIVINO`): flechas de luz / anillo de oro que protege y cura.
+  - **VIENTO ESMERALDA** (`ESMERALDA`): cuchillas de viento / tornado.
+  - **ESCARCHA REAL** (`ESCARCHA`): cristales de hielo / picos que congelan.
+  - **SEÑOR DE LAS CADENAS** (`CADENAS`): cadena que atrapa / portal oscuro.
+  - **INFIERNO** (`INFIERNO`): bola de fuego gigante / columna de fuego.
+  - **GLITCH** (`GLITCH`): rayo digital / teletransporte.
+- **CIPICO** (código **CIPICO**, el legendario violeta): personaje secreto re poderoso. **E** bolas de fuego lila que persiguen, **Q** escudo lila que devuelve los disparos, **R** se convierte en un **DRAGON INMORTAL** lila por 8 segundos (vuela y no le hacen daño).
 - **CODIGO SECRETO**: botón **CODIGO** en la pantalla de modos. Con el código **INMORTAL** se desbloquea **El Inmortal** (al final de la lista de personajes): no le hacen daño (se pone blanco), pega muy fuerte, vuela sin cansarse y atraviesa plataformas y bloques.
 
 ## Mandos (GameSir, Xbox, PlayStation)

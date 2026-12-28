@@ -885,3 +885,6 @@ export const ACCESSORIES = {
     },
   },
 };
+
+import { LEGEND_ACCESSORIES } from './legend.js';
+Object.assign(ACCESSORIES, LEGEND_ACCESSORIES);

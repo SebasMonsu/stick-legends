@@ -112,7 +112,7 @@ export function drawFighter(ctx, f, globalTime, world) {
   // nombre arriba de la cabeza (Eutanasio)
   if (f.def.nameTag && !f.isKO && !(f.invisible > 0)) {
     const b = f.hurtbox;
-    pxText(ctx, f.def.nameTag, Math.round(f.x), Math.round(b.y - 14 + Math.sin(globalTime * 3) * 1.5), '#ffd8e8', 'center', 8, '#3a2a4a');
+    pxText(ctx, f.def.nameTag, Math.round(f.x), Math.round(b.y - 14 + Math.sin(globalTime * 3) * 1.5), f.def.legendary ? f.def.colors.accent2 : '#ffd8e8', 'center', 8, f.def.legendary ? '#05050a' : '#3a2a4a');
   }
   // carga del mega láser de los jefes
   drawCharge(ctx, f, globalTime);

@@ -94,6 +94,7 @@ import inmortal from './inmortal.js';
 import nacho from './nacho.js';
 import eutanasio from './eutanasio.js';
 import cipico from './cipico.js';
+import { LEGENDARIOS, LEGEND_CODES } from './legendarios.js';
 
 export const CHARACTERS = [
   heroeCapa, angel, vaquero, ninjaLapiz, explorador, portales,
@@ -116,6 +117,7 @@ export const CHARACTERS = [
   nacho,
   eutanasio,
   cipico,
+  ...LEGENDARIOS,
 ];
 
 // cuántos personajes NO secretos hay (los secretos van todos al final)
@@ -124,7 +126,7 @@ export const randomNormalIndex = () => Math.floor(Math.random() * NORMAL_COUNT);
 
 // personajes secretos desbloqueados con códigos (se guardan en este navegador)
 const SECRET_KEY = 'stick-legends-secretos';
-export const SECRET_CODES = { INMORTAL: 'inmortal', NACHO: 'nacho', EUTANASIO: 'eutanasio', CIPICO: 'cipico', SIPICO: 'cipico', CIPIKO: 'cipico' };
+export const SECRET_CODES = { INMORTAL: 'inmortal', NACHO: 'nacho', EUTANASIO: 'eutanasio', CIPICO: 'cipico', SIPICO: 'cipico', CIPIKO: 'cipico', ...LEGEND_CODES };
 export function unlockedSecrets() {
   try { return JSON.parse(localStorage.getItem(SECRET_KEY) || '[]'); } catch { return []; }
 }
