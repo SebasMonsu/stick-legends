@@ -82,9 +82,12 @@ export function drawStickman(ctx, character, x, y, facing, anim, time, progress,
   const s = Math.sin(pose.rot);
   const oy = y - (pose.rot ? 3 : 0);
   // local -> pantalla (rotación de cuerpo entero, escala y espejo según facing)
+  // giros: alrededor de los pies o (pose.spinHip) alrededor de la cadera; pose.lift = elevación
+  const py = pose.spinHip ? sk.hip.y : 0;
+  const lift = pose.lift || 0;
   const T = (p) => {
-    const rx = p.x * c - p.y * s;
-    const ry = p.x * s + p.y * c;
+    const rx = p.x * c - (p.y - py) * s;
+    const ry = p.x * s + (p.y - py) * c + py + lift;
     return { x: x + rx * facing * k, y: oy + ry * k };
   };
   const S = {};

@@ -5,7 +5,7 @@ export function emptyIntent() {
     left: false, right: false, down: false, up: false,
     jumpPressed: false, jumpHeld: false,
     attackPressed: false, dashPressed: false, specialPressed: false,
-    special2Pressed: false, flyPressed: false,
+    special2Pressed: false, flyPressed: false, tauntPressed: false,
   };
 }
 
@@ -29,6 +29,7 @@ export class KeyboardController {
       specialPressed: kb.wasPressed(b.special),
       special2Pressed: kb.wasPressed(b.special2),
       flyPressed: kb.wasPressed(b.fly),
+      tauntPressed: b.taunt ? kb.wasPressed(b.taunt) : false,
     };
   }
 }
@@ -115,6 +116,7 @@ export class CpuController {
     if (inRange && Math.random() < 0.22 * aggr) {
       if (Math.sign(dx) !== self.facing && dx !== 0) { if (dx > 0) i.right = true; else i.left = true; }
       i.attackPressed = true;
+      if (Math.random() < 0.18) i.down = true; // a veces barrida (o picada en el aire)
     }
     return i;
   }

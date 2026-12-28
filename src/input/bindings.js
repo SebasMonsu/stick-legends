@@ -9,6 +9,7 @@ export const BINDINGS = {
     special: ['KeyE'],
     special2: ['KeyQ'],
     fly: ['KeyR'],
+    taunt: ['KeyT'],
   },
   p2: {
     left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], up: ['ArrowUp'],
@@ -18,6 +19,7 @@ export const BINDINGS = {
     special: ['KeyJ'],
     special2: ['KeyU'],
     fly: ['KeyI'],
+    taunt: ['KeyO'],
   },
   // Jugador 3 (modo FIESTA): teclado numérico
   p3: {
@@ -28,6 +30,7 @@ export const BINDINGS = {
     special: ['Numpad1'],
     special2: ['Numpad3'],
     fly: ['Numpad0'],
+    taunt: ['Numpad2'],
   },
   global: {
     toggleCpu: ['KeyC'],

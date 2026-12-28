@@ -549,6 +549,7 @@ export class Game {
     this.slowmo = 0;
     this.roundState = 'intro';
     this.roundTimer = CONFIG.ROUND_INTRO_TICKS;
+    for (const f of this.fighters) f.taunt = CONFIG.ROUND_INTRO_TICKS - 10; // cada uno hace su animación al empezar
   }
 
   backToMenu() {
@@ -827,6 +828,7 @@ export class Game {
         const winner = this.fighters.find((f) => f !== loser);
         this.wins[winner.slot]++;
         this.giveXp(winner, 20);
+        winner.taunt = CONFIG.ROUND_RESET_TICKS; // festeja con su animación
         this.roundState = 'ko';
         this.roundTimer = CONFIG.ROUND_RESET_TICKS;
         this.hitstop = 14;

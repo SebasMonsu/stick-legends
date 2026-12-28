@@ -21,6 +21,8 @@ function mixPose(a, b, k) {
     headTilt: lerp(a.headTilt, b.headTilt, k),
     rot: lerp(a.rot, b.rot, k),
     bob: lerp(a.bob, b.bob, k),
+    lift: lerp(a.lift || 0, b.lift || 0, k),
+    spinHip: a.spinHip || b.spinHip,
     airborne: k < 0.5 ? a.airborne : b.airborne,
   };
 }
@@ -130,6 +132,95 @@ export const POSES = {
   ], p),
   shoot: () => P(0.02, [0.55, 0.0], [-0.25, -0.55], [1.57, 1.57], [0.5, 1.9]),
 
+  // ================= MOVIMIENTOS NUEVOS (todos los personajes) =================
+  // arriba + golpe: gancho hacia arriba
+  uppercut: (t, p) => keyframes([
+    [0, GUARD],
+    [0.2, P(0.35, [1.1, -0.2], [-0.4, -1.2], [0.3, 1.2], [0.5, 2.2], { bob: 5, headTilt: 0.2 })],
+    [0.32, P(-0.1, [0.3, 0.0], [-0.5, -0.8], [3.0, 3.1], [-0.6, 0.4], { lift: -6, headTilt: -0.4 })],
+    [0.6, P(-0.15, [0.3, 0.0], [-0.5, -0.8], [3.05, 3.1], [-0.6, 0.4], { lift: -8, headTilt: -0.4 })],
+    [1, GUARD],
+  ], p),
+  // abajo + golpe: barrida baja
+  sweep: (t, p) => keyframes([
+    [0, GUARD],
+    [0.2, P(0.5, [1.4, 0.2], [-0.3, -1.6], [1.0, 1.6], [-0.4, 0.2], { bob: 2 })],
+    [0.32, P(0.55, [1.55, 1.6], [-0.2, -1.7], [1.2, 1.9], [-1.0, -0.6], { bob: 2 })],
+    [0.6, P(0.55, [1.55, 1.6], [-0.2, -1.7], [1.2, 1.9], [-1.0, -0.6], { bob: 2 })],
+    [1, GUARD],
+  ], p),
+  // impulso + golpe: rodillazo volador
+  dashStrike: (t, p) => keyframes([
+    [0, P(0.5, [1.0, 0.2], [-0.9, -0.7], [-1.0, -0.6], [-1.4, -1.1], { airborne: true })],
+    [0.25, P(0.2, [1.9, 0.3], [-0.6, -1.2], [-1.2, -0.4], [-1.6, -0.9], { airborne: true, headTilt: -0.2 })],
+    [0.65, P(0.2, [1.9, 0.3], [-0.6, -1.2], [-1.2, -0.4], [-1.6, -0.9], { airborne: true, headTilt: -0.2 })],
+    [1, GUARD],
+  ], p),
+  // en el aire + abajo + golpe: patada en picada
+  divekick: (t, p) => keyframes([
+    [0, P(0.0, [1.4, 0.4], [0.5, -0.6], [2.4, 2.6], [-1.0, -0.6], { airborne: true })],
+    [0.25, P(0.45, [0.75, 0.7], [-0.6, -1.4], [-1.6, -1.2], [-2.2, -1.8], { airborne: true, headTilt: 0.1 })],
+    [1, P(0.45, [0.75, 0.7], [-0.6, -1.4], [-1.6, -1.2], [-2.2, -1.8], { airborne: true, headTilt: 0.1 })],
+  ], p),
+  // en el aire + arriba + golpe: mortal con patada (gira entero)
+  flipKick: (t, p) => {
+    const k = smooth(Math.min(1, p / 0.7));
+    return P(-0.2, [2.4, 2.6], [0.6, -0.4], [1.0, 1.8], [-1.0, -0.4], { airborne: true, rot: -k * Math.PI * 2, spinHip: true, headTilt: 0.2 });
+  },
+  // golpe giratorio (combo largo)
+  spinKick: (t, p) => {
+    const k = smooth(Math.min(1, p / 0.65));
+    return P(0.05, [1.9, 1.9], [0.0, -0.1], [1.4, 1.5], [-1.4, -1.5], { rot: -k * Math.PI * 2, spinHip: true, lift: -4, headTilt: 0.1 });
+  },
+  // victoria / burla: estilo propio de cada personaje (sig0..sig11)
+  sig0: (t) => { // músculos
+    const b = Math.sin(t * 6) * 0.15;
+    return P(0.0, [0.45, -0.1], [-0.45, 0.1], [1.6 + b, 3.4 + b], [-1.6 - b, -3.4 - b], { bob: Math.abs(b) * 3 });
+  },
+  sig1: (t) => { // saluda con la mano
+    const w = Math.sin(t * 10) * 0.45;
+    return P(0.05, [0.3, -0.05], [-0.2, -0.3], [2.6, 3.0 + w], [0.2, 0.4], { headTilt: -0.15 });
+  },
+  sig2: (t) => { // baile
+    const s = Math.sin(t * 8);
+    return P(s * 0.25, [0.4 + s * 0.4, -0.3], [-0.4 + s * 0.4, -0.5], [1.8 - s * 1.2, 2.6], [-1.8 - s * 1.2, -2.6], { bob: Math.abs(s) * 3, headTilt: s * 0.3 });
+  },
+  sig3: (t) => { // reverencia
+    const k = (Math.sin(t * 2.5) + 1) / 2;
+    return P(0.1 + k * 0.9, [0.2, -0.05], [-0.15, -0.2], [0.6 + k * 0.6, 0.9], [-0.4, -0.2], { headTilt: 0.3 * k });
+  },
+  sig4: (t) => { // se ríe
+    const s = Math.sin(t * 22) * 0.06;
+    return P(-0.35 + s, [0.4, 0.1], [-0.3, -0.4], [0.6, 2.2], [0.4, 2.0], { headTilt: -0.4 + s, bob: s * 10 });
+  },
+  sig5: (t) => P(0.0, [0.3, 0.0], [-0.3, 0.0], [2.2, 2.6], [-2.2, -2.6], { rot: -(t * 9) % (Math.PI * 2), spinHip: true, lift: -2 }), // trompo
+  sig6: (t) => { // salta festejando
+    const h = Math.abs(Math.sin(t * 6));
+    return P(0.0, [0.6 * h, -0.6 * h], [-0.6 * h, -0.8 * h], [2.7, 3.0], [-2.7, -3.0], { lift: -h * 14, headTilt: -0.25 });
+  },
+  sig7: (t) => { // boxea al aire
+    const a = Math.sin(t * 26);
+    return P(0.2, [0.6, 0.0], [-0.4, -0.7], [1.0 + a * 0.6, 1.4 + a * 0.2], [1.0 - a * 0.6, 1.4 - a * 0.2], { bob: Math.abs(Math.sin(t * 7)) * 2 });
+  },
+  sig8: (t) => { // medita flotando
+    const f = Math.sin(t * 3);
+    return P(0.0, [1.45, -1.3], [1.45, 1.3], [0.9, 1.6], [-0.9, -1.6], { airborne: true, lift: -6 - f * 3 });
+  },
+  sig9: (t) => { // señala al rival
+    const k = Math.sin(t * 4) * 0.08;
+    return P(0.15, [0.5, 0.0], [-0.3, -0.6], [1.57 + k, 1.57 + k], [-0.3, 0.6], { headTilt: -0.1 });
+  },
+  sig10: (t) => { // kata de karate
+    const ph = Math.floor(t * 2) % 2;
+    return ph ? P(0.1, [0.9, 0.0], [-0.9, 0.0], [1.57, 2.9], [-0.5, 1.2], { bob: 6 })
+      : P(0.1, [0.9, 0.0], [-0.9, 0.0], [0.3, 2.4], [1.57, 1.57], { bob: 6 });
+  },
+  sig11: (t) => { // mortal para atrás
+    const k = (t * 1.4) % 1;
+    const air = Math.sin(k * Math.PI);
+    return P(-0.1, [1.6 * air, -1.8 * air], [1.4 * air, -1.6 * air], [2.8, 3.0], [-2.8, -3.0], { rot: (k < 0.85 ? k / 0.85 : 1) * Math.PI * 2, spinHip: true, lift: -air * 22 });
+  },
+
   hurt: (t) => {
     const s = Math.sin(t * 20) * 0.1;
     return P(-0.4, [0.35, 0.1], [-0.2, -0.3], [-0.7 + s, -0.2], [-1.3 - s, -0.8], { headTilt: -0.35 });
@@ -143,6 +234,8 @@ export const POSES = {
     );
   },
 };
+
+export const SIG_COUNT = 12;
 
 export function getPose(anim, time, progress = 0) {
   return (POSES[anim] || POSES.idle)(time, progress);

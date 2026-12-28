@@ -3,6 +3,7 @@ import { Animator } from '../engine/animator.js';
 import { resolveMoves } from '../combat/moves.js';
 import { emptyIntent } from '../input/controllers.js';
 import { overlap } from './level.js';
+import { SIG_COUNT } from '../render/poses.js';
 
 export const STATE = {
   IDLE: 'idle', WALK: 'walk', JUMP: 'jump', FALL: 'fall',
@@ -45,6 +46,10 @@ export class Fighter {
     this.controller = controller;
     this.slot = slot;              // 0 = P1, 1 = P2
     this.anim = new Animator();
+    // animación propia (burla / festejo): una de las 12, según el personaje
+    let h = 0;
+    for (const ch of String(character.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    this.sigAnim = character.sig || `sig${h % SIG_COUNT}`;
     this.spawnX = x;
     this.spawnFacing = facing;
     this.reset();
@@ -69,6 +74,7 @@ export class Fighter {
     this.plane = 0;             // ticks en avión
     this.frozen = 0;            // ticks congelado (burbuja del tiempo)
     this.eating = 0;            // ticks comiendo nachos (no se mueve ni ataca)
+    this.taunt = 0;             // ticks haciendo su burla / festejo
     this.squashed = 0;          // ticks aplastado por el conejo gigante (queda bajito)
     this.stompCd = 0;
     this.shield = 0;            // ticks de escudo (bloquea golpes)
@@ -197,6 +203,7 @@ export class Fighter {
     if (this.eating > 0) this.eating--;
     if (this.squashed > 0) this.squashed--;
     if (this.stompCd > 0) this.stompCd--;
+    if (this.taunt > 0) this.taunt--;
     // comiendo nachos: se queda quieto y no puede atacar
     const inp = world.inputLocked || this.eating > 0 || this.squashed > 200 ? emptyIntent() : this.controller.getIntent(this, world);
     this.lastIntent = inp;
@@ -301,7 +308,13 @@ export class Fighter {
     if (inp.dashPressed && this.dashCooldown <= 0 && (this.onGround || this.airDashAvailable)) {
       return this.startDash(dir || this.facing, world);
     }
-    if (inp.attackPressed) return this.startMove(this.onGround ? 'jab1' : 'air', world);
+    if (inp.attackPressed) return this.startMove(this.pickAttack(inp), world);
+    // burla (T / O): hace su animación propia y gana un poco de energía
+    if (inp.tauntPressed && this.onGround && !this.taunt) {
+      this.taunt = 70;
+      this.energy = Math.min(100, this.energy + 10);
+    }
+    if (this.taunt > 0 && (dir || !this.onGround)) this.taunt = 0;
 
     // caminar por paredes y techo: al chocar caminando, se "pega" a esa superficie
     if (s.wallWalk && this.onGround && dir && !(this.wallBlock > 0)) {
@@ -371,7 +384,7 @@ export class Fighter {
     this.dashTicks--;
     if (inp.attackPressed) {
       this.setLocalVel(this.lvx * 0.6, 0);
-      return this.startMove(this.onGround ? 'jab1' : 'air', world);
+      return this.startMove(this.getMove('dashStrike') ? 'dashStrike' : this.onGround ? 'jab1' : 'air', world);
     }
     if (this.dashTicks <= 0) {
       this.setLocalVel(this.lvx * 0.45, this.lvy);
@@ -380,6 +393,15 @@ export class Fighter {
   }
 
   // ---- ataques y poderes
+  // qué golpe sale según la dirección: abajo = barrida, en el aire abajo = picada, arriba = mortal
+  pickAttack(inp) {
+    const has = (n) => !!this.getMove(n);
+    if (this.onGround) return inp.down && has('sweep') ? 'sweep' : 'jab1';
+    if (inp.down && has('divekick')) return 'divekick';
+    if ((inp.up || inp.jumpHeld) && has('flipKick') && this.vy < 120) return 'flipKick';
+    return 'air';
+  }
+
   getMove(name) {
     // sin balas (recargando): ataca normal cuerpo a cuerpo
     const reloading = this.weapon === 'blaster' && this.ammo !== undefined && this.ammo <= 0;
@@ -426,7 +448,10 @@ export class Fighter {
     if (this.moveTick === m.startup && m.onActive) m.onActive(this, world);
     if (m.hitInterval && this.moveTick > m.startup && (this.moveTick - m.startup) % m.hitInterval === 0) this.hitTargets.clear();
 
-    if (this.floating) {
+    if (m.dive && this.moveTick >= m.startup && !this.onGround && this.grav === 'down') {
+      this.vx = this.facing * 330;
+      this.vy = Math.max(this.vy, 620);
+    } else if (this.floating) {
       this.vx = approach(this.vx, 0, 900 * dt);
       this.vy = approach(this.vy, 0, 900 * dt);
     } else if (this.onGround) {
@@ -635,7 +660,10 @@ export class Fighter {
     if (this.state === STATE.ATTACK && this.move && this.move.onLand) {
       this.move.onLand(this, world);
       this.endMove();
-    } else if (this.state === STATE.ATTACK && this.move && this.move.name === 'air') this.endMove();
+    } else if (this.state === STATE.ATTACK && this.move && (this.move.name === 'air' || this.move.dive)) {
+      if (this.move.dive) { world.effects.groundSlam(this.x, this.y, 30); world.camera.addShake(2); }
+      this.endMove();
+    }
     if (this.isKO) world.camera.addShake(2);
   }
 
@@ -643,6 +671,7 @@ export class Fighter {
   animName() {
     if (this.animOverride && this.state !== STATE.KO) return this.animOverride;
     if (this.state === STATE.ATTACK && this.move) return this.move.anim;
+    if (this.taunt > 0 && this.state === STATE.IDLE) return this.sigAnim;
     if (this.flying && this.state !== STATE.HURT && this.state !== STATE.DASH) {
       return Math.abs(this.vx) > 60 ? 'fly' : 'hover';
     }
