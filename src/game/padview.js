@@ -1,6 +1,6 @@
 import { recolor } from '../render/color.js';
 import { getName } from './names.js';
-import { lavaStageDef, LAVA_W, ZOMBIE, drawLavaHud, drawForestWall, makeProj } from './lava.js';
+import { lavaStageDef, LAVA_W, ZOMBIE, drawLavaHud, drawForestWall, makeProj, chaseProj, followChase, setChase } from './lava.js';
 import { CONFIG, setWorldWidth } from '../config.js';
 import { widenStage } from '../stages/wide.js';
 import { CHARACTERS } from '../characters/index.js';
@@ -227,6 +227,9 @@ export class PadView {
     if (me) target = Math.max(0, Math.min(CONFIG.WORLD_WIDTH - W, me.x - W / 2));
     this.camX = this.camX === null ? target : this.camX + (target - this.camX) * 0.18;
     const camX = Math.round(this.camX);
+    // 3D: cámara detrás de MI luchador
+    const lk0 = this.lavaView && this.lavaView.k;
+    if (lk0 > 0.5 && me) { this.chase = followChase(this.chase, me, !this.chase); setChase(this.chase); } else { this.chase = null; setChase(null); }
     this.stage.drawBack(ctx, camX, time);
     ctx.save();
     ctx.translate(-camX, 0);
@@ -238,9 +241,11 @@ export class PadView {
     const lk = this.lavaView && this.lavaView.k;
     if (lk > 0) {
       // mundo 3D: cada uno a su profundidad (los de atrás primero)
-      const P = makeProj(camX, lk);
-      for (const f of [...fighters].sort((a, b) => b.z - a.z)) {
+      const P = this.chase ? chaseProj(this.chase) : makeProj(camX, lk);
+      const dep = (f) => (P.chase ? P.depth(f.x, f.z) : f.z);
+      for (const f of [...fighters].sort((a, b) => dep(b) - dep(a))) {
         const q = P(f.x, f.y, f.z);
+        if (q.behind || (P.chase && q.d < 60)) continue;
         ctx.save();
         ctx.translate(q.x + camX, q.y);
         ctx.scale(q.s, q.s);
@@ -249,7 +254,27 @@ export class PadView {
         ctx.restore();
       }
     } else for (const f of fighters) drawFighter(ctx, f, time, world);
+    // en 3D: proyectiles y efectos a la profundidad del luchador más cercano
+    let xf = null;
+    let zAt = null;
+    if (lk > 0) {
+      const P = this.chase ? chaseProj(this.chase) : makeProj(camX, lk);
+      xf = (c, x, y, z) => {
+        const q = P(x, y, z || 0);
+        if (q.behind || (P.chase && q.d < 60)) return false;
+        c.translate(q.x + camX, q.y);
+        c.scale(q.s, q.s);
+        c.translate(-x, -y);
+      };
+      zAt = (x, y) => {
+        let best = null;
+        let bd = 1e9;
+        for (const f of fighters) { const d = Math.abs(f.x - x) + Math.abs(f.y - 30 - y); if (d < bd) { bd = d; best = f; } }
+        return best ? best.z || 0 : 0;
+      };
+    }
     for (const p of s.p || []) {
+      if (xf) { ctx.save(); if (xf(ctx, p[0] === 'L' ? p[1] : p[0], p[0] === 'L' ? p[2] : p[1], zAt(p[0], p[1])) === false) { ctx.restore(); continue; } }
       if (p[0] === 'L') {
         const big = p[5];
         glowLine(ctx, p[1], p[2], p[3], p[4], big ? 22 : 8, '#ff3a2a', 0.85);
@@ -263,10 +288,11 @@ export class PadView {
         glow(ctx, p[0], p[1], p[2] * 2.4, p[3], 0.55);
         pxCircle(ctx, p[0], p[1], p[2], p[3]);
       }
+      if (xf) ctx.restore();
     }
-    this.effects.draw(ctx);
+    this.effects.draw(ctx, xf, zAt);
     // número de cada uno sobre su cabeza (el mío dice VOS)
-    drawNameTags(ctx, fighters.filter((f) => !f.def.boss && !f.def.zombie), me ? me.slot : -1);
+    if (!(lk > 0)) drawNameTags(ctx, fighters.filter((f) => !f.def.boss && !f.def.zombie), me ? me.slot : -1);
     ctx.restore();
     this.stage.drawFront(ctx, camX, time);
     atmosphere(ctx, W, H, this.stage.def.tint);

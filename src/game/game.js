@@ -36,7 +36,7 @@ import { drawFullAd, openAd, AD_CLOSE, AD_CLOSE_AFTER, AD_EVERY_ROUNDS } from '.
 import { getName, NameUI } from './names.js';
 import { COLOR_COUNT, selectedColor } from './shop.js';
 import { recolor } from '../render/color.js';
-import { LavaWorld, lavaStageDef, LAVA_W, drawForestWall, WALL_HITS, ROCKS, drawCubeAt, makeProj } from './lava.js';
+import { LavaWorld, lavaStageDef, LAVA_W, drawForestWall, WALL_HITS, ROCKS, drawCubeAt, activeProj, followChase, setChase } from './lava.js';
 
 // ¿es un celular o tablet? (pantalla táctil sin mouse, o el navegador dice que es un móvil)
 function detectMobile() {
@@ -942,6 +942,13 @@ export class Game {
       return;
     }
     const camX = this.camera.viewX;
+    // 3D de la lava: la cámara va detrás de tu luchador
+    if (this.lava && this.lava.k > 0.5) {
+      const me = this.cameraTargets()[0] || this.lava.players[0];
+      if (me) this.chase = followChase(this.chase, me, !this.chase);
+      this.chaseTarget = me;
+      setChase(this.chase || null);
+    } else { this.chase = null; setChase(null); }
     ctx.save();
     ctx.translate(this.camera.ox, this.camera.oy);
     this.stage.drawBack(ctx, camX, this.time);
@@ -955,14 +962,24 @@ export class Game {
     if (this.lava && this.lava.k > 0) this.draw3DFighters(ctx, order, camX);
     else for (const f of order) drawFighter(ctx, f, this.time, this);
     if (this.lava && this.lava.players.length > 1 && !(this.lava.k > 0)) this.hud.drawNameTags(ctx, this.lava.players, -1);
-    if (this.lava && this.lava.cube && this.lava.cube.holder) {
+    if (this.lava && this.lava.cube && this.lava.cube.holder && !this.chase) {
       const c = this.lava.cube;
       drawCubeAt(ctx, c.x, c.y, this.time);
     }
     if (this.matchType === 'party' && this.fighters.length > 2) this.hud.drawNameTags(ctx, this.fighters, -1);
     if (this.matchType === 'boss' && this.fighters.length > 2) this.hud.drawNameTags(ctx, this.fighters.filter((f) => !f.def.boss), -1);
     this.projectiles.draw(ctx, this.time, this.lava && this.lava.k > 0 ? this.depthXf(camX) : null);
-    this.effects.draw(ctx);
+    if (this.lava && this.lava.k > 0) {
+      // en 3D cada efecto se ve a la profundidad del luchador más cercano
+      const pool = this.fighters;
+      const zAt = (x, y) => {
+        let best = null;
+        let bd = 1e9;
+        for (const f of pool) { const d = Math.abs(f.x - x) + Math.abs(f.y - 30 - y); if (d < bd) { bd = d; best = f; } }
+        return best ? best.z || 0 : 0;
+      };
+      this.effects.draw(ctx, this.depthXf(camX), zAt);
+    } else this.effects.draw(ctx);
     if (this.debug) this.drawDebug(ctx);
     ctx.restore();
 
@@ -1054,9 +1071,10 @@ export class Game {
 
   // transforma el dibujo de algo que está en (x, y, z) para que se vea a esa profundidad
   depthXf(camX) {
-    const P = makeProj(camX, this.lava.k);
+    const P = activeProj(camX, this.lava.k);
     return (c, x, y, z) => {
       const q = P(x, y, z || 0);
+      if (q.behind || (P.chase && q.d < 60)) return false;
       c.translate(q.x + camX, q.y);
       c.scale(q.s, q.s);
       c.translate(-x, -y);
@@ -1076,10 +1094,12 @@ export class Game {
     L.clearRect(0, 0, this.layer.width, this.layer.height);
     L.setTransform(ctx.getTransform());
     L.imageSmoothingEnabled = false;
-    const P = makeProj(camX, k);
+    const P = activeProj(camX, k);
     const xf = this.depthXf(camX);
     // de atrás para adelante
-    const byDepth = [...order].sort((a, b) => (b.z || 0) - (a.z || 0));
+    const byDepth = P.chase
+      ? [...order].sort((a, b) => P.depth(b.x, b.z) - P.depth(a.x, a.z))
+      : [...order].sort((a, b) => (b.z || 0) - (a.z || 0));
     // sombras en el piso / en la roca
     for (const f of byDepth) {
       if (f.invisible > 0) continue;
@@ -1088,6 +1108,7 @@ export class Game {
       for (const s of solid) if (f.x >= s.x && f.x <= s.x + s.w && s.y >= f.y - 1 && s.y < gy) gy = s.y;
       const hgt = Math.max(0, gy - f.y);
       const q = P(f.x, gy - 1, f.z || 0);
+      if (q.behind) continue;
       const r = Math.max(4, 14 - hgt * 0.05) * ((f.def.renderScale || 1.5) / 1.5) * q.s;
       ctx.fillStyle = `rgba(0,0,0,${0.45 * k * Math.max(0.2, 1 - hgt / 200)})`;
       ctx.beginPath();
@@ -1097,9 +1118,11 @@ export class Game {
     const tagged = new Set(this.lava.players.length > 1 ? this.lava.players : []);
     for (const f of byDepth) {
       L.save();
-      xf(L, f.x, f.y, f.z);
-      drawFighter(L, f, this.time, this);
-      if (tagged.has(f)) this.hud.drawNameTags(L, [f], -1);
+      if (xf(L, f.x, f.y, f.z) !== false) {
+        drawFighter(L, f, this.time, this);
+        if (tagged.has(f) && !(P.chase && f === this.chaseTarget)) this.hud.drawNameTags(L, [f], -1);
+        if (this.lava.cube && this.lava.cube.holder === f && P.chase) drawCubeAt(L, f.x, f.hurtbox.y - 18, this.time);
+      }
       L.restore();
     }
     ctx.save();
@@ -1107,7 +1130,7 @@ export class Game {
     const res = this.canvas.width / CONFIG.WIDTH;
     ctx.filter = 'brightness(0.35)';
     const d = Math.max(1, Math.round(2.5 * k * res));
-    for (let i = 2; i >= 1; i--) ctx.drawImage(this.layer, Math.round((d * i) / 2), -Math.round((d * i) / 2));
+    if (!P.chase) for (let i = 2; i >= 1; i--) ctx.drawImage(this.layer, Math.round((d * i) / 2), -Math.round((d * i) / 2));
     ctx.filter = 'none';
     ctx.drawImage(this.layer, 0, 0);
     ctx.restore();

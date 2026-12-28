@@ -67,9 +67,8 @@ export class Projectiles {
 
   draw(ctx, time, xf = null) {
     for (const p of this.list) {
-      if (xf) { ctx.save(); xf(ctx, p.x, p.y, p.z); }
+      if (xf) { ctx.save(); if (xf(ctx, p.x, p.y, p.z) !== false) this.drawOne(ctx, p, time); ctx.restore(); continue; }
       this.drawOne(ctx, p, time);
-      if (xf) ctx.restore();
     }
   }
 

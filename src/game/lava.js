@@ -300,6 +300,7 @@ const PLAT_COL = { side: '#1a1616', top: '#4a4040', front: '#2e2828', bottom: '#
 // todo el fondo del mundo de lava (se dibuja detrás de los luchadores)
 export function drawEnv(ctx, camX, time, v) {
   const k = v ? v.k : 0;
+  if (CHASE && k > 0.5) { drawChaseEnv(ctx, chaseProj(CHASE), CHASE, time, v); return; }
   const P = makeProj(camX, k);
   const ex = camX + W / 2;
   const map = k < 0.01
@@ -1476,4 +1477,242 @@ export function drawForestWall(ctx, hits, broken, time) {
     for (let j = 0; j < 4; j++) { px += 3 + r() * 5; py += (r() - 0.5) * 24; ctx.lineTo(px, py); }
     ctx.stroke();
   }
+}
+
+// ================================================================ CAMARA DESDE ATRAS
+// En el 3D la cámara va detrás del jugador (ves lo que mira tu luchador).
+// cam = { x, y, z, yaw }: yaw = 0 mira hacia +x, PI hacia -x.
+const CF = 230;       // zoom de la cámara
+const HZ = 116;       // línea del horizonte en la pantalla
+const NEAR = 14;
+const BACK = 195;     // qué tan atrás del jugador va la cámara
+const SHOULDER = 22;  // un poco al costado (como por arriba del hombro)
+
+let CHASE = null;
+export function setChase(cam) { CHASE = cam; }
+export function chaseActive() { return !!CHASE; }
+
+const camVec = (cam) => {
+  const fx = Math.cos(cam.yaw);
+  const fz = Math.sin(cam.yaw);
+  return { fx, fz, rx: fz, rz: -fx };
+};
+
+export function chaseProj(cam) {
+  const { fx, fz, rx, rz } = camVec(cam);
+  const P = (x, y, z) => {
+    const dx = x - cam.x;
+    const dz = (z || 0) - cam.z;
+    const d = dx * fx + dz * fz;
+    if (d < NEAR) return { x: -9999, y: -9999, s: 0.0001, behind: true, d };
+    const u = dx * rx + dz * rz;
+    const s = CF / d;
+    return { x: W / 2 + u * s, y: HZ + (y - cam.y) * s, s, d };
+  };
+  P.chase = true;
+  P.depth = (x, z) => (x - cam.x) * fx + ((z || 0) - cam.z) * fz;
+  P.space = (x, y, z) => {
+    const dx = x - cam.x;
+    const dz = (z || 0) - cam.z;
+    return { d: dx * fx + dz * fz, u: dx * rx + dz * rz, v: y - cam.y };
+  };
+  return P;
+}
+
+// la proyección que se usa ahora (desde atrás en 3D, o la de costado)
+export function activeProj(camX, k) {
+  return CHASE && k > 0.5 ? chaseProj(CHASE) : makeProj(camX, k);
+}
+
+// mueve la cámara suave detrás del luchador
+export function followChase(cam, f, snap = false) {
+  const tyaw = f.facing < 0 ? Math.PI : 0;
+  if (!cam) cam = { x: f.x, y: f.y - 80, z: f.z || 0, yaw: tyaw };
+  const a = snap ? 1 : 0.14;
+  cam.yaw += (tyaw - cam.yaw) * a;
+  if (Math.abs(tyaw - cam.yaw) < 0.001) cam.yaw = tyaw;
+  const { fx, fz, rx, rz } = camVec(cam);
+  const tx = f.x - fx * BACK + rx * SHOULDER;
+  const tz = (f.z || 0) - fz * BACK + rz * SHOULDER;
+  const ty = Math.min(f.y, G) - 96;
+  const b = snap ? 1 : 0.22;
+  cam.x += (tx - cam.x) * b;
+  cam.z += (tz - cam.z) * b;
+  cam.y += (ty - cam.y) * (snap ? 1 : 0.15);
+  return cam;
+}
+
+// polígono 3D recortado contra el plano de adelante de la cámara
+function fill3(ctx, P, pts, fill, stroke = null) {
+  const sp = pts.map((p) => P.space(p[0], p[1], p[2]));
+  const out = [];
+  for (let i = 0; i < sp.length; i++) {
+    const a = sp[i];
+    const b = sp[(i + 1) % sp.length];
+    const ain = a.d >= NEAR;
+    const bin = b.d >= NEAR;
+    if (ain) out.push(a);
+    if (ain !== bin) {
+      const t = (NEAR - a.d) / (b.d - a.d);
+      out.push({ d: NEAR, u: a.u + (b.u - a.u) * t, v: a.v + (b.v - a.v) * t });
+    }
+  }
+  if (out.length < 3) return false;
+  ctx.beginPath();
+  out.forEach((q, i) => {
+    const s = CF / q.d;
+    const x = W / 2 + q.u * s;
+    const y = HZ + q.v * s;
+    if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+  });
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+  return true;
+}
+
+function line3(ctx, P, a, b) {
+  let A = P.space(...a);
+  let B = P.space(...b);
+  if (A.d < NEAR && B.d < NEAR) return;
+  if (A.d < NEAR || B.d < NEAR) {
+    const t = (NEAR - A.d) / (B.d - A.d);
+    const C = { d: NEAR, u: A.u + (B.u - A.u) * t, v: A.v + (B.v - A.v) * t };
+    if (A.d < NEAR) A = C; else B = C;
+  }
+  ctx.moveTo(W / 2 + (A.u * CF) / A.d, HZ + (A.v * CF) / A.d);
+  ctx.lineTo(W / 2 + (B.u * CF) / B.d, HZ + (B.v * CF) / B.d);
+}
+
+// montañas y cascadas a lo lejos (dependen de para dónde mirás)
+function chaseSky(ctx, cam, time) {
+  const g = ctx.createLinearGradient(0, 0, 0, HZ);
+  g.addColorStop(0, '#0d0302');
+  g.addColorStop(1, '#4a1006');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, HZ + 2);
+  const ang = (sx) => cam.yaw + Math.atan((sx - W / 2) / CF);
+  const hgt = (a) => 34 + Math.sin(a * 5) * 14 + Math.sin(a * 13 + 1) * 8 + Math.sin(a * 29 + 2) * 4;
+  ctx.fillStyle = '#250a05';
+  ctx.beginPath();
+  ctx.moveTo(0, HZ + 2);
+  for (let x = 0; x <= W; x += 8) ctx.lineTo(x, HZ - hgt(ang(x)));
+  ctx.lineTo(W, HZ + 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,110,30,0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = 0; x <= W; x += 8) { const y = HZ - hgt(ang(x)); if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y); }
+  ctx.stroke();
+  // cascadas de lava (en ángulos fijos)
+  for (let i = 0; i < 12; i++) {
+    const a0 = (i / 12) * Math.PI * 2 + 0.2;
+    let da = ((a0 - cam.yaw + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+    if (Math.abs(da) > 1.2) continue;
+    const x = W / 2 + Math.tan(da) * CF;
+    if (x < -20 || x > W + 20) continue;
+    const top = HZ - hgt(a0) + 4;
+    const w = 6 + (i % 3) * 3;
+    const gg = ctx.createLinearGradient(0, top, 0, HZ);
+    gg.addColorStop(0, 'rgba(255,216,74,0.2)');
+    gg.addColorStop(0.3, 'rgba(255,150,40,0.9)');
+    gg.addColorStop(1, 'rgba(220,60,10,0.9)');
+    ctx.fillStyle = gg;
+    ctx.fillRect(x - w / 2, top, w, HZ - top);
+    glow(ctx, x, HZ, w * 3, '#ff6a10', 0.35);
+  }
+}
+
+function chaseFloor(ctx, P, cam, time) {
+  const g = ctx.createLinearGradient(0, HZ, 0, H);
+  g.addColorStop(0, '#7a1804');
+  g.addColorStop(0.12, '#d0400a');
+  g.addColorStop(0.5, '#ff7a1a');
+  g.addColorStop(1, '#ffb02e');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, HZ, W, H - HZ);
+  // brillo del horizonte
+  const gl = ctx.createLinearGradient(0, HZ - 10, 0, HZ + 14);
+  gl.addColorStop(0, 'rgba(255,120,30,0)');
+  gl.addColorStop(0.5, 'rgba(255,150,40,0.45)');
+  gl.addColorStop(1, 'rgba(255,120,30,0)');
+  ctx.fillStyle = gl;
+  ctx.fillRect(0, HZ - 10, W, 24);
+  // corrientes en la lava (líneas que se mueven)
+  ctx.strokeStyle = 'rgba(255,230,150,0.35)';
+  ctx.lineWidth = 1;
+  const off = (time * 30) % 80;
+  ctx.beginPath();
+  const cx = Math.round(cam.x / 80) * 80;
+  for (let x = cx - 800; x <= cx + 800; x += 80) line3(ctx, P, [x + off, G - 4, -700], [x + off, G - 4, 900]);
+  ctx.stroke();
+  // burbujas
+  for (let i = 0; i < 50; i++) {
+    const period = 1.4 + (i % 5) * 0.35;
+    const ph = ((time + i * 0.29) % period) / period;
+    const x = Math.floor(cam.x / 400) * 400 - 1000 + ((i * 263) % 2400);
+    const z = -500 + ((i * 397) % 1300);
+    const q = P(x, G - 4, z);
+    if (q.behind) continue;
+    const r = Math.sin(ph * Math.PI) * (3 + (i % 4)) * q.s;
+    if (r < 0.4) continue;
+    ctx.fillStyle = ph > 0.85 ? '#fff2c8' : '#ffd84a';
+    ctx.beginPath();
+    ctx.ellipse(q.x, q.y, r, r * 0.4, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+
+// roca o plataforma vista desde cualquier lado
+function chaseBox(ctx, P, cam, b) {
+  const { x0, x1, y0, y1, z0, z1, col } = b;
+  ctx.lineWidth = 1;
+  const faces = [];
+  if (cam.x < x0) faces.push([[[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]], col.front]);
+  if (cam.x > x1) faces.push([[[x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0]], col.front]);
+  if (cam.z < z0) faces.push([[[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], col.side]);
+  if (cam.z > z1) faces.push([[[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], col.side]);
+  for (const [pts, c] of faces) {
+    fill3(ctx, P, pts, c);
+    // brillo de la lava abajo
+    if (y1 - y0 > 20) {
+      const yb = y1 - Math.min(22, (y1 - y0) * 0.4);
+      const glowPts = pts.map((p) => [p[0], p[1] === y0 ? yb : p[1], p[2]]);
+      fill3(ctx, P, glowPts, 'rgba(255,110,30,0.35)');
+    }
+  }
+  if (cam.y < y0) fill3(ctx, P, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], col.top, col.rim);
+}
+
+const EDGE_COL = { side: '#140806', top: '#2a120a', front: '#1e0c08', bottom: '#100604', rim: '#6a2a10' };
+
+function drawChaseEnv(ctx, P, cam, time, v) {
+  chaseSky(ctx, cam, time);
+  chaseFloor(ctx, P, cam, time);
+  const boxes = [
+    ...ROCKS.map((r) => ({ x0: r.x, x1: r.x + r.w, y0: r.top, y1: G + 2, z0: ROCK_Z0, z1: ROCK_Z1, col: ROCK_COL })),
+    ...PLATS.map((p) => ({ x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + 8, z0: PLAT_Z0, z1: PLAT_Z1, col: PLAT_COL, see: true })),
+    { x0: -60, x1: 16, y0: 150, y1: G + 2, z0: -700, z1: 900, col: EDGE_COL },
+    { x0: LAVA_W - 16, x1: LAVA_W + 60, y0: 150, y1: G + 2, z0: -700, z1: 900, col: EDGE_COL },
+  ];
+  const dist = (b) => {
+    const cx = Math.max(b.x0, Math.min(b.x1, cam.x));
+    const cz = Math.max(b.z0, Math.min(b.z1, cam.z));
+    return Math.hypot(cx - cam.x, cz - cam.z);
+  };
+  boxes.sort((a, b) => dist(b) - dist(a));
+  // el dragón lejos se dibuja antes que las rocas
+  if (v && v.dragon && P.depth(v.dragon.x, v.dragon.z) > 700) drawDragon(ctx, P, v.dragon, time);
+  for (const b of boxes) {
+    // las plataformas de arriba se ven un poco transparentes (para que no tapen)
+    ctx.globalAlpha = b.see ? 0.6 : 1;
+    chaseBox(ctx, P, cam, b);
+  }
+  ctx.globalAlpha = 1;
+  if (!v) return;
+  for (const c of v.crystals || []) if (!P(c.x, c.y, 0).behind) drawCrystal(ctx, P, c, time);
+  if (v.dragon && P.depth(v.dragon.x, v.dragon.z) <= 700 && P.depth(v.dragon.x, v.dragon.z) > 40) drawDragon(ctx, P, v.dragon, time);
+  for (const f of v.fb || []) if (!P(f.x, f.y, f.z).behind) drawFireball3D(ctx, P, f, time);
+  if (v.cube && !v.cube.held) { const q = P(v.cube.x, v.cube.y, 0); if (!q.behind) drawCube(ctx, q, 13, time, 1); }
 }

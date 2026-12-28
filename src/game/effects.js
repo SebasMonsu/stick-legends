@@ -117,13 +117,20 @@ export class Effects {
     this.texts = this.texts.filter((t) => t.life > 0);
   }
 
-  draw(ctx) {
-    for (const s of this.smoke) {
+  draw(ctx, xf = null, zAt = null) {
+    // en 3D (xf): cada efecto se dibuja a su profundidad
+    const at = (x, y, fn) => {
+      if (!xf) return fn();
+      ctx.save();
+      if (xf(ctx, x, y, zAt ? zAt(x, y) : 0) !== false) fn();
+      ctx.restore();
+    };
+    for (const s of this.smoke) at(s.x, s.y, () => {
       ctx.globalAlpha = Math.min(0.75, s.life / s.max);
       pxCircle(ctx, s.x, s.y, s.r, s.life > s.max * 0.75 ? '#6a5a50' : '#4a4444');
       pxCircle(ctx, s.x - s.r * 0.3, s.y - s.r * 0.3, s.r * 0.5, '#7a706a');
-    }
-    for (const b of this.blasts) {
+    });
+    for (const b of this.blasts) at(b.x, b.y, () => {
       const k = b.life / b.maxLife; // 1 -> 0
       glow(ctx, b.x, b.y, b.r * 3, '#ff9a3a', 0.9 * k);
       glow(ctx, b.x, b.y, b.r * 1.6, '#fff0c0', 0.8 * k);
@@ -131,17 +138,17 @@ export class Effects {
       pxCircle(ctx, b.x, b.y, b.r, k > 0.75 ? '#ffffff' : '#ff6a1a');
       pxCircle(ctx, b.x, b.y, b.r * 0.75, k > 0.6 ? '#ffffff' : '#ffb02e');
       pxCircle(ctx, b.x, b.y, b.r * 0.45, k > 0.4 ? '#ffffff' : '#ffe48a');
-    }
-    for (const p of this.puffs) {
+    });
+    for (const p of this.puffs) at(p.x, p.y, () => {
       ctx.globalAlpha = Math.min(0.8, p.life / p.max);
       pxCircle(ctx, p.x, p.y, p.r, '#e9e2d6');
       pxRect(ctx, p.x - 1, p.y + p.r - 1, 2, 1, '#bfb6a8');
-    }
-    for (const p of this.particles) {
+    });
+    for (const p of this.particles) at(p.x, p.y, () => {
       ctx.globalAlpha = Math.min(1, p.life / 10);
       pxRect(ctx, p.x, p.y, p.size, p.size, p.color);
-    }
-    for (const b of this.bursts) {
+    });
+    for (const b of this.bursts) at(b.x, b.y, () => {
       const k = 1 - b.life / b.max;               // 0 -> 1
       glow(ctx, b.x, b.y, b.size * 1.6, '#fff6c0', 0.55 * (1 - k));
       const len = b.size * (0.4 + k * 0.8);
@@ -154,16 +161,16 @@ export class Effects {
           b.x + Math.cos(a) * L, b.y + Math.sin(a) * L, k < 0.5 ? 2 : 1, i % 2 ? '#ffd84a' : b.color);
       }
       if (k < 0.4) pxCircle(ctx, b.x, b.y, 3 - k * 5, '#ffffff');
-    }
-    for (const r of this.rings) {
+    });
+    for (const r of this.rings) at(r.x, r.y, () => {
       ctx.globalAlpha = r.life / 12;
       pxRing(ctx, r.x, r.y, r.r, r.r * 0.45, r.color, 2);
-    }
+    });
     ctx.globalAlpha = 1;
-    for (const t of this.texts) {
+    for (const t of this.texts) at(t.x, t.y, () => {
       ctx.globalAlpha = Math.min(1, t.life / 15);
       pxText(ctx, t.str, t.x, t.y, t.color, 'center', 8);
-    }
+    });
     ctx.globalAlpha = 1;
   }
 }

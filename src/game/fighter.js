@@ -210,6 +210,19 @@ export class Fighter {
     // comiendo nachos: se queda quieto y no puede atacar
     let inp = world.inputLocked || this.eating > 0 || this.squashed > 200 ? emptyIntent() : this.controller.getIntent(this, world);
     // MUNDO 3D: arriba / abajo = caminar hacia atrás / adelante; saltar = solo el botón de saltar
+    if (world.depth3D && !this.controller.isCpu && inp.zMove === undefined) {
+      // CAMARA DESDE ATRAS: arriba = caminar para adelante (para donde mirás),
+      // abajo = darse vuelta, izquierda / derecha = moverse de costado
+      if (this.chaseFwd !== 1 && this.chaseFwd !== -1) this.chaseFwd = this.facing || 1;
+      const downNow = !!inp.down;
+      if (downNow && !this.prevDown && !this.isKO) this.chaseFwd = -this.chaseFwd;
+      this.prevDown = downNow;
+      const go = !!(inp.up || inp.down);
+      const side = (inp.right ? 1 : 0) - (inp.left ? 1 : 0);
+      const fw = this.chaseFwd;
+      inp = { ...inp, left: go && fw < 0, right: go && fw > 0, up: false, down: false, zMove: -side * fw };
+      if (!this.isKO && this.state !== STATE.HURT) this.facing = fw;
+    } else { this.prevDown = false; this.chaseFwd = null; }
     if (world.depth3D) {
       const zMove = inp.zMove ?? ((inp.up ? 1 : 0) - (inp.down ? 1 : 0));
       inp = { ...inp, up: false, down: false, zMove,
