@@ -220,7 +220,7 @@ export class NetRoom {
     const f = g.fighters.map((x) => {
       const flags = (x.flash > 0 ? 1 : 0) | (x.invisible > 0 ? 2 : 0) | (x.shield > 0 ? 4 : 0) | (x.frozen > 0 ? 8 : 0)
         | (x.phase2 ? 16 : 0) | (x.riding > 0 ? 32 : 0) | (x.plane > 0 ? 64 : 0) | (x.eating > 0 ? 128 : 0)
-        | (x.giant ? 256 : 0) | (x.squashed > 0 ? 512 : 0);
+        | (x.giant ? 256 : 0) | (x.squashed > 0 ? 512 : 0) | (x.dragonForm > 0 ? 1024 : 0);
       return [x.def.id, Math.round(x.x), Math.round(x.y), x.facing, GMAP[x.grav] || 'd', x.animName(), +x.anim.time.toFixed(2),
         x.move ? +x.moveProgress.toFixed(2) : -1, Math.round(x.health), x.stats.maxHealth, flags, x.slot, Math.round(x.energy),
         x.weapon || 0, x.hidden && x.hidden.size ? [...x.hidden].join(',') : 0, x.playerNum || x.slot + 1, x.level || 0, x.playerName || 0, x.colorVariant || 0, Math.round(x.z || 0)];

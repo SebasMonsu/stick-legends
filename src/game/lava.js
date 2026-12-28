@@ -573,7 +573,7 @@ function sphere(ctx, p, r, c1, c2, flash) {
   ctx.fill();
 }
 
-function drawDragon(ctx, P, dr, time) {
+export function drawDragon(ctx, P, dr, time) {
   const d = dr.dir;
   const fl = dr.flash > 0;
   const flap = Math.sin(dr.flap);
@@ -773,7 +773,7 @@ export class LavaWorld {
     this.dragon = null;
     const n = players.length;
     this.snake = {
-      hp: 0, max: Math.round(240 + 130 * Math.max(0, n - 1)), hx: 1100, hy: G + 8, bx: 1150, u: 0, dir: -1,
+      hp: 0, max: Math.round(130 + 60 * Math.max(0, n - 1)), hx: 1100, hy: G + 8, bx: 1150, u: 0, dir: -1,
       mode: 'swim', t: 0, open: 0, flash: 0, guard: new Map(), tx: 0, ty: 0,
     };
     this.snake.hp = this.snake.max;
@@ -824,7 +824,7 @@ export class LavaWorld {
     const time = () => this.game.time;
     const hurt = (dmg, world) => {
       if (sn.mode === 'dead') return;
-      const k = sn.mode === 'stuck' ? 1.5 : 1;
+      const k = sn.mode === 'stuck' ? 2 : 1.2;
       sn.hp = Math.max(0, sn.hp - dmg * k);
       sn.flash = 5;
       const h = snakeSegments(sn, time())[0];
@@ -834,7 +834,7 @@ export class LavaWorld {
     };
     const visible = (box) => () => {
       const b = box();
-      return b.y + b.h < G - 2 ? b : { x: -9999, y: -9999, w: 1, h: 1 };
+      return b.y < G - 16 ? b : { x: -9999, y: -9999, w: 1, h: 1 };
     };
     this.snakeTargets = [
       target(sn, visible(() => { const h = snakeSegments(sn, time())[0]; return { x: h.x - 26, y: h.y - 22, w: 52, h: 40 }; }), hurt),
@@ -904,7 +904,7 @@ export class LavaWorld {
         sn.hy = G + 8;
         sn.bx = sn.hx - sn.dir * 70;
         if (sn.t % 20 === 0) g.effects.dust(sn.hx, G - 6, 3);
-        if (sn.t > 110 && Math.abs(dx) < 300) {
+        if (sn.t > 70 && Math.abs(dx) < 300) {
           sn.mode = 'rise'; sn.t = 0;
           sn.dir = Math.sign(dx) || 1;
           sn.rx = Math.max(60, Math.min(LAVA_W - 60, tp.x - sn.dir * 120));
@@ -944,13 +944,13 @@ export class LavaWorld {
         for (const f of this.alivePlayers()) {
           const b = f.hurtbox;
           if (Math.abs(b.x + b.w / 2 - sn.hx) < 30 && Math.abs(b.y + b.h / 2 - sn.hy) < 34) {
-            applyHit(monster(sn, sn.hx - sn.dir * 10, sn.hy), f, { damage: 11, knockback: { x: 320, y: 380 }, hitstun: 30, hitstop: 6, shake: 4 }, g, f.center.x, f.center.y, sn.dir);
+            applyHit(monster(sn, sn.hx - sn.dir * 10, sn.hy), f, { damage: 7, knockback: { x: 260, y: 340 }, hitstun: 24, hitstop: 6, shake: 4 }, g, f.center.x, f.center.y, sn.dir);
           }
         }
         if (sn.t >= 16) {
           sn.mode = 'stuck'; sn.t = 0;
           const gy = g.level.groundBelow(sn.hx, sn.hy) ?? G;
-          sn.sy = Math.min(G - 14, gy - 14);
+          sn.sy = Math.min(G - 30, gy - 14); // la cabeza queda afuera de la lava para poder pegarle
           g.effects.groundSlam(sn.hx, Math.min(G, gy), 50);
           g.camera.addShake(6);
           g.effects.text(sn.hx, sn.hy - 50, '¡AHORA! ¡PEGALE!', '#ffd84a');
@@ -960,7 +960,7 @@ export class LavaWorld {
       case 'stuck': {
         sn.hy = ease(sn.hy, sn.sy, 0.3);
         sn.open = 0.25;
-        if (sn.t >= 80) { sn.mode = 'dive'; sn.t = 0; }
+        if (sn.t >= 140) { sn.mode = 'dive'; sn.t = 0; }
         break;
       }
       case 'spit': {
@@ -994,7 +994,7 @@ export class LavaWorld {
     const vy = (tp.center.y - y - 0.5 * 900 * T * T) / T;
     g.projectiles.add({
       owner: monster(sn, x, y), kind: 'lavaspit', x, y, w: 14, h: 14, vx, vy, life: 120, solid: true,
-      hit: { damage: 8, knockback: { x: 220, y: 260 }, hitstun: 22, hitstop: 4, shake: 2 },
+      hit: { damage: 5, knockback: { x: 200, y: 240 }, hitstun: 18, hitstop: 4, shake: 2 },
       glowColor: '#ff7a1a',
       update(p, dt) { p.vy += 900 * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.y > G - 4) p.dead = true; },
       onDead(p, w) { w.effects.explosion(p.x, Math.min(G - 4, p.y), 16); },
@@ -1037,9 +1037,9 @@ export class LavaWorld {
         const b = f.hurtbox;
         if (Math.abs(b.x + b.w / 2 - c.x) < 22 && Math.abs(b.y + b.h / 2 - c.y) < 40) {
           c.holder = f;
-          c.auto = 360;
+          c.auto = 45; // al agarrarlo, enseguida todo se vuelve 3D
           g.effects.ring(c.x, c.y, '#7fd4ff', 30);
-          this.msg = { text: `¡J${f.playerNum || f.slot + 1} TIENE EL CUBO 3D!`, sub: g.isTouch ? 'TOCA EL CUBO PARA USARLO' : 'APRETA T (O TOCA EL CUBO) PARA USARLO', t: 400 };
+          this.msg = { text: `¡${f.playerName || 'J' + (f.playerNum || f.slot + 1)} AGARRO EL CUBO 3D!`, sub: '¡TODO SE VUELVE 3D!', t: 60 };
           break;
         }
       }

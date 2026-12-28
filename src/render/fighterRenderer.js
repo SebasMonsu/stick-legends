@@ -1,3 +1,4 @@
+import { drawDragon } from '../game/lava.js';
 import { Animator } from '../engine/animator.js';
 import { drawStickmanHD } from './stickman.js';
 import { pxRing, pxRect, pxText } from './pixel.js';
@@ -84,7 +85,19 @@ export function drawFighter(ctx, f, globalTime, world) {
   const fullyInvisible = f.invisible > 0 && world && !world.cpuEnabled;
   if (f.invisible > 0) alpha = f.invisible < 40 && Math.floor(globalTime * 15) % 2 ? 0.5 : Math.floor(globalTime * 4) % 5 === 0 ? 0.14 : 0.07;
   if (fullyInvisible && f.invisible >= 40) return;
-  if (f.giant) {
+  if (f.dragonForm > 0) {
+    // CIPICO hecho DRAGON lila
+    const blink = f.dragonForm < 90 && Math.floor(globalTime * 10) % 2;
+    ctx.save();
+    ctx.globalAlpha = alpha * (blink ? 0.6 : 1);
+    ctx.filter = 'hue-rotate(275deg) saturate(1.4)';
+    const P = (x, y) => ({ x, y, s: 1 });
+    ctx.translate(f.x, f.y - 30);
+    ctx.scale(0.55, 0.55);
+    drawDragon(ctx, P, { x: 0, y: 0, z: 0, dir: f.facing, flap: globalTime * 9, open: f.move ? 1 : 0.2, flash: f.flash > 0 ? 1 : 0 }, globalTime);
+    ctx.restore();
+    glow(ctx, f.x, f.y - 30, 70, '#b45aff', 0.3);
+  } else if (f.giant) {
     // EUTANASIO convertido en conejo gigante
     const moving = Math.abs(f.vx || 0) > 30 || anim === 'walk' || anim === 'run';
     drawGiantBunny(ctx, f.x, f.y, f.facing, globalTime, { height: 150, moving, flash: f.flash > 0, alpha });

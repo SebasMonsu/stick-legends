@@ -57,6 +57,8 @@ export class Fighter {
 
   reset() {
     this.z = 0;
+    this.dragonForm = 0;
+    this.dragonCd = 0;
     this.x = this.spawnX;
     this.y = CONFIG.GROUND_Y;
     this.vx = 0;
@@ -228,6 +230,16 @@ export class Fighter {
     if (this.gravTimer > 0 && --this.gravTimer === 0 && !this.stats.wallWalk) this.setGravity('down', world);
     if (this.invisible > 0 && --this.invisible === 0) world.effects.dust(this.x, this.y - 20, 6);
     if (this.shield > 0) this.shield--;
+    // CIPICO: forma de dragón inmortal
+    if (this.dragonCd > 0) this.dragonCd--;
+    if (this.dragonForm > 0) {
+      this.dragonForm--;
+      if (!this.isKO) this.flying = true;
+      if (this.dragonForm === 0) {
+        this.flying = false;
+        world.effects.ring(this.center.x, this.center.y, '#b45aff', 40);
+      }
+    }
     if (this.poison) {
       if (this.poison.ticks % 30 === 0 && !this.isKO) {
         if (!this.def.immortal) this.health = Math.max(1, this.health - this.poison.dmg);
@@ -278,6 +290,7 @@ export class Fighter {
 
     if ((inp.specialPressed || inp.special2Pressed) && this.useSpecial(inp, world)) return;
     // botón VOLAR: despega directo (y si ya vuela, deja de volar)
+    if (inp.flyPressed && this.def.dragonPower) { this.def.dragonPower(this, world); return; }
     if (inp.flyPressed && s.canFly && this.grav === 'down') {
       if (this.flying) { this.flying = false; this.setState(STATE.FALL); return; }
       if (this.energy > 15) {
@@ -359,8 +372,8 @@ export class Fighter {
     this.vx = approach(this.vx, dir * sp, 1500 * dt);
     this.vy = approach(this.vy, ty, 1500 * dt);
     this.energy -= this.stats.flyCost * dt;
-    if (this.energy <= 0) { this.energy = 0; this.flying = false; }
-    if (inp.flyPressed) { this.flying = false; return; }
+    if (this.energy <= 0 && !(this.dragonForm > 0)) { this.energy = 0; this.flying = false; }
+    if (inp.flyPressed && !this.def.dragonPower) { this.flying = false; return; }
     if (inp.dashPressed && this.dashCooldown <= 0) return this.startDash(dir || this.facing, world);
     if (inp.attackPressed) return this.startMove('air', world);
     this.setState(STATE.FALL);
@@ -515,8 +528,8 @@ export class Fighter {
       world.effects.text(this.center.x, this.center.y - 50, 'BLOQUEADO', this.shieldColor || '#7fd4ff');
       return false;
     }
-    // EL INMORTAL: se pone blanco y no le pasa nada
-    if (this.def.immortal) {
+    // EL INMORTAL (y Cipico hecho dragón): se pone blanco y no le pasa nada
+    if (this.def.immortal || this.dragonForm > 0) {
       this.flash = 12;
       if (!this.immortalMsg || this.immortalMsg < world.time) {
         world.effects.text(this.center.x, this.center.y - 50, 'INMORTAL', '#ffffff');

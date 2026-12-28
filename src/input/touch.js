@@ -107,7 +107,8 @@ export function setupTouchControls(keyboard) {
       power1.textContent = b1 || 'PODER 1';
       power2.textContent = b2 || '';
       power2.hidden = !b2;
-      fly.hidden = !def.stats.canFly;
+      fly.hidden = !def.stats.canFly && !def.dragonPower;
+      fly.textContent = def.flyLabel || 'VOLAR';
     },
   };
 }

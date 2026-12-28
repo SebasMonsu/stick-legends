@@ -154,7 +154,7 @@ export class PadView {
       def, x, y, facing, grav, G, trail: [], anim: { time: at }, animName: () => anim,
       move: prog >= 0 ? { name: '', smear: false } : null, moveProgress: Math.max(0, prog), moveTick: 0,
       invuln: 0, state: anim, flash: flags & 1, invisible: flags & 2 ? 100 : 0, shield: flags & 4 ? 100 : 0,
-      shieldColor: '#7fd4ff', frozen: flags & 8 ? 10 : 0, eating: flags & 128 ? 10 : 0, giant, squashed: flags & 512 ? 10 : 0, vx: b && b[0] === id ? (x0 - b[1]) * 20 : 0, phase2, riding: flags & 32 ? 1 : 0, plane: flags & 64 ? 1 : 0,
+      shieldColor: '#7fd4ff', frozen: flags & 8 ? 10 : 0, eating: flags & 128 ? 10 : 0, giant, squashed: flags & 512 ? 10 : 0, dragonForm: flags & 1024 ? 10 : 0, vx: b && b[0] === id ? (x0 - b[1]) * 20 : 0, phase2, riding: flags & 32 ? 1 : 0, plane: flags & 64 ? 1 : 0,
       weapon: weapon || null, hidden: new Set(hidden ? String(hidden).split(',') : []),
       get hurtbox() { return hurtbox(); },
       get center() { const h = hurtbox(); return { x: h.x + h.w / 2, y: h.y + h.h / 2 }; },

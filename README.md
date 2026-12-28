@@ -58,6 +58,7 @@ También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en *
   - **Hasta 20 jugadores**: los celulares que entraron con UNIRSE juegan también contra los jefes. **Todos eligen 2 personajes** (en el celular: primero el luchador y después el de reserva); cuando cae el primero, entra el segundo. Con más jugadores, los jefes tienen más vida y el mapa es más ancho.
 - **FIESTA (de 2 a 20 jugadores)**: todos contra todos. Gana la ronda el último en pie; gana el que llega a 2 rondas. En la compu juegan J1 (A/D/W/F...), y si querés J2 (flechas y K/L/J/U/I) y J3 (**teclado numérico**: 4/6 mover, 8 saltar, 5 bajar, 7 golpe, 9 impulso, 1 poder, 3 poder 2, 0 volar), cada uno como JUGADOR, CPU o NADIE (botón o tecla C). Los demás juegan desde sus **celulares** con el código de sala. **Con más jugadores el mapa es más ancho** (repite sus plataformas), y en cada celular **la cámara sigue a tu luchador**, que tiene arriba la marca **VOS J5**.
 - **UNIRSE (jugar en red)**: en la pantalla de modos la compu muestra **SALA ####**. En el celular abrí el mismo link → **UNIRSE** → escribí el código. **El número de jugador es automático**: el primer celular es el 2, el siguiente el 3, y así (la compu es el 1). Después **elegís tu personaje en el celular** y esperás a que la compu empiece la FIESTA. Funciona en cualquier internet, tanto en el link de Claude como en la página web de GitHub Pages. En la página web la conexión es directa entre los dispositivos (WebRTC con [PeerJS](https://peerjs.com), incluido en `src/vendor/`, licencia MIT) y usa el servidor gratuito de PeerJS solo para encontrarse.
+- **CIPICO** (código **CIPICO**): personaje secreto re poderoso. **E** bolas de fuego lila que persiguen, **Q** escudo lila que devuelve los disparos, **R** se convierte en un **DRAGON INMORTAL** lila por 8 segundos (vuela y no le hacen daño).
 - **CODIGO SECRETO**: botón **CODIGO** en la pantalla de modos. Con el código **INMORTAL** se desbloquea **El Inmortal** (al final de la lista de personajes): no le hacen daño (se pone blanco), pega muy fuerte, vuela sin cansarse y atraviesa plataformas y bloques.
 
 ## Mandos (GameSir, Xbox, PlayStation)
@@ -216,8 +217,8 @@ El nivel aparece en el menú (con su barra), sobre la cabeza de cada jugador (`J
 ## Mundo de lava (secreto del bosque)
 
 En el mapa del **bosque**, pegale **5 veces al muro de la derecha**: se rompe y, si caminás hasta el borde, entran todos juntos (como equipo) a un **mundo de lava** con rocas. Si tocás la lava te quema y te tira para la roca más cercana.
-1. Aparece una **serpiente gigante**: al vencerla deja un **cubo 3D**.
-2. Agarrá el cubo y usalo (**T**, o tocándolo): **todo se vuelve 3D** y ahí **te podés mover para adelante y para atrás** (W / S o ↑ / ↓; saltar con Espacio o Shift der.). Hay que estar a la misma profundidad que el rival para pegarle.
+1. Aparece una **serpiente gigante**: cuando muerde y se queda trabada, ¡pegale! (ahí recibe el doble de daño). Al vencerla deja un **cubo 3D**.
+2. Agarrá el cubo: **enseguida todo se vuelve 3D** y ahí **te podés mover para adelante y para atrás** (W / S o ↑ / ↓; saltar con Espacio o Shift der.). Hay que estar a la misma profundidad que el rival para pegarle.
 3. Llega un **dragón que tira fuego**. Se muere si rompen las **5 piedras brillantes** (las cuidan zombis) o pegándole directamente.
 
 ## Tienda: dinero, personajes y mejoras
