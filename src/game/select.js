@@ -8,7 +8,7 @@ import { pxRect, pxText } from '../render/pixel.js';
 import { drawStickmanHD } from '../render/stickman.js';
 import { MIN_BOSSES, MAX_BOSSES } from '../characters/boss.js';
 import { myLevel, levelProgress } from './levels.js';
-import { drawAd, openAd, AD_RECT } from './ad.js';
+import { drawAd, openAd, AD_RECT, AD_RECT_SMALL } from './ad.js';
 import { coins, priceOf, isOwned, buyCharacter, upgradesOf, upgradePrice, buyUpgrade, UPGRADES, MAX_UPGRADE, powerOf, POWER_NAMES } from './shop.js';
 
 // Menú: 0) modo: VERSUS o MODO JEFE
@@ -351,7 +351,7 @@ export class SelectScreen {
       for (let i = 0; i < 4; i++) if (inside(this.modeRect(i), x, y)) return this.chooseMode(i);
       if (inside(BTN_CODE, x, y)) return this.game.codeUI.open();
       if (inside(BTN_SHOP, x, y)) return this.openShop();
-      if (inside(AD_RECT, x, y)) return openAd(); // propaganda
+      if (inside(this.adRect(), x, y)) return openAd(); // propaganda
       if (this.game.installPrompt && inside(BTN_INSTALL, x, y)) return this.install();
       return;
     }
@@ -396,7 +396,7 @@ export class SelectScreen {
     if (this.phase === 'mode') {
       pxText(ctx, 'ELEGI EL MODO DE JUEGO', W / 2, 34, '#ffffff', 'center', 8);
       this.drawModes(ctx, time);
-      drawAd(ctx, time);
+      drawAd(ctx, time, this.adRect());
       if (this.game.installPrompt) this.drawButton(ctx, BTN_INSTALL, 'INSTALAR', '#5dff9a');
       this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
       this.drawButton(ctx, BTN_CODE, 'CODIGO', '#c78bff');
@@ -551,10 +551,20 @@ export class SelectScreen {
     const net = this.game.net;
     if (net.available && net.role === 'host' && net.code) {
       const n = net.online.length;
-      pxText(ctx, `SALA ${net.code}`, CONFIG.WIDTH / 2, 286, '#ffd84a', 'center', 16, '#7a1a10');
-      pxText(ctx, n ? `${n} CONECTADO${n > 1 ? 'S' : ''} · elegi FIESTA o JEFES para jugar todos (hasta 20)` : 'Otros celulares/compus: abri este juego > UNIRSE > este codigo', CONFIG.WIDTH / 2, 310, n ? '#5dff9a' : '#cfd6ff', 'center', 8, null);
+      const rx = (18 + AD_RECT_SMALL.x - 8) / 2; // a la izquierda de la propaganda
+      pxRect(ctx, 18, 280, AD_RECT_SMALL.x - 26, 42, 'rgba(12,12,18,0.85)');
+      pxText(ctx, `SALA ${net.code}`, rx, 284, '#ffd84a', 'center', 16, '#7a1a10');
+      pxText(ctx, n ? `${n} CONECTADO${n > 1 ? 'S' : ''} · FIESTA o JEFES = todos` : 'Otros: UNIRSE y escribir este codigo', rx, 308, n ? '#5dff9a' : '#cfd6ff', 'center', 8, null);
     }
   }
+
+  // con sala en línea la propaganda va chiquita a la derecha y el código queda a la vista
+  hasRoom() {
+    const net = this.game.net;
+    return !!(net.available && net.role === 'host' && net.code);
+  }
+
+  adRect() { return this.hasRoom() ? AD_RECT_SMALL : AD_RECT; }
 
   // mensajes de la tienda (comprar, te faltan monedas...)
   drawMsg(ctx) {

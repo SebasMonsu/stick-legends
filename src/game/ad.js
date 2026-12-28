@@ -44,21 +44,24 @@ function drawCover(ctx, x, y, w, h) {
 }
 
 // ---- cartel en el menú
-export function drawAd(ctx, time) {
-  const r = AD_RECT;
+// cuando hay sala en línea, la propaganda se achica a la derecha para no tapar el código
+export const AD_RECT_SMALL = { x: CONFIG.WIDTH - 226, y: 280, w: 208, h: 42 };
+
+export function drawAd(ctx, time, r = AD_RECT) {
+  const small = r.w < 300;
   const pulse = 0.5 + Math.sin(time * 4) * 0.5;
   const hue = Math.floor((time * 60) % 360);
   pxRect(ctx, r.x - 1, r.y - 1, r.w + 2, r.h + 2, `hsl(${hue},90%,60%)`);
   pxRect(ctx, r.x, r.y, r.w, r.h, '#1a0f0a');
   // la foto a la izquierda
-  const pw = 120;
+  const pw = small ? 58 : 120;
   if (ready()) drawCover(ctx, r.x, r.y, pw, r.h);
   else pxRect(ctx, r.x, r.y, pw, r.h, '#c85a00');
   pxRect(ctx, r.x + pw, r.y, 2, r.h, '#ffb02e');
   const cx = r.x + pw + (r.w - pw) / 2;
-  pxText(ctx, AD_TITLE, cx, r.y + 9, pulse > 0.5 ? '#ffffff' : '#ffd84a', 'center', 8);
-  const line = AD_LINES[Math.floor(time / 2) % AD_LINES.length];
-  pxText(ctx, line, cx, r.y + 25, '#ffb02e', 'center', 8, null);
+  pxText(ctx, small ? AD_NAME : AD_TITLE, cx - (small ? 6 : 0), r.y + 9, pulse > 0.5 ? '#ffffff' : '#ffd84a', 'center', 8);
+  const line = small ? '¡PROBALO!' : AD_LINES[Math.floor(time / 2) % AD_LINES.length];
+  pxText(ctx, line, cx - (small ? 6 : 0), r.y + 25, '#ffb02e', 'center', 8, null);
   const ax = r.x + r.w - 18 + Math.round(Math.sin(time * 8) * 3);
   pxText(ctx, '>>', ax, r.y + 17, '#ff7a3a', 'center', 8, null);
 }
