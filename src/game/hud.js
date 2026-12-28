@@ -193,6 +193,11 @@ export class Hud {
   }
 
   draw(ctx, game) {
+    if (game.lava) {
+      game.lava.drawHud(ctx, game);
+      if (game.paused) pxText(ctx, 'PAUSA', CONFIG.WIDTH / 2, CONFIG.HEIGHT / 2, '#ffffff', 'center', 24);
+      return;
+    }
     const cx0 = CONFIG.WIDTH / 2;
     if (game.matchType === 'boss') {
       const players = game.fighters.filter((f) => !f.def.boss);

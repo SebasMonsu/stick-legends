@@ -33,6 +33,7 @@ import { pxText } from '../render/pixel.js';
 import { drawBunnyCutscene, CUTSCENE_TICKS } from '../render/bunny.js';
 import { bunnyStageDef } from '../stages/bunny.js';
 import { drawFullAd, openAd, AD_CLOSE, AD_CLOSE_AFTER, AD_EVERY_ROUNDS } from './ad.js';
+import { LavaWorld, lavaStageDef, LAVA_W, drawForestWall, WALL_HITS, ROCKS, drawCubeAt } from './lava.js';
 
 // ¿es un celular o tablet? (pantalla táctil sin mouse, o el navegador dice que es un móvil)
 function detectMobile() {
@@ -367,6 +368,13 @@ export class Game {
   // a quién sigue la cámara de ESTA pantalla: en FIESTA, a los que juegan en esta compu
   cameraTargets() {
     const fs = this.fighters;
+    if (this.lava) {
+      const pl = this.lava.players;
+      const mine = pl.filter((f) => !f.controller.isRemote && !f.isKO);
+      if (mine.length) return mine;
+      const alive = pl.filter((f) => !f.isKO);
+      return alive.length ? alive : pl;
+    }
     if (this.matchType === 'boss') {
       // con celulares conectados, la compu sigue a sus jugadores y al jefe
       if (!fs.some((f) => f.controller.isRemote)) return fs;
@@ -537,6 +545,9 @@ export class Game {
 
   startRound() {
     this.undoBunny();
+    // el muro secreto del bosque (se arma de nuevo cada ronda)
+    const base = this.stage && this.stage.def && (this.stage.def.baseDef || this.stage.def);
+    this.wall = base === STAGES[0] && !this.lava ? { hits: 0, broken: false, token: {} } : null;
     this.fightTicks = 0;
     this.roundIntroText = null;
     this.fighters.forEach((f) => f.reset());
@@ -554,6 +565,8 @@ export class Game {
 
   backToMenu() {
     this.paused = false;
+    this.lava = null;
+    this.wall = null;
     this.undoBunny();
     setWorldWidth(BASE_WORLD_WIDTH);
     this.net.slotOf = {};
@@ -564,6 +577,7 @@ export class Game {
   }
 
   get inputLocked() {
+    if (this.lava) return this.lava.locked;
     return this.roundState === 'intro';
   }
 
@@ -601,6 +615,7 @@ export class Game {
     }
     if (this.scene === 'editor') return this.editor.onPointer(x, y, type);
     if (type !== 'down') return;
+    if (this.scene === 'fight' && this.lava && this.lava.onPointer(x, y)) return;
     if (this.scene === 'select') this.select.onPointer(x, y);
     else if (this.scene === 'pad') this.padView.onPointer(x, y);
     else if (this.scene === 'device') this.device.onPointer(x, y);
@@ -690,7 +705,10 @@ export class Game {
     this.limitSeparation();
     for (const f of this.fighters) f.depenetrate(this);
     this.portals.update(this);
-    resolveHits(this.fighters, this);
+    this.tick = (this.tick || 0) + 1;
+    resolveHits(this.fighters, this, this.lava ? this.lava.targets() : null);
+    if (this.wall) this.updateWall();
+    if (this.lava) this.lava.update();
     this.bunnyStomps();
     this.projectiles.update(dt, this);
     this.effects.update(dt);
@@ -700,7 +718,7 @@ export class Game {
   // que ambos luchadores entren siempre en la cámara
   limitSeparation() {
     // en FIESTA solo se juntan los que juegan en esta misma pantalla
-    const pool = this.matchType === 'versus' ? this.fighters : this.cameraTargets();
+    const pool = this.matchType === 'versus' && !this.lava ? this.fighters : this.cameraTargets();
     const alive = pool.filter((f) => !f.isKO);
     if (alive.length < 2) return;
     let a = alive[0];
@@ -818,6 +836,7 @@ export class Game {
   }
 
   updateRound() {
+    if (this.lava) return; // en el mundo de lava, el final lo maneja lava.js
     if (this.matchType === 'boss') return this.updateBossRound();
     if (this.matchType === 'party') return this.updatePartyRound();
     if (this.roundState === 'intro') {
@@ -889,9 +908,16 @@ export class Game {
     ctx.save();
     ctx.translate(-camX, 0);
     this.level.drawDynamic(ctx);
+    if (this.wall) drawForestWall(ctx, this.wall.hits, this.wall.broken, this.time);
     this.portals.draw(ctx, this.time);
     const order = [...this.fighters].sort((a, b) => (a.state === 'attack') - (b.state === 'attack'));
-    for (const f of order) drawFighter(ctx, f, this.time, this);
+    if (this.lava && this.lava.k > 0) this.draw3DFighters(ctx, order, camX);
+    else for (const f of order) drawFighter(ctx, f, this.time, this);
+    if (this.lava && this.lava.players.length > 1) this.hud.drawNameTags(ctx, this.lava.players, -1);
+    if (this.lava && this.lava.cube && this.lava.cube.holder) {
+      const c = this.lava.cube;
+      drawCubeAt(ctx, c.x, c.y, this.time);
+    }
     if (this.matchType === 'party' && this.fighters.length > 2) this.hud.drawNameTags(ctx, this.fighters, -1);
     if (this.matchType === 'boss' && this.fighters.length > 2) this.hud.drawNameTags(ctx, this.fighters.filter((f) => !f.def.boss), -1);
     this.projectiles.draw(ctx, this.time);
@@ -913,6 +939,112 @@ export class Game {
     if (this.cutscene) drawBunnyCutscene(ctx, this.cutscene.t, this.cutscene.f.def, this.time);
     if (this.levelUpUntil > this.time) pxText(ctx, `¡SUBISTE A NIVEL ${this.levelUpTo}!`, CONFIG.WIDTH / 2, 96, '#5dff9a', 'center', 16, '#0c3a1c');
     this.drawFocusHint(ctx);
+  }
+
+  // ---- MURO SECRETO DEL BOSQUE: 5 golpes y se rompe; el que pasa entra al mundo de lava
+  updateWall() {
+    const w = this.wall;
+    const right = CONFIG.STAGE_RIGHT;
+    if (!w.broken) {
+      for (const f of this.fighters) {
+        const hb = f.getActiveHitbox();
+        if (!hb || hb.x + hb.w < right - 2 || f.hitTargets.has(w.token)) continue;
+        f.hitTargets.add(w.token);
+        w.hits++;
+        this.effects.spark(right - 4, hb.y + hb.h / 2, -1, 12, '#d8d0c8');
+        this.effects.dust(right - 6, hb.y + hb.h / 2, 6, -1);
+        this.camera.addShake(3);
+        if (w.hits < WALL_HITS) this.effects.text(right - 30, hb.y - 10, `¡CRACK! ${w.hits}/${WALL_HITS}`, '#ffd84a');
+        else {
+          w.broken = true;
+          this.effects.explosion(right - 10, CONFIG.GROUND_Y - 50, 60);
+          for (let i = 0; i < 18; i++) this.effects.particles.push({ x: right - 8, y: CONFIG.GROUND_Y - 30 - Math.random() * 100, vx: -100 - Math.random() * 300, vy: -100 - Math.random() * 300, life: 50, size: 4, color: '#6a6460', gravity: 900 });
+          this.effects.text(right - 120, CONFIG.GROUND_Y - 150, '¡SE ROMPIO EL MURO! ¡ENTREN!', '#ff9a2a');
+          this.camera.addShake(10);
+          this.screenFlash = 4;
+        }
+      }
+      return;
+    }
+    if (this.roundState !== 'fight' && this.roundState !== 'intro') return;
+    if (this.fighters.some((f) => !f.isKO && !f.def.boss && f.hurtbox.x + f.hurtbox.w >= right - 3)) this.enterLava();
+  }
+
+  // ---- entrar al MUNDO DE LAVA: todos juntos, en el mismo equipo
+  enterLava() {
+    const players = this.fighters.filter((f) => !f.def.boss && f.def.id !== 'muneco');
+    this.wall = null;
+    this.undoBunny();
+    setWorldWidth(LAVA_W);
+    this.lava = null;
+    const lava = new LavaWorld(this, players);
+    const def = lavaStageDef(() => (this.lava ? this.lava.cachedView : null));
+    this.stage = new Stage(def);
+    this.level = new Level(def.geometry);
+    this.level.dynamic = [];
+    this.projectiles.clear();
+    this.portals.clearAll();
+    this.effects.clear();
+    this.reserves = [];
+    this.reserve = null;
+    this.boss = null;
+    const spots = [];
+    for (const r of ROCKS.slice(0, 3)) for (let k = 0; k < Math.max(1, Math.floor(r.w / 28)); k++) spots.push({ x: r.x + 14 + k * 28, y: r.top });
+    players.forEach((f, i) => {
+      const sp = spots[i % spots.length];
+      f.spawnX = sp.x;
+      f.spawnFacing = 1;
+      f.reset();
+      f.team = 0;
+      f.y = sp.y - 1;
+      f.onGround = false;
+      f.health = Math.max(f.health, Math.round(f.stats.maxHealth * 0.6));
+      f.invuln = 90;
+    });
+    this.fighters = [...players];
+    this.lava = lava;
+    lava.cachedView = lava.view();
+    this.roundState = 'fight';
+    this.hitstop = 0;
+    this.slowmo = 0;
+    this.screenFlash = 8;
+    this.camera.snap(this.cameraTargets());
+  }
+
+  // en 3D los luchadores tienen volumen: una copia oscura atrás (el costado) y sombra en el piso
+  draw3DFighters(ctx, order, camX) {
+    const k = this.lava.k;
+    if (!this.layer || this.layer.width !== this.canvas.width || this.layer.height !== this.canvas.height) {
+      this.layer = document.createElement('canvas');
+      this.layer.width = this.canvas.width;
+      this.layer.height = this.canvas.height;
+    }
+    const L = this.layer.getContext('2d');
+    L.setTransform(1, 0, 0, 1, 0, 0);
+    L.clearRect(0, 0, this.layer.width, this.layer.height);
+    L.setTransform(ctx.getTransform());
+    L.imageSmoothingEnabled = false;
+    // sombras en el piso / en la roca
+    for (const f of order) {
+      if (f.invisible > 0) continue;
+      const gy = this.level.groundBelow(f.x, f.y - 2) ?? CONFIG.GROUND_Y;
+      const hgt = Math.max(0, gy - f.y);
+      const r = Math.max(4, 14 - hgt * 0.05) * (f.def.renderScale || 1.5) / 1.5;
+      ctx.fillStyle = `rgba(0,0,0,${0.45 * k * Math.max(0.2, 1 - hgt / 200)})`;
+      ctx.beginPath();
+      ctx.ellipse(f.x, gy - 1, r, r * 0.35, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (const f of order) drawFighter(L, f, this.time, this);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const res = this.canvas.width / CONFIG.WIDTH;
+    ctx.filter = 'brightness(0.35)';
+    const d = Math.max(1, Math.round(2.5 * k * res));
+    for (let i = 2; i >= 1; i--) ctx.drawImage(this.layer, Math.round((d * i) / 2), -Math.round((d * i) / 2));
+    ctx.filter = 'none';
+    ctx.drawImage(this.layer, 0, 0);
+    ctx.restore();
   }
 
   // "impact frame": la pantalla se oscurece un instante y salen líneas desde el golpe

@@ -11,8 +11,8 @@ export function overlap(a, b) {
 export class Level {
   constructor(geometry) {
     // las espinas no son sólidas: lastiman al tocarlas
-    this.static = geometry.filter((s) => s.type !== 'spikes').map((s) => ({ ...s }));
-    this.hazards = geometry.filter((s) => s.type === 'spikes').map((s) => ({ ...s }));
+    this.static = geometry.filter((s) => s.type !== 'spikes' && s.type !== 'lava').map((s) => ({ ...s }));
+    this.hazards = geometry.filter((s) => s.type === 'spikes' || s.type === 'lava').map((s) => ({ ...s }));
     this.dynamic = [];
   }
 

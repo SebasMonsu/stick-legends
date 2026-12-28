@@ -172,6 +172,11 @@ export const POSES = {
     const k = smooth(Math.min(1, p / 0.65));
     return P(0.05, [1.9, 1.9], [0.0, -0.1], [1.4, 1.5], [-1.4, -1.5], { rot: -k * Math.PI * 2, spinHip: true, lift: -4, headTilt: 0.1 });
   },
+  // zombi: brazos para adelante, camina rengo
+  zombie: (t) => {
+    const s = Math.sin(t * 5);
+    return P(0.25 + s * 0.05, [0.35 * s, -0.2], [-0.35 * s, -0.4 - 0.2 * Math.max(0, s)], [1.55 + s * 0.08, 1.6], [1.45 - s * 0.08, 1.5], { headTilt: 0.35, bob: Math.abs(s) * 1.5 });
+  },
   // victoria / burla: estilo propio de cada personaje (sig0..sig11)
   sig0: (t) => { // músculos
     const b = Math.sin(t * 6) * 0.15;

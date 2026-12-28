@@ -27,11 +27,12 @@ export function applyHit(attacker, target, hit, world, ix, iy, dir) {
 }
 
 // Golpes cuerpo a cuerpo: hitbox activo de un luchador contra el hurtbox del otro.
-export function resolveHits(fighters, world) {
+export function resolveHits(fighters, world, extra = null) {
+  const targets = extra && extra.length ? fighters.concat(extra) : fighters;
   for (const attacker of fighters) {
     const hb = attacker.getActiveHitbox();
     if (!hb) continue;
-    for (const target of fighters) {
+    for (const target of targets) {
       if (target.team === attacker.team || attacker.hitTargets.has(target)) continue;
       const hurt = target.hurtbox;
       if (!overlap(hb, hurt)) continue;

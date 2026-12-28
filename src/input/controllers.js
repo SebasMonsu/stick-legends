@@ -47,7 +47,8 @@ export class CpuController {
   pickTarget(self, world) {
     let best = null;
     let bestD = Infinity;
-    for (const o of world.fighters) {
+    const pool = world.lava ? world.fighters.concat(world.lava.targets()) : world.fighters;
+    for (const o of pool) {
       if (o.team === self.team || o.isKO) continue;
       const d = Math.abs(o.x - self.x) + (o.invisible > 0 ? 2000 : 0);
       if (d < bestD) { bestD = d; best = o; }

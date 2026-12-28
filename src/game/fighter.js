@@ -583,9 +583,11 @@ export class Fighter {
     if (this.spikeCd > 0) this.spikeCd--;
     else if (world.level.hazards && !this.isKO) {
       const b = this.hurtbox;
-      if (world.level.hazards.some((h) => overlap(b, h))) {
+      const hz = world.level.hazards.find((h) => overlap(b, h) && !(h.type === 'lava' && this.def.lavaProof));
+      if (hz) {
         this.spikeCd = 45;
-        if (!this.def.immortal) this.health = Math.max(1, this.health - 8);
+        const dmg = hz.type === 'lava' ? 6 : 8;
+        if (!this.def.immortal) this.health = Math.max(1, this.health - dmg);
         this.flash = 6;
         this.vy = -620;
         this.onGround = false;
@@ -593,8 +595,18 @@ export class Fighter {
         this.move = null;
         this.flying = false;
         this.setState(STATE.HURT);
-        world.effects.spark(this.x, this.y - 4, 1, 10, '#ffffff');
-        world.effects.text(this.x, this.y - 70, '8', '#ff6a6a');
+        if (hz.type === 'lava') {
+          // la lava quema y te tira hacia la roca más cercana
+          let best = null;
+          for (const s of world.level.static) if (s.rock && (!best || Math.abs(s.x + s.w / 2 - this.x) < Math.abs(best.x + best.w / 2 - this.x))) best = s;
+          if (best) this.vx = Math.sign(best.x + best.w / 2 - this.x) * 300;
+          this.vy = -760;
+          world.effects.explosion(this.x, this.y - 4, 14);
+          world.effects.text(this.x, this.y - 70, '¡QUEMA!', '#ff9a2a');
+        } else {
+          world.effects.spark(this.x, this.y - 4, 1, 10, '#ffffff');
+          world.effects.text(this.x, this.y - 70, '8', '#ff6a6a');
+        }
         world.camera.addShake(2);
         return;
       }

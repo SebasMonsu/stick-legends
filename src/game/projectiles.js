@@ -40,7 +40,7 @@ export class Projectiles {
         world.effects.spark(p.x, p.y, -Math.sign(p.vx) || 1, 6, '#ffffff');
         continue;
       }
-      for (const f of world.fighters) {
+      for (const f of (world.lava ? world.fighters.concat(world.lava.targets()) : world.fighters)) {
         if (p.noHit) break;
         if (f === p.owner || (p.owner && f.team === p.owner.team) || f.isKO) continue;
         const last = p.hits.get(f);

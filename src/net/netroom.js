@@ -188,6 +188,7 @@ export class NetRoom {
     const base = def && (def.baseDef || def);
     let st = STAGES.indexOf(base);
     if (def && def.bunny) st = 'bunny'; // escenario negro con fuego del conejo gigante
+    if (def && def.lava) st = 'lava'; // mundo secreto de lava
     if (st === -1 && base && base.custom) {
       st = { th: def.themeIndex | 0, pc: (base.pieces || []).slice(0, 30).map((q) => [q.x, q.y, q.w, q.h, q.oneWay ? 1 : 0, q.type === 'spikes' ? 1 : q.type === 'bounce' ? 2 : 0]) };
     }
@@ -220,6 +221,13 @@ export class NetRoom {
     };
     // animación de la zanahoria dorada (se ve en todas las pantallas)
     if (g.cutscene) snap.cs = [g.cutscene.t, g.fighters.indexOf(g.cutscene.f)];
+    // mundo de lava (serpiente, dragón, piedras, cubo) y el muro del bosque
+    if (g.lava && g.lava.cachedView) {
+      const v = { ...g.lava.cachedView, fb: g.lava.cachedView.fb.slice(0, 8) };
+      snap.lv = JSON.parse(JSON.stringify(v, (k, x) => (typeof x === 'number' ? Math.round(x * 100) / 100 : x)));
+      snap.lp = g.lava.players.map((f) => g.fighters.indexOf(f));
+    }
+    if (g.wall) snap.sw = g.wall.broken ? 9 : g.wall.hits;
     if (JSON.stringify(snap).length > 3300) snap.fx = snap.fx.slice(-5);
     if (JSON.stringify(snap).length > 3300) snap.dy = snap.dy.slice(0, 4);
     if (JSON.stringify(snap).length > 3300) snap.p = [];

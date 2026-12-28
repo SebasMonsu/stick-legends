@@ -1,3 +1,4 @@
+import { lavaStageDef, LAVA_W, ZOMBIE, drawLavaHud, drawForestWall } from './lava.js';
 import { CONFIG, setWorldWidth } from '../config.js';
 import { widenStage } from '../stages/wide.js';
 import { CHARACTERS } from '../characters/index.js';
@@ -89,6 +90,7 @@ export class PadView {
   defFor(id, tp) {
     const c = CHARACTERS.find((x) => x.id === id);
     if (c) return c;
+    if (id === 'zombi-lava') return ZOMBIE;
     const key = tp ? 2 : 1;
     if (!this.bossCache[key]) this.bossCache[key] = buildBosses(tp ? 2 : 1, 30);
     return this.bossCache[key].find((x) => x.id === id) || CHARACTERS[0];
@@ -99,6 +101,13 @@ export class PadView {
     if (key === this.stageKey) return;
     this.stageKey = key;
     let def;
+    if (st === 'lava') {
+      setWorldWidth(ww || LAVA_W);
+      def = lavaStageDef(() => this.lavaView);
+      this.stage = new Stage(def);
+      this.level = new Level(def.geometry);
+      return;
+    }
     if (st === 'bunny') {
       setWorldWidth(ww || 1000);
       def = bunnyStageDef();
@@ -199,6 +208,7 @@ export class PadView {
       return;
     }
     this.ensureStage(s.st, s.ww);
+    this.lavaView = s.lv || null;
     // suavizado entre la foto anterior y la actual
     const dtSnap = Math.max(16, net.snapAt - net.prevAt);
     const k = Math.min(1, (performance.now() - net.snapAt) / dtSnap);
@@ -219,6 +229,7 @@ export class PadView {
     ctx.translate(-camX, 0);
     this.syncEffects(s);
     this.level.drawDynamic(ctx);
+    if (s.sw !== undefined) drawForestWall(ctx, s.sw === 9 ? 5 : s.sw, s.sw === 9, time);
     this.portals.draw(ctx, time);
     const world = { level: this.level, cpuEnabled: false };
     for (const f of fighters) drawFighter(ctx, f, time, world);
@@ -239,11 +250,18 @@ export class PadView {
     }
     this.effects.draw(ctx);
     // número de cada uno sobre su cabeza (el mío dice VOS)
-    drawNameTags(ctx, fighters.filter((f) => !f.def.boss), me ? me.slot : -1);
+    drawNameTags(ctx, fighters.filter((f) => !f.def.boss && !f.def.zombie), me ? me.slot : -1);
     ctx.restore();
     this.stage.drawFront(ctx, camX, time);
     atmosphere(ctx, W, H, this.stage.def.tint);
 
+    // mundo de lava: su propio HUD
+    if (s.lv) {
+      drawLavaHud(ctx, s.lv, time, (s.lp || []).map((i) => fighters[i]).filter(Boolean), true);
+      pxText(ctx, `SALA ${net.code}${me ? ` · VOS SOS J${me.playerNum}` : ''}`, W - 6, H - 12, '#8da2ff', 'right', 8, null);
+      this.drawLevelUp(ctx);
+      return;
+    }
     // barras de vida
     const n = fighters.length;
     const wins = s.w || [];
