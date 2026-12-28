@@ -1,4 +1,6 @@
-import { lavaStageDef, LAVA_W, ZOMBIE, drawLavaHud, drawForestWall } from './lava.js';
+import { recolor } from '../render/color.js';
+import { getName } from './names.js';
+import { lavaStageDef, LAVA_W, ZOMBIE, drawLavaHud, drawForestWall, makeProj } from './lava.js';
 import { CONFIG, setWorldWidth } from '../config.js';
 import { widenStage } from '../stages/wide.js';
 import { CHARACTERS } from '../characters/index.js';
@@ -128,7 +130,7 @@ export class PadView {
 
   // arma un "luchador de mentira" con lo necesario para dibujarlo
   mock(a, b, k, tp) {
-    const [id, x0, y0, facing, g, anim, at, prog, hp, max, flags, slot, en, weapon, hidden, num, lv] = a;
+    const [id, x0, y0, facing, g, anim, at, prog, hp, max, flags, slot, en, weapon, hidden, num, lv, nm, cv, z] = a;
     let x = x0;
     let y = y0;
     if (b && b[0] === id && Math.abs(b[1] - x0) < 120) { x = b[1] + (x0 - b[1]) * k; y = b[2] + (y0 - b[2]) * k; }
@@ -137,6 +139,7 @@ export class PadView {
     const giant = !!(flags & 256);
     let def = phase2 ? { ...def0, colors: def0.colors2 || def0.colors, renderScale: (def0.renderScale || 2.25) * 1.12 } : def0;
     if (giant) def = { ...def, body: { w: 64, h: 120 }, renderScale: 4.5, nameTag: null };
+    if (cv) def = { ...def, colors: recolor(def.colors, cv) };
     const grav = GRAV[g] || 'down';
     const G = GRAVITY_DIRS[grav];
     const body = def.body || { w: 20, h: 56 };
@@ -155,7 +158,7 @@ export class PadView {
       weapon: weapon || null, hidden: new Set(hidden ? String(hidden).split(',') : []),
       get hurtbox() { return hurtbox(); },
       get center() { const h = hurtbox(); return { x: h.x + h.w / 2, y: h.y + h.h / 2 }; },
-      health: hp, displayHealth: hp, stats: { maxHealth: max }, energy: en, slot, playerNum: num || slot + 1, level: lv || 0, isKO: anim === 'ko',
+      health: hp, displayHealth: hp, stats: { maxHealth: max }, energy: en, slot, playerNum: num || slot + 1, playerName: nm || null, z: z || 0, level: lv || 0, isKO: anim === 'ko',
       controller: {},
     };
   }
@@ -174,7 +177,7 @@ export class PadView {
       ctx.fillStyle = '#20274a';
       for (let x = 0; x < W; x += 16) ctx.fillRect(x, 0, 1, H);
       pxText(ctx, `SALA ${net.code || ''}`, W / 2, 24, '#ffd84a', 'center', 24, '#7a1a10');
-      pxText(ctx, `SOS EL JUGADOR ${net.wantNum}`, W / 2, 64, '#ffffff', 'center', 16);
+      pxText(ctx, `${getName() || 'JUGADOR'} · SOS EL JUGADOR ${net.myNum || '...'}`, W / 2, 64, '#ffffff', 'center', 16);
       const ch = net.pick !== null ? CHARACTERS[net.pick] : null;
       if (ch) {
         pxRect(ctx, W / 2 - 60, 92, 120, 130, '#0c0c12');
@@ -232,7 +235,20 @@ export class PadView {
     if (s.sw !== undefined) drawForestWall(ctx, s.sw === 9 ? 5 : s.sw, s.sw === 9, time);
     this.portals.draw(ctx, time);
     const world = { level: this.level, cpuEnabled: false };
-    for (const f of fighters) drawFighter(ctx, f, time, world);
+    const lk = this.lavaView && this.lavaView.k;
+    if (lk > 0) {
+      // mundo 3D: cada uno a su profundidad (los de atrás primero)
+      const P = makeProj(camX, lk);
+      for (const f of [...fighters].sort((a, b) => b.z - a.z)) {
+        const q = P(f.x, f.y, f.z);
+        ctx.save();
+        ctx.translate(q.x + camX, q.y);
+        ctx.scale(q.s, q.s);
+        ctx.translate(-f.x, -f.y);
+        drawFighter(ctx, f, time, world);
+        ctx.restore();
+      }
+    } else for (const f of fighters) drawFighter(ctx, f, time, world);
     for (const p of s.p || []) {
       if (p[0] === 'L') {
         const big = p[5];
@@ -269,7 +285,7 @@ export class PadView {
     else {
       const pw = Math.min(200, (W - 20) / n - 8);
       fighters.forEach((f, i) => {
-        const label = f.def.boss ? 'JEFE' : f === me ? `VOS J${f.playerNum}` : `J${f.playerNum}`;
+        const label = f.def.boss ? 'JEFE' : f === me ? `VOS ${f.playerName || 'J' + f.playerNum}` : (f.playerName || `J${f.playerNum}`);
         drawPanel(ctx, f, 10 + i * (pw + 8), 6, label, wins[f.slot] || 0, time, pw);
       });
     }

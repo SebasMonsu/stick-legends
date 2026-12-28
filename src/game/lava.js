@@ -15,6 +15,11 @@ import { CpuController } from '../input/controllers.js';
 import { Fighter } from './fighter.js';
 
 export const LAVA_W = 1500;
+// profundidad de las rocas y plataformas (en 3D se puede caminar adelante / atrás)
+export const ROCK_Z0 = -60;
+export const ROCK_Z1 = 110;
+const PLAT_Z0 = -40;
+const PLAT_Z1 = 70;
 const G = CONFIG.GROUND_Y;
 const W = CONFIG.WIDTH;
 const H = CONFIG.HEIGHT;
@@ -66,8 +71,8 @@ function rng(seed) {
 // ---------------------------------------------------------------- escenario
 export function lavaStageDef(getView) {
   const geometry = baseGeometry();
-  for (const r of ROCKS) geometry.push({ x: r.x, y: r.top, w: r.w, h: G - r.top, rock: true });
-  for (const p of PLATS) geometry.push({ x: p.x, y: p.y, w: p.w, h: 8, oneWay: true });
+  for (const r of ROCKS) geometry.push({ x: r.x, y: r.top, w: r.w, h: G - r.top, rock: true, zr: [ROCK_Z0, ROCK_Z1] });
+  for (const p of PLATS) geometry.push({ x: p.x, y: p.y, w: p.w, h: 8, oneWay: true, zr: [PLAT_Z0, PLAT_Z1] });
   geometry.push({ type: 'lava', x: 16, y: G - 5, w: LAVA_W - 32, h: 5 });
   return {
     name: 'MUNDO DE LAVA',
@@ -305,8 +310,8 @@ export function drawEnv(ctx, camX, time, v) {
   if (v && v.dragon && v.dragon.z > 60) drawDragon(ctx, P, v.dragon, time);
   // rocas y plataformas, de la más lejana a la más cercana
   const boxes = [
-    ...ROCKS.map((r, i) => ({ x0: r.x, x1: r.x + r.w, y0: r.top, y1: G + 2, z0: -26, z1: 70, col: ROCK_COL, seed: 11 + i * 7 })),
-    ...PLATS.map((p) => ({ x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + 8, z0: -18, z1: 40, col: PLAT_COL, seed: 0 })),
+    ...ROCKS.map((r, i) => ({ x0: r.x, x1: r.x + r.w, y0: r.top, y1: G + 2, z0: ROCK_Z0, z1: ROCK_Z1, col: ROCK_COL, seed: 11 + i * 7 })),
+    ...PLATS.map((p) => ({ x0: p.x, x1: p.x + p.w, y0: p.y, y1: p.y + 8, z0: PLAT_Z0, z1: PLAT_Z1, col: PLAT_COL, seed: 0 })),
   ].sort((a, b) => Math.abs((b.x0 + b.x1) / 2 - ex) - Math.abs((a.x0 + a.x1) / 2 - ex));
   for (const b of boxes) {
     const sA = P(b.x0, b.y0, b.z0);
@@ -660,8 +665,8 @@ function drawFireball3D(ctx, P, f, time) {
   ctx.beginPath(); ctx.arc(q.x - r * 0.3, q.y - r * 0.3, r * 0.25, 0, Math.PI * 2); ctx.fill();
   // sombra en el piso (para saber dónde va a caer)
   if (f.tx !== undefined) {
-    const s = P(f.tx, f.ty, 0);
-    const k = Math.max(0, Math.min(1, 1 - f.z / 600));
+    const s = P(f.tx, f.ty, f.tz || 0);
+    const k = Math.max(0, Math.min(1, 1 - Math.abs(f.z - (f.tz || 0)) / 600));
     ctx.strokeStyle = `rgba(255,60,20,${0.3 + k * 0.5})`;
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(s.x, s.y, 18, 5, 0, 0, Math.PI * 2); ctx.stroke();
@@ -714,6 +719,7 @@ class ZombieController extends CpuController {
     if (!this.pickTarget(self, world)) {
       const dx = this.home - self.x;
       if (Math.abs(dx) > 16) { if (dx > 0) i.right = true; else i.left = true; }
+      if (world.depth3D && Math.abs(self.z || 0) > 15) i.zMove = (self.z || 0) > 0 ? -1 : 1;
     }
     i.down = false;
     i.specialPressed = false;
@@ -726,6 +732,7 @@ class ZombieController extends CpuController {
 function target(owner, box, onHit) {
   return {
     team: 1, isKO: false, invisible: 0, shield: 0, owner, isTarget: true,
+    get z() { return owner.z || 0; },
     stats: { damageTaken: 1, strength: 1, maxHealth: 1 },
     hitTargets: new Set(),
     getActiveHitbox: () => null,
@@ -748,7 +755,7 @@ function target(owner, box, onHit) {
 
 // atacante "de mentira" para los golpes de los monstruos
 function monster(owner, x, y) {
-  return { team: 1, stats: { strength: 1 }, center: { x, y }, x, y, forward: { x: owner.dir || 1, y: 0 } };
+  return { team: 1, stats: { strength: 1 }, center: { x, y }, x, y, z: owner.z || 0, forward: { x: owner.dir || 1, y: 0 } };
 }
 
 // ================================================================ el mundo
@@ -785,7 +792,7 @@ export class LavaWorld {
       snake: sn ? { hx: sn.hx, hy: sn.hy, bx: sn.bx, u: sn.u, dir: sn.dir, open: sn.open, flash: sn.flash, mode: sn.mode } : null,
       dragon: dr ? { x: dr.x, y: dr.y, z: dr.z, dir: dr.dir, flap: dr.flap, open: dr.open, flash: dr.flash } : null,
       crystals: this.crystals.map((c) => ({ x: c.x, y: c.y, hp: c.hp, max: c.max, flash: c.flash })),
-      fb: this.fb.map((f) => ({ x: f.x, y: f.y, z: f.z, tx: f.tx, ty: f.ty })),
+      fb: this.fb.map((f) => ({ x: f.x, y: f.y, z: f.z, tx: f.tx, ty: f.ty, tz: f.tz || 0 })),
       cube: this.cube ? { x: this.cube.x, y: this.cube.y, held: !!this.cube.holder } : null,
       phase: this.phase, t: this.t,
       bars: this.bars(),
@@ -807,7 +814,7 @@ export class LavaWorld {
   targets() {
     const t = [];
     if (this.snakeTargets && this.snake && this.snake.mode !== 'dead') t.push(...this.snakeTargets);
-    if (this.dragonTargets && this.dragon && this.dragon.mode !== 'dead' && Math.abs(this.dragon.z) < 50) t.push(...this.dragonTargets);
+    if (this.dragonTargets && this.dragon && this.dragon.mode !== 'dead' && Math.abs(this.dragon.z) < 90) t.push(...this.dragonTargets);
     for (const c of this.crystals) if (c.hp > 0) t.push(c.target);
     return t;
   }
@@ -1060,7 +1067,7 @@ export class LavaWorld {
   use3D() {
     this.phase = 'to3d';
     this.t = 0;
-    this.msg = { text: '¡TODO SE VUELVE 3D!', sub: '', t: 140 };
+    this.msg = { text: '¡TODO SE VUELVE 3D!', sub: this.game.isTouch ? 'MOVE EL JOYSTICK PARA ADELANTE Y ATRAS' : 'W/S O FLECHAS ARRIBA/ABAJO = ADELANTE Y ATRAS · ESPACIO = SALTAR', t: 220 };
   }
 
   update3D() {
@@ -1107,6 +1114,7 @@ export class LavaWorld {
     const g = this.game;
     const z = new Fighter({ character: ZOMBIE, sheet: null, controller: new ZombieController(c.x + off), x: c.x + off, facing: -1, slot: 60 + idx, team: 1 });
     z.reset();
+    z.z = (Math.random() - 0.5) * 60;
     z.y = c.y - 1;
     z.onGround = false;
     z.playerNum = 0;
@@ -1246,7 +1254,7 @@ export class LavaWorld {
           g.camera.addShake(10);
           g.effects.text(dr.x, dr.y - 80, '¡PUM!', '#ff3a2a');
           for (const f of players) {
-            if (Math.abs(f.x - dr.x) < 150) applyHit(monster(dr, dr.x, dr.y), f, { damage: 9, knockback: { x: 380, y: 520 }, hitstun: 30, hitstop: 6, shake: 4 }, g, f.center.x, f.center.y, Math.sign(f.x - dr.x) || 1);
+            if (Math.abs(f.x - dr.x) < 150 && Math.abs(f.z || 0) < 120) applyHit(monster(dr, dr.x, dr.y), f, { damage: 9, knockback: { x: 380, y: 520 }, hitstun: 30, hitstop: 6, shake: 4 }, g, f.center.x, f.center.y, Math.sign(f.x - dr.x) || 1);
           }
         }
         if (dr.t > 70 && dr.t % 60 === 40) {
@@ -1254,7 +1262,7 @@ export class LavaWorld {
           dr.open = 1;
           for (const f of players) {
             const dx = (f.x - dr.x) * dr.dir;
-            if (dx < -20 && dx > -190 && Math.abs(f.y - r.top) < 80) applyHit(monster(dr, dr.x, dr.y), f, { damage: 8, knockback: { x: 420, y: 300 }, hitstun: 26, hitstop: 5, shake: 3 }, g, f.center.x, f.center.y, -dr.dir);
+            if (dx < -20 && dx > -190 && Math.abs(f.y - r.top) < 80 && Math.abs(f.z || 0) < 100) applyHit(monster(dr, dr.x, dr.y), f, { damage: 8, knockback: { x: 420, y: 300 }, hitstun: 26, hitstop: 5, shake: 3 }, g, f.center.x, f.center.y, -dr.dir);
           }
           g.effects.text(dr.x - dr.dir * 90, dr.y - 10, '¡ZAS!', '#ffd84a');
         }
@@ -1283,7 +1291,8 @@ export class LavaWorld {
     const sz = dr.z;
     const tx = f.x + f.vx * 0.5;
     const ty = f.center.y;
-    this.fb.push({ x: sx, y: sy, z: sz, tx, ty, vx: (tx - sx) / T, vy: (ty - sy) / T, vz: -sz / T, t: -delay, T });
+    const tz = f.z || 0;
+    this.fb.push({ x: sx, y: sy, z: sz, tx, ty, tz, vx: (tx - sx) / T, vy: (ty - sy) / T, vz: (tz - sz) / T, t: -delay, T });
   }
 
   updateFireballs() {
@@ -1298,7 +1307,7 @@ export class LavaWorld {
         g.camera.addShake(3);
         for (const p of this.alivePlayers()) {
           const c = p.center;
-          if (Math.hypot(c.x - f.x, c.y - f.y) < 40) applyHit(monster(this.dragon || {}, f.x, f.y), p, { damage: 10, knockback: { x: 260, y: 360 }, hitstun: 26, hitstop: 5, shake: 3 }, g, c.x, c.y, Math.sign(c.x - f.x) || 1);
+          if (Math.hypot(c.x - f.x, c.y - f.y, (p.z || 0) - f.z) < 44) applyHit(monster(this.dragon || {}, f.x, f.y), p, { damage: 10, knockback: { x: 260, y: 360 }, hitstun: 26, hitstop: 5, shake: 3 }, g, c.x, c.y, Math.sign(c.x - f.x) || 1);
         }
       }
     }

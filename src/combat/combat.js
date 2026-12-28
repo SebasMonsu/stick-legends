@@ -34,6 +34,7 @@ export function resolveHits(fighters, world, extra = null) {
     if (!hb) continue;
     for (const target of targets) {
       if (target.team === attacker.team || attacker.hitTargets.has(target)) continue;
+      if (Math.abs((target.z || 0) - (attacker.z || 0)) > 36) continue; // en 3D: tienen que estar a la misma profundidad
       const hurt = target.hurtbox;
       if (!overlap(hb, hurt)) continue;
       attacker.hitTargets.add(target);

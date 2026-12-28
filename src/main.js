@@ -5,6 +5,7 @@ import { CHARACTERS } from './characters/index.js';
 import { Game } from './game/game.js';
 import { setupTouchControls } from './input/touch.js';
 import { setRes } from './render/stickman.js';
+import { getName } from './game/names.js';
 
 const canvas = document.getElementById('game');
 canvas.width = CONFIG.WIDTH;
@@ -85,6 +86,7 @@ game.gamepads.onChange = (count, name) => {
   toastTimer = setTimeout(() => { padToast.hidden = true; }, 3000);
 };
 game.net.init(); // salas para jugar con otros dispositivos (si la página lo permite)
+if (!getName()) game.nameUI.open(); // la primera vez: ¿cómo te llamás?
 
 // Foco del teclado (dentro de un iframe hace falta un clic) y pantalla completa con doble clic.
 game.hasFocus = document.hasFocus();

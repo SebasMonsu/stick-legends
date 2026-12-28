@@ -37,10 +37,15 @@ Durante la pelea no se puede cambiar de personaje; con **Esc** volvés al menú.
 | Volar (Héroe, Ángel) | saltar en el aire sin saltos restantes; W sube, S baja | ↑ / ↓ |
 | Bajar de una plataforma | S + W | ↓ + ↑ |
 | Atacar (combo de 3 golpes / ataque aéreo) | F | K |
-| Impulso (dash) | G o Shift izq. | L |
+| Impulso (dash) | G o Shift izq. (o tocar 2 veces rápido ← o →) | L (o 2 veces rápido) |
+| Burla / festejo (+energía) | T | O |
 | Poder | E | J |
 | Poder 2 | Q (o S + E) | U (o ↓ + J) |
 | Volar / dejar de volar (Héroe, Ángel) | R | I |
+
+La primera vez el juego te pide tu **nombre** (queda guardado; se cambia con el botón **HOLA …** del menú). Aparece en las barras de vida y arriba de tu luchador en vez de P1 / J1.
+
+Golpes nuevos: **↓ + golpe** = barrida (y sigue con gancho), **↓ + golpe en el aire** = patada en picada, **↑ + golpe en el aire** = patada mortal, **impulso + golpe** = embestida, y el 3er golpe del combo sigue con una patada giratoria. Cada personaje tiene su propio festejo.
 
 Globales: **Esc** menú · **C** CPU/Jugador 2 · **P** pausa · **B** ver hitboxes · **H** ayuda · **doble clic** pantalla completa.
 También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en **celular** con botones en pantalla.
@@ -52,7 +57,7 @@ También funciona con **joystick** (A salta, X golpe, B impulso, Y poder) y en *
   - **Cantidad de jefes**: al elegir el escenario, con los botones **−** / **+** (o las teclas `-` / `+`) elegís de **5 a 30 jefes**. Hay 25 jefes nuevos (Dragón, Yeti, Pulpo, Faraón, …) y el último siempre es el Señor del Caos.
   - **Hasta 20 jugadores**: los celulares que entraron con UNIRSE juegan también contra los jefes. **Todos eligen 2 personajes** (en el celular: primero el luchador y después el de reserva); cuando cae el primero, entra el segundo. Con más jugadores, los jefes tienen más vida y el mapa es más ancho.
 - **FIESTA (de 2 a 20 jugadores)**: todos contra todos. Gana la ronda el último en pie; gana el que llega a 2 rondas. En la compu juegan J1 (A/D/W/F...), y si querés J2 (flechas y K/L/J/U/I) y J3 (**teclado numérico**: 4/6 mover, 8 saltar, 5 bajar, 7 golpe, 9 impulso, 1 poder, 3 poder 2, 0 volar), cada uno como JUGADOR, CPU o NADIE (botón o tecla C). Los demás juegan desde sus **celulares** con el código de sala. **Con más jugadores el mapa es más ancho** (repite sus plataformas), y en cada celular **la cámara sigue a tu luchador**, que tiene arriba la marca **VOS J5**.
-- **UNIRSE (jugar en red)**: en la pantalla de modos la compu muestra **SALA ####**. En el celular abrí el mismo link → **UNIRSE** → escribí el código y elegí con **< >** qué jugador sos (**del 2 al 20**; si ese número ya está ocupado te toca el siguiente libre). Después **elegís tu personaje en el celular** y esperás a que la compu empiece la FIESTA. Funciona en cualquier internet, tanto en el link de Claude como en la página web de GitHub Pages. En la página web la conexión es directa entre los dispositivos (WebRTC con [PeerJS](https://peerjs.com), incluido en `src/vendor/`, licencia MIT) y usa el servidor gratuito de PeerJS solo para encontrarse.
+- **UNIRSE (jugar en red)**: en la pantalla de modos la compu muestra **SALA ####**. En el celular abrí el mismo link → **UNIRSE** → escribí el código. **El número de jugador es automático**: el primer celular es el 2, el siguiente el 3, y así (la compu es el 1). Después **elegís tu personaje en el celular** y esperás a que la compu empiece la FIESTA. Funciona en cualquier internet, tanto en el link de Claude como en la página web de GitHub Pages. En la página web la conexión es directa entre los dispositivos (WebRTC con [PeerJS](https://peerjs.com), incluido en `src/vendor/`, licencia MIT) y usa el servidor gratuito de PeerJS solo para encontrarse.
 - **CODIGO SECRETO**: botón **CODIGO** en la pantalla de modos. Con el código **INMORTAL** se desbloquea **El Inmortal** (al final de la lista de personajes): no le hacen daño (se pone blanco), pega muy fuerte, vuela sin cansarse y atraviesa plataformas y bloques.
 
 ## Mandos (GameSir, Xbox, PlayStation)
@@ -208,6 +213,13 @@ Cada dispositivo (compu o celular) tiene su **NIVEL**, que se guarda en ese disp
 
 El nivel aparece en el menú (con su barra), sobre la cabeza de cada jugador (`J3 NV5`) y en la pantalla de espera del celular. Cuando subís, aparece "¡SUBISTE A NIVEL N!".
 
+## Mundo de lava (secreto del bosque)
+
+En el mapa del **bosque**, pegale **5 veces al muro de la derecha**: se rompe y, si caminás hasta el borde, entran todos juntos (como equipo) a un **mundo de lava** con rocas. Si tocás la lava te quema y te tira para la roca más cercana.
+1. Aparece una **serpiente gigante**: al vencerla deja un **cubo 3D**.
+2. Agarrá el cubo y usalo (**T**, o tocándolo): **todo se vuelve 3D** y ahí **te podés mover para adelante y para atrás** (W / S o ↑ / ↓; saltar con Espacio o Shift der.). Hay que estar a la misma profundidad que el rival para pegarle.
+3. Llega un **dragón que tira fuego**. Se muere si rompen las **5 piedras brillantes** (las cuidan zombis) o pegándole directamente.
+
 ## Tienda: dinero, personajes y mejoras
 
 - Jugando ganás **dinero** (lo mismo que la experiencia: rondas, jefes derrotados, victorias). Cada dispositivo guarda el suyo.
@@ -217,6 +229,8 @@ El nivel aparece en el menú (con su barra), sobre la cabeza de cada jugador (`J
   - **FUERZA**: +8% de daño por nivel.
   - **VELOC**: +6% de velocidad por nivel.
   - Cada mejora llega hasta el nivel 5. Cuesta 60, 120, 180, 240 y 300. Teclas 1, 2 y 3, o tocando los botones.
+- **COLORES**: en la tienda, el botón **COLOR** muestra los otros colores del personaje (azul, verde, rojo, violeta, dorado, negro) y con **COMPRAR $100** lo comprás (después **USAR ESTE**). Si dos jugadores usan el mismo personaje con el mismo color, al segundo le toca otro color automáticamente.
+- Al **ganar una pelea** te dan un premio extra (+$40) y cada vez que ganás dinero aparece **+$** arriba de tu luchador.
 - Los rivales de la CPU pueden ser cualquier personaje. Los celulares usan sus propias compras y mejoras.
 
 ### Probar personajes

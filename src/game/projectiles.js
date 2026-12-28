@@ -13,6 +13,7 @@ export class Projectiles {
 
   add(p) {
     p.hits = new Map();
+    if (p.z === undefined) p.z = (p.owner && p.owner.z) || 0;
     p.age = 0;
     p.dead = false;
     this.list.push(p);
@@ -46,6 +47,7 @@ export class Projectiles {
         const last = p.hits.get(f);
         if (last !== undefined && (!p.rehit || p.age - last < p.rehit)) continue;
         if (!overlap(box, f.hurtbox)) continue;
+        if (Math.abs((f.z || 0) - p.z) > 40) continue;
         // escudo espejo: devuelve el proyectil
         if (f.shield > 0 && f.shieldReflect && !p.noReflect) {
           p.vx = -p.vx; p.vy = -p.vy; p.owner = f; p.hits.clear(); p.portalLock = null;
@@ -63,8 +65,16 @@ export class Projectiles {
     this.list = this.list.filter((p) => !p.dead);
   }
 
-  draw(ctx, time) {
+  draw(ctx, time, xf = null) {
     for (const p of this.list) {
+      if (xf) { ctx.save(); xf(ctx, p.x, p.y, p.z); }
+      this.drawOne(ctx, p, time);
+      if (xf) ctx.restore();
+    }
+  }
+
+  drawOne(ctx, p, time) {
+    {
       if (p.glowColor) glow(ctx, p.x, p.y, Math.max(p.w, p.h) * 2.2, p.glowColor, 0.55);
       if (p.draw) p.draw(ctx, p, time);
     }

@@ -13,6 +13,19 @@ export class KeyboardController {
   constructor(keyboard, binding) {
     this.kb = keyboard;
     this.b = binding;
+    // saltar SIN la tecla de "arriba" (en 3D arriba/abajo es para adelante y atrás)
+    this.jumpOnly = binding.jump.filter((k) => !binding.up.includes(k));
+    this.lastTap = { dir: 0, t: 0 };
+  }
+
+  // tocar 2 veces rápido una dirección = impulso
+  doubleTap(kb, b) {
+    const dir = kb.wasPressed(b.left) ? -1 : kb.wasPressed(b.right) ? 1 : 0;
+    if (!dir) return false;
+    const now = performance.now();
+    const hit = this.lastTap.dir === dir && now - this.lastTap.t < 260;
+    this.lastTap = hit ? { dir: 0, t: 0 } : { dir, t: now };
+    return hit;
   }
 
   getIntent() {
@@ -25,7 +38,9 @@ export class KeyboardController {
       jumpPressed: kb.wasPressed(b.jump),
       jumpHeld: kb.isHeld(b.jump),
       attackPressed: kb.wasPressed(b.attack),
-      dashPressed: kb.wasPressed(b.dash),
+      dashPressed: kb.wasPressed(b.dash) || this.doubleTap(kb, b),
+      jumpOnlyPressed: kb.wasPressed(this.jumpOnly),
+      jumpOnlyHeld: kb.isHeld(this.jumpOnly),
       specialPressed: kb.wasPressed(b.special),
       special2Pressed: kb.wasPressed(b.special2),
       flyPressed: kb.wasPressed(b.fly),
@@ -79,6 +94,11 @@ export class CpuController {
     const dx = target.x - self.x;
     const dist = Math.abs(dx);
     const dirToTarget = Math.sign(dx) || 1;
+    // en 3D: también se acomoda adelante / atrás para quedar a la altura del rival
+    if (world.depth3D) {
+      const dz = (target.z || 0) - (self.z || 0);
+      if (dz > 12) i.zMove = 1; else if (dz < -12) i.zMove = -1;
+    }
 
     if (--this.thinkTimer <= 0) {
       this.thinkTimer = 10 + Math.floor(Math.random() * 25);

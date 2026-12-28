@@ -79,7 +79,7 @@ export function drawRoster(ctx, fighters, wins, tagOf, mineSlot = -1, top = 4) {
     const mine = f.slot === mineSlot;
     pxRect(ctx, x, y, w, 20, mine ? 'rgba(90,70,10,0.9)' : 'rgba(12,12,18,0.82)');
     pxRect(ctx, x, y, 3, 20, f.def.colors.accent);
-    pxText(ctx, tagOf(f).split('·')[0] + ' ' + (f.def.shortName || f.def.name).toUpperCase().slice(0, Math.max(3, Math.floor((w - 30) / 8))), x + 5, y + 2, mine ? '#ffd84a' : '#ffffff', 'left', 8, null);
+    pxText(ctx, (f.playerName || tagOf(f).split('·')[0]) + ' ' + (f.def.shortName || f.def.name).toUpperCase().slice(0, Math.max(3, Math.floor((w - 30) / 8))), x + 5, y + 2, mine ? '#ffd84a' : '#ffffff', 'left', 8, null);
     const ratio = Math.max(0, f.health / f.stats.maxHealth);
     const color = f.isKO ? '#555' : ratio > 0.5 ? '#3fd45c' : ratio > 0.25 ? '#f2c230' : '#ec3b2f';
     pxRect(ctx, x + 5, y + 13, w - 9, 4, '#3a1418');
@@ -95,7 +95,8 @@ export function drawNameTags(ctx, fighters, mineSlot = -1) {
     const h = f.hurtbox;
     const mine = f.slot === mineSlot;
     const lv = f.level ? ` NV${f.level}` : '';
-    const label = (mine ? `VOS J${f.playerNum || f.slot + 1}` : `J${f.playerNum || f.slot + 1}`) + lv;
+    const who = f.playerName || `J${f.playerNum || f.slot + 1}`;
+    const label = (mine ? `VOS ${who}` : who) + lv;
     const x = h.x + h.w / 2;
     const y = h.y - 16;
     const w = label.length * 8 + 6;
@@ -158,7 +159,7 @@ export class Hud {
     }
 
     // nombre
-    const tag = f.def.boss ? 'JEFE' : `${left ? 'P1' : 'P2'}${f.controller.isCpu ? '·CPU' : f.controller.isRemote ? '·CEL' : ''}`;
+    const tag = f.def.boss ? 'JEFE' : `${f.playerName || (left ? 'P1' : 'P2')}${f.controller.isCpu ? '·CPU' : f.controller.isRemote && !f.playerName ? '·CEL' : ''}`;
     pxText(ctx, `${tag} ${(f.def.name.length > 18 ? f.def.shortName : f.def.name).toUpperCase()}`, left ? bx + 2 : bx + W - 2, y + H + 6, '#ffffff', left ? 'left' : 'right', 8);
 
     // rondas ganadas (rombos) y barra de impulso

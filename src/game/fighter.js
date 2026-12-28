@@ -56,6 +56,7 @@ export class Fighter {
   }
 
   reset() {
+    this.z = 0;
     this.x = this.spawnX;
     this.y = CONFIG.GROUND_Y;
     this.vx = 0;
@@ -205,7 +206,14 @@ export class Fighter {
     if (this.stompCd > 0) this.stompCd--;
     if (this.taunt > 0) this.taunt--;
     // comiendo nachos: se queda quieto y no puede atacar
-    const inp = world.inputLocked || this.eating > 0 || this.squashed > 200 ? emptyIntent() : this.controller.getIntent(this, world);
+    let inp = world.inputLocked || this.eating > 0 || this.squashed > 200 ? emptyIntent() : this.controller.getIntent(this, world);
+    // MUNDO 3D: arriba / abajo = caminar hacia atrás / adelante; saltar = solo el botón de saltar
+    if (world.depth3D) {
+      const zMove = inp.zMove ?? ((inp.up ? 1 : 0) - (inp.down ? 1 : 0));
+      inp = { ...inp, up: false, down: false, zMove,
+        jumpPressed: inp.jumpOnlyPressed ?? inp.jumpPressed, jumpHeld: inp.jumpOnlyHeld ?? inp.jumpHeld };
+      if (zMove && !this.isKO && this.state !== STATE.HURT) this.moveDepth(zMove * this.stats.walkSpeed * 0.75 * dt, world);
+    }
     this.lastIntent = inp;
     this.jumpHeld = inp.jumpHeld;
     this.stateTicks++;
@@ -333,7 +341,7 @@ export class Fighter {
 
   onOneWay(world) {
     const b = this.hurtbox;
-    return world.level.solids.some((s) => s.oneWay && Math.abs(s.y - (b.y + b.h)) < 1 && b.x < s.x + s.w && b.x + b.w > s.x);
+    return world.level.solids.some((s) => s.oneWay && this.inZ(s) && Math.abs(s.y - (b.y + b.h)) < 1 && b.x < s.x + s.w && b.x + b.w > s.x);
   }
 
   // ---- vuelo (Héroe de Capa, Ángel): saltar en el aire sin saltos restantes
@@ -600,6 +608,7 @@ export class Fighter {
           let best = null;
           for (const s of world.level.static) if (s.rock && (!best || Math.abs(s.x + s.w / 2 - this.x) < Math.abs(best.x + best.w / 2 - this.x))) best = s;
           if (best) this.vx = Math.sign(best.x + best.w / 2 - this.x) * 300;
+          if (best && best.zr && world.depth3D) this.z = Math.max(best.zr[0] + 8, Math.min(best.zr[1] - 8, this.z || 0));
           this.vy = -760;
           world.effects.explosion(this.x, this.y - 4, 14);
           world.effects.text(this.x, this.y - 70, '¡QUEMA!', '#ff9a2a');
@@ -620,6 +629,7 @@ export class Fighter {
     const ghost = this.def.ghost; // atraviesa todo menos el suelo, las paredes y el techo
     for (const s of world.level.solids) {
       if (ghost && !s.base) continue;
+      if (!this.inZ(s)) continue;
       if (!overlap(box, s)) continue;
       if (s.oneWay) {
         if (axis !== 'y' || this.grav !== 'down' || this.vy < 0 || this.dropTimer > 0) continue;
@@ -649,10 +659,27 @@ export class Fighter {
   }
 
   // empuja hacia afuera si quedó dentro de un sólido (al cambiar gravedad, teletransportarse...)
+  // en 3D cada roca tiene profundidad: solo choca si estás a su "altura" de adelante/atrás
+  inZ(s) {
+    if (!s.zr) return true;
+    const z = this.z || 0;
+    return z >= s.zr[0] && z <= s.zr[1];
+  }
+
+  // moverse adelante / atrás (solo en el mundo 3D)
+  moveDepth(dz, world) {
+    if (!dz) return;
+    const old = this.z || 0;
+    this.z = Math.max(-150, Math.min(260, old + dz));
+    const b = this.hurtbox;
+    const blocked = world.level.solids.some((s) => s.zr && !s.oneWay && overlap(b, s) && this.inZ(s) && !(old >= s.zr[0] && old <= s.zr[1]));
+    if (blocked) this.z = old;
+  }
+
   depenetrate(world) {
     for (let i = 0; i < 4; i++) {
       const b = this.hurtbox;
-      const s = world.level.solids.find((q) => !q.oneWay && (!this.def.ghost || q.base) && overlap(b, q));
+      const s = world.level.solids.find((q) => !q.oneWay && (!this.def.ghost || q.base) && this.inZ(q) && overlap(b, q));
       if (!s) return;
       const pushes = [
         { dx: s.x - (b.x + b.w), dy: 0 }, { dx: s.x + s.w - b.x, dy: 0 },

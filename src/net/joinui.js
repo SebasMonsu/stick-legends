@@ -1,5 +1,5 @@
 // Ventana para ENTRAR A UNA SALA: escribís el código que muestra la compu
-// y elegís qué número de jugador querés ser (del 2 al 20; el 1 es la compu).
+// (el número de jugador lo pone la compu sola: 2, 3, 4... en el orden en que entran).
 export class JoinUI {
   constructor(game) {
     this.game = game;
@@ -12,12 +12,7 @@ export class JoinUI {
         <div class="drawpad-title">UNIRSE A UNA SALA</div>
         <div class="drawpad-hint">Escribí el código que aparece en la compu</div>
         <input class="join-code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" aria-label="Código de la sala">
-        <div class="drawpad-hint">¿Qué jugador sos? (flechas o &lt; &gt;)</div>
-        <div class="drawpad-buttons join-num">
-          <button type="button" data-d="-1" aria-label="Número anterior">&lt;</button>
-          <div class="join-num-label" aria-live="polite"></div>
-          <button type="button" data-d="1" aria-label="Número siguiente">&gt;</button>
-        </div>
+        <div class="drawpad-hint">Tu número de jugador te lo da la compu sola (el que sigue)</div>
         <div class="join-msg" aria-live="polite"></div>
         <div class="drawpad-buttons">
           <button type="button" data-act="cancel">CANCELAR</button>
@@ -34,8 +29,6 @@ export class JoinUI {
     this.input.addEventListener('keydown', (e) => {
       e.stopPropagation();
       if (e.key === 'Enter') this.submit();
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); this.step(1); }
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); this.step(-1); }
     });
     this.input.addEventListener('keyup', (e) => e.stopPropagation());
     this.show();
@@ -47,7 +40,7 @@ export class JoinUI {
   }
 
   show() {
-    this.numLabel.textContent = `JUGADOR ${this.num}`;
+    if (this.numLabel) this.numLabel.textContent = `JUGADOR ${this.num}`;
   }
 
   open() {

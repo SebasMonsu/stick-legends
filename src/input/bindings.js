@@ -13,7 +13,7 @@ export const BINDINGS = {
   },
   p2: {
     left: ['ArrowLeft'], right: ['ArrowRight'], down: ['ArrowDown'], up: ['ArrowUp'],
-    jump: ['ArrowUp', 'Pad1A'],
+    jump: ['ArrowUp', 'Pad1A', 'ShiftRight', 'Enter'],
     attack: ['KeyK'],
     dash: ['KeyL'],
     special: ['KeyJ'],

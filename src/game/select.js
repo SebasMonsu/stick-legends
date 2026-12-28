@@ -9,7 +9,9 @@ import { drawStickmanHD } from '../render/stickman.js';
 import { MIN_BOSSES, MAX_BOSSES } from '../characters/boss.js';
 import { myLevel, levelProgress } from './levels.js';
 import { drawAd, openAd, AD_RECT, AD_RECT_SMALL } from './ad.js';
-import { coins, priceOf, isOwned, buyCharacter, upgradesOf, upgradePrice, buyUpgrade, UPGRADES, MAX_UPGRADE, powerOf, POWER_NAMES } from './shop.js';
+import { coins, priceOf, isOwned, buyCharacter, upgradesOf, upgradePrice, buyUpgrade, UPGRADES, MAX_UPGRADE, powerOf, POWER_NAMES, selectedColor, colorOwned, buyColor, selectColor, COLOR_PRICE, COLOR_COUNT } from './shop.js';
+import { recolor, COLOR_NAMES, COLOR_SWATCH } from '../render/color.js';
+import { getName } from './names.js';
 
 // Menú: 0) modo: VERSUS o MODO JEFE
 //       1) elegí tu luchador  2) elegí el rival (CPU o Jugador 2)  3) elegí el escenario.
@@ -38,6 +40,10 @@ const BTN_DEL = { x: CONFIG.WIDTH / 2 + 8, y: 330, w: 104, h: 22 };
 const BTN_TRY = { x: 58, y: 28, w: 96, h: 18 };
 const BTN_INSTALL = { x: CONFIG.WIDTH - 112, y: 28, w: 100, h: 18 };
 const BTN_SHOP = { x: CONFIG.WIDTH - 208, y: 330, w: 96, h: 22 };
+const BTN_NAME = { x: 12, y: 28, w: 150, h: 18 };
+// TIENDA: colores del personaje
+const BTN_COLOR = { x: 160, y: 28, w: 118, h: 18 };
+const BTN_COLOR_OK = { x: 282, y: 28, w: 126, h: 18 };
 // botones de mejoras en la TIENDA (vida, fuerza, velocidad)
 const BTN_UP = [0, 1, 2].map((k) => ({ x: 112 + k * 140, y: 330, w: 136, h: 22 }));
 
@@ -236,6 +242,31 @@ export class SelectScreen {
     this.say(err || `¡COMPRASTE A ${ch.shortName.toUpperCase()}!`, err ? '#ff9a8a' : '#5dff9a');
   }
 
+  // colores: ver el siguiente / comprarlo o usarlo
+  nextColor() {
+    const i = this.cur;
+    const v = this.previewColor(i);
+    this.colorPreview = { i, v: (v + 1) % COLOR_COUNT };
+    const nv = this.colorPreview.v;
+    const col = COLOR_SWATCH[nv] === '#22222a' ? '#cfd6ff' : COLOR_SWATCH[nv];
+    this.say(colorOwned(i, nv) ? 'COLOR ' + COLOR_NAMES[nv] + ' (YA LO TENES)' : 'COLOR ' + COLOR_NAMES[nv] + ' · CUESTA $' + COLOR_PRICE, col);
+  }
+
+  previewColor(i) {
+    return this.colorPreview && this.colorPreview.i === i ? this.colorPreview.v : selectedColor(i);
+  }
+
+  useColor() {
+    const i = this.cur;
+    const v = this.previewColor(i);
+    if (colorOwned(i, v)) {
+      selectColor(i, v);
+      return this.say('¡AHORA ' + CHARACTERS[i].shortName.toUpperCase() + ' ES ' + COLOR_NAMES[v] + '!', '#5dff9a');
+    }
+    const err = buyColor(i, v);
+    this.say(err || '¡COMPRASTE EL COLOR ' + COLOR_NAMES[v] + '!', err ? '#ff9a8a' : '#5dff9a');
+  }
+
   tryUpgrade(k) {
     const i = this.cursor[0];
     const err = buyUpgrade(i, k);
@@ -350,6 +381,7 @@ export class SelectScreen {
     if (this.phase === 'mode') {
       for (let i = 0; i < 4; i++) if (inside(this.modeRect(i), x, y)) return this.chooseMode(i);
       if (inside(BTN_CODE, x, y)) return this.game.codeUI.open();
+      if (inside(BTN_NAME, x, y)) return this.game.nameUI.open();
       if (inside(BTN_SHOP, x, y)) return this.openShop();
       if (inside(this.adRect(), x, y)) return openAd(); // propaganda
       if (this.game.installPrompt && inside(BTN_INSTALL, x, y)) return this.install();
@@ -358,6 +390,8 @@ export class SelectScreen {
     if (this.phase === 'shop') {
       for (let k = 0; k < 3; k++) if (inside(BTN_UP[k], x, y)) return this.tryUpgrade(k);
       if (inside(BTN_TRY, x, y)) return this.tryPractice();
+      if (inside(BTN_COLOR, x, y)) return this.nextColor();
+      if (inside(BTN_COLOR_OK, x, y)) return this.useColor();
     }
     if (inside(BTN_OK, x, y)) return this.confirm();
     if (this.step === 1 && this.mode !== 'party' && !this.game.isMobile && inside(BTN_CPU, x, y)) { this.cpu = !this.cpu; return; }
@@ -398,6 +432,7 @@ export class SelectScreen {
       this.drawModes(ctx, time);
       drawAd(ctx, time, this.adRect());
       if (this.game.installPrompt) this.drawButton(ctx, BTN_INSTALL, 'INSTALAR', '#5dff9a');
+      this.drawButton(ctx, BTN_NAME, ('HOLA ' + (getName() || '?')).slice(0, 18), '#ffd84a');
       this.drawButton(ctx, BTN_BACK, BTN_BACK.label, '#8da2ff');
       this.drawButton(ctx, BTN_CODE, 'CODIGO', '#c78bff');
       this.drawButton(ctx, BTN_SHOP, `TIENDA $${coins()}`, '#5dff9a');
@@ -405,7 +440,7 @@ export class SelectScreen {
       return;
     }
     if (this.phase === 'shop') {
-      pxText(ctx, `TIENDA · TUS MONEDAS: $${coins()}`, W / 2, 34, '#5dff9a', 'center', 8);
+      pxText(ctx, `$${coins()}`, 414, 33, '#5dff9a', 'left', 8);
       this.drawCharacters(ctx, time);
       const pages = Math.ceil(visibleCount() / PER_PAGE);
       this.drawButton(ctx, BTN_PREV, '<', '#8da2ff');
@@ -413,6 +448,13 @@ export class SelectScreen {
       pxText(ctx, `PAG ${Math.floor(this.cur / PER_PAGE) + 1}/${pages}`, BTN_NEXT.x - 6, 32, '#8da2ff', 'right', 8, null);
       this.drawButton(ctx, BTN_BACK, 'VOLVER', '#8da2ff');
       this.drawButton(ctx, BTN_TRY, 'PROBAR (T)', '#ffd84a');
+      {
+        const pv = this.previewColor(this.cur);
+        this.drawButton(ctx, BTN_COLOR, 'COLOR: ' + COLOR_NAMES[pv], COLOR_SWATCH[pv] === '#22222a' ? '#9aa4c0' : COLOR_SWATCH[pv]);
+        const own = colorOwned(this.cur, pv);
+        const lbl = own ? (selectedColor(this.cur) === pv ? 'LO ESTAS USANDO' : 'USAR ESTE') : 'COMPRAR $' + COLOR_PRICE;
+        this.drawButton(ctx, BTN_COLOR_OK, lbl, own ? '#5dff9a' : '#ffd84a');
+      }
       const i = this.cur;
       const owned = isOwned(i);
       if (!owned) this.drawButton(ctx, BTN_OK, priceOf(i) >= 1000 ? 'COMPRAR' : `COMPRAR $${priceOf(i)}`, '#5dff9a');
@@ -592,7 +634,9 @@ export class SelectScreen {
       ctx.beginPath();
       ctx.rect(r.x, r.y + bob, r.w, r.h - 16);
       ctx.clip();
-      drawStickmanHD(ctx, ch, r.x + r.w / 2, r.y + r.h - 18 + bob, 1, 'idle', on ? time : 0.4, 0, { globalTime: time, scale: 1.1 });
+      const cv = isOwned(i) ? (this.phase === 'shop' ? this.previewColor(i) : selectedColor(i)) : 0;
+      const shown = cv ? { ...ch, colors: recolor(ch.colors, cv) } : ch;
+      drawStickmanHD(ctx, shown, r.x + r.w / 2, r.y + r.h - 18 + bob, 1, 'idle', on ? time : 0.4, 0, { globalTime: time, scale: 1.1 });
       ctx.restore();
       pxText(ctx, ch.shortName.toUpperCase(), r.x + r.w / 2, r.y + r.h - 12 + bob, on ? '#ffd84a' : '#ffffff', 'center', 8);
       if (ch.role === 'enemigo') {

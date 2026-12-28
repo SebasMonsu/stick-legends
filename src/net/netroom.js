@@ -5,7 +5,8 @@ import { CHARACTERS } from '../characters/index.js';
 import { CONFIG } from '../config.js';
 import { createPeerRoom } from './peerroom.js';
 import { myLevel, addXp } from '../game/levels.js';
-import { upgradesOf } from '../game/shop.js';
+import { upgradesOf, selectedColor } from '../game/shop.js';
+import { getName, cleanName } from '../game/names.js';
 
 // JUGAR EN RED (salas con código) usando la capacidad "room" de la página.
 //  - La compu que pelea es la ANFITRIONA: crea una sala con un código de 4 números.
@@ -154,11 +155,35 @@ export class NetRoom {
       // mejoras compradas en el celular para sus 2 personajes
       pl.up = Array.isArray(pr.up) ? pr.up.slice(0, 2).map((u) => (Array.isArray(u) ? u.slice(0, 3).map((x) => Math.max(0, Math.min(5, x | 0))) : [0, 0, 0])) : [];
       pl.pick2 = Number.isInteger(pr.pick2) && pr.pick2 >= 0 && pr.pick2 < CHARACTERS.length ? pr.pick2 : null;
-      pl.num = Number.isInteger(pr.num) ? pr.num : null;
+      pl.name = cleanName(pr.nm) || null;
+      pl.col = Array.isArray(pr.col) ? pr.col.slice(0, 2).map((x) => Math.max(0, Math.min(6, x | 0))) : [0, 0];
       pl.lv = Number.isInteger(pr.lv) ? Math.max(1, Math.min(999, pr.lv)) : 1;
       pl.ctrl.apply(pr.in);
     }
-    if (changed) this.game.refreshControllers();
+    if (changed) { this.assignNums(); this.game.refreshControllers(); }
+  }
+
+  // NÚMERO de cada celular: automático, en el orden en que entraron (el 1 es la compu).
+  // Si uno es el 2, el que sigue es el 3, y así.
+  assignNums() {
+    const used = new Set([1]);
+    for (const pl of this.online) {
+      if (Number.isInteger(pl.num) && pl.num >= 2 && !used.has(pl.num)) { used.add(pl.num); continue; }
+      pl.num = null;
+    }
+    for (const pl of this.online) {
+      if (pl.num) continue;
+      let n = 2;
+      while (used.has(n)) n++;
+      pl.num = n;
+      used.add(n);
+    }
+  }
+
+  numsMap() {
+    const m = {};
+    for (const pl of this.online) m[pl.token] = pl.num;
+    return m;
   }
 
   // EFECTOS: anota cada explosión, chispa, texto... para repetirlos en los celulares
@@ -198,7 +223,7 @@ export class NetRoom {
         | (x.giant ? 256 : 0) | (x.squashed > 0 ? 512 : 0);
       return [x.def.id, Math.round(x.x), Math.round(x.y), x.facing, GMAP[x.grav] || 'd', x.animName(), +x.anim.time.toFixed(2),
         x.move ? +x.moveProgress.toFixed(2) : -1, Math.round(x.health), x.stats.maxHealth, flags, x.slot, Math.round(x.energy),
-        x.weapon || 0, x.hidden && x.hidden.size ? [...x.hidden].join(',') : 0, x.playerNum || x.slot + 1, x.level || 0];
+        x.weapon || 0, x.hidden && x.hidden.size ? [...x.hidden].join(',') : 0, x.playerNum || x.slot + 1, x.level || 0, x.playerName || 0, x.colorVariant || 0, Math.round(x.z || 0)];
     });
     const p = [];
     for (const q of g.projectiles.list) {
@@ -281,6 +306,7 @@ export class NetRoom {
     }
     this.mySlot = Number.isInteger(slot) ? slot : null;
     this.hostPlayers = pr.n | 0;
+    if (pr.nums && Number.isInteger(pr.nums[this.token])) this.myNum = pr.nums[this.token];
     if (pr.s) {
       if (pr.s !== this.hostSnap) {
         this.prevSnap = this.hostSnap;
@@ -308,10 +334,11 @@ export class NetRoom {
     });
     const msg = { h, c: this.counts };
     const up = [this.pick, this.pick2].map((i) => (i !== null ? upgradesOf(i) : [0, 0, 0]));
-    const key = JSON.stringify(msg) + JSON.stringify(up) + this.pick + ':' + this.pick2 + ':' + this.wantNum + ':' + myLevel();
+    const col = [this.pick, this.pick2].map((i) => (i !== null ? selectedColor(i) : 0));
+    const key = JSON.stringify(msg) + JSON.stringify(up) + this.pick + ':' + this.pick2 + ':' + col + ':' + getName() + ':' + myLevel();
     if (!force && key === this.lastSent) return;
     this.lastSent = key;
-    this.named.presence({ role: 'pad', id: this.token, pick: this.pick, pick2: this.pick2, up, num: this.wantNum, lv: myLevel(), in: msg }).catch(() => {});
+    this.named.presence({ role: 'pad', id: this.token, pick: this.pick, pick2: this.pick2, up, col, nm: getName(), lv: myLevel(), in: msg }).catch(() => {});
   }
 
   // ---------------------------------------------------------------- cada tick
@@ -322,9 +349,9 @@ export class NetRoom {
       const g = this.game;
       const n = this.online.length;
       if (g.scene === 'fight') {
-        if (this.tick % 3 === 0) this.named.presence({ role: 'host', s: this.snapshot(), pads: this.slotOf, xp: this.xpEarned, n, menu: null }).catch(() => {});
+        if (this.tick % 3 === 0) this.named.presence({ role: 'host', s: this.snapshot(), pads: this.slotOf, nums: this.numsMap(), xp: this.xpEarned, n, menu: null }).catch(() => {});
       } else if (this.tick % 30 === 0) {
-        this.named.presence({ role: 'host', s: null, pads: {}, xp: this.xpEarned, n, menu: g.scene }).catch(() => {});
+        this.named.presence({ role: 'host', s: null, pads: {}, nums: this.numsMap(), xp: this.xpEarned, n, menu: g.scene }).catch(() => {});
       }
     } else if (this.role === 'pad') {
       this.sendPad();

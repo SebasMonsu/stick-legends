@@ -33,7 +33,10 @@ import { pxText } from '../render/pixel.js';
 import { drawBunnyCutscene, CUTSCENE_TICKS } from '../render/bunny.js';
 import { bunnyStageDef } from '../stages/bunny.js';
 import { drawFullAd, openAd, AD_CLOSE, AD_CLOSE_AFTER, AD_EVERY_ROUNDS } from './ad.js';
-import { LavaWorld, lavaStageDef, LAVA_W, drawForestWall, WALL_HITS, ROCKS, drawCubeAt } from './lava.js';
+import { getName, NameUI } from './names.js';
+import { COLOR_COUNT, selectedColor } from './shop.js';
+import { recolor } from '../render/color.js';
+import { LavaWorld, lavaStageDef, LAVA_W, drawForestWall, WALL_HITS, ROCKS, drawCubeAt, makeProj } from './lava.js';
 
 // ¿es un celular o tablet? (pantalla táctil sin mouse, o el navegador dice que es un móvil)
 function detectMobile() {
@@ -78,6 +81,7 @@ export class Game {
     this.padView = new PadView(this);
     this.joinUI = new JoinUI(this);
     this.codeUI = new CodeUI(this);
+    this.nameUI = new NameUI(this);
     this.isTouch = false;
     this.hasFocus = true;
 
@@ -421,6 +425,31 @@ export class Game {
         if (k >= 0) applyUpgrades(f, pl.up[k]);
       } else if (this.controllers.includes(f.controller)) applyUpgrades(f, upgradesOf(i));
     }
+    this.applyColors(all);
+  }
+
+  // COLORES: el que compraste en la tienda; y si dos usan el mismo personaje
+  // con el mismo color, al otro le toca un color distinto (gratis)
+  applyColors(all) {
+    const used = new Set();
+    for (const f of all) {
+      if (f.def.boss || f.colorDone) continue;
+      const i = CHARACTERS.indexOf(f.def);
+      if (i < 0) continue;
+      let v = 0;
+      if (f.netToken) {
+        const pl = this.net.players.get(f.netToken);
+        const k = pl ? (i === pl.pick ? 0 : i === pl.pick2 ? 1 : -1) : -1;
+        if (pl && pl.col && k >= 0) v = Math.max(0, Math.min(COLOR_COUNT - 1, pl.col[k] | 0));
+      } else if (f.controller === this.controllers[0]) v = selectedColor(i);
+      // (el personaje de reserva no cuenta como repetido de su propio dueño)
+      const key = (c) => `${f.def.id}:${c}`;
+      for (let tries = 0; tries < COLOR_COUNT && used.has(key(v)); tries++) v = (v + 1) % COLOR_COUNT;
+      used.add(key(v));
+      f.colorDone = true;
+      f.colorVariant = v;
+      if (v) f.def = { ...f.def, colors: recolor(f.def.colors, v) };
+    }
   }
 
   // ---- NIVELES: el nivel de cada luchador (J1 = esta compu; celulares = el suyo)
@@ -430,6 +459,13 @@ export class Game {
     return f.controller === this.controllers[0] ? myLevel() : 0;
   }
 
+  // nombre del jugador (el de esta compu, o el que puso cada celular)
+  nameOf(f) {
+    if (f.def.boss || f.def.zombie) return null;
+    if (f.netToken) { const pl = this.net.players.get(f.netToken); return (pl && pl.name) || null; }
+    return f.controller === this.controllers[0] ? getName() || null : null;
+  }
+
   // experiencia para un luchador: J1 la guarda acá; a los celulares se la manda la sala
   giveXp(f, n) {
     if (!f || f.def.boss || this.practice) return; // en MODO PRUEBA no se gana nada
@@ -437,6 +473,7 @@ export class Game {
       this.net.xpEarned[f.netToken] = (this.net.xpEarned[f.netToken] || 0) + n;
     } else if (f.controller === this.controllers[0]) {
       const up = addXp(n);
+      this.effects.text(f.center.x, f.center.y - 56, `+$${n}`, '#5dff9a'); // también ganás monedas
       if (up) {
         this.effects.text(f.center.x, f.center.y - 70, `¡NIVEL ${up}!`, '#ffd84a');
         this.levelUpUntil = this.time + 3;
@@ -576,6 +613,9 @@ export class Game {
     this.setScene('select');
   }
 
+  // la parte 3D del mundo de lava: se camina adelante / atrás
+  get depth3D() { return !!(this.lava && this.lava.k > 0.5); }
+
   get inputLocked() {
     if (this.lava) return this.lava.locked;
     return this.roundState === 'intro';
@@ -699,7 +739,7 @@ export class Game {
     }
 
     this.level.update();
-    if (Math.floor(this.time * 60) % 30 === 0) for (const f of this.fighters) f.level = this.levelOf(f);
+    if (Math.floor(this.time * 60) % 30 === 0) for (const f of this.fighters) { f.level = this.levelOf(f); f.playerName = this.nameOf(f); }
     for (const f of this.fighters) f.update(dt, this);
     separateFighters(this.fighters);
     this.limitSeparation();
@@ -848,6 +888,7 @@ export class Game {
         this.wins[winner.slot]++;
         this.giveXp(winner, 20);
         winner.taunt = CONFIG.ROUND_RESET_TICKS; // festeja con su animación
+        if (this.wins[winner.slot] >= CONFIG.ROUNDS_TO_WIN) this.giveXp(winner, 40); // premio por ganar la pelea
         this.roundState = 'ko';
         this.roundTimer = CONFIG.ROUND_RESET_TICKS;
         this.hitstop = 14;
@@ -913,14 +954,14 @@ export class Game {
     const order = [...this.fighters].sort((a, b) => (a.state === 'attack') - (b.state === 'attack'));
     if (this.lava && this.lava.k > 0) this.draw3DFighters(ctx, order, camX);
     else for (const f of order) drawFighter(ctx, f, this.time, this);
-    if (this.lava && this.lava.players.length > 1) this.hud.drawNameTags(ctx, this.lava.players, -1);
+    if (this.lava && this.lava.players.length > 1 && !(this.lava.k > 0)) this.hud.drawNameTags(ctx, this.lava.players, -1);
     if (this.lava && this.lava.cube && this.lava.cube.holder) {
       const c = this.lava.cube;
       drawCubeAt(ctx, c.x, c.y, this.time);
     }
     if (this.matchType === 'party' && this.fighters.length > 2) this.hud.drawNameTags(ctx, this.fighters, -1);
     if (this.matchType === 'boss' && this.fighters.length > 2) this.hud.drawNameTags(ctx, this.fighters.filter((f) => !f.def.boss), -1);
-    this.projectiles.draw(ctx, this.time);
+    this.projectiles.draw(ctx, this.time, this.lava && this.lava.k > 0 ? this.depthXf(camX) : null);
     this.effects.draw(ctx);
     if (this.debug) this.drawDebug(ctx);
     ctx.restore();
@@ -1011,6 +1052,17 @@ export class Game {
     this.camera.snap(this.cameraTargets());
   }
 
+  // transforma el dibujo de algo que está en (x, y, z) para que se vea a esa profundidad
+  depthXf(camX) {
+    const P = makeProj(camX, this.lava.k);
+    return (c, x, y, z) => {
+      const q = P(x, y, z || 0);
+      c.translate(q.x + camX, q.y);
+      c.scale(q.s, q.s);
+      c.translate(-x, -y);
+    };
+  }
+
   // en 3D los luchadores tienen volumen: una copia oscura atrás (el costado) y sombra en el piso
   draw3DFighters(ctx, order, camX) {
     const k = this.lava.k;
@@ -1024,18 +1076,32 @@ export class Game {
     L.clearRect(0, 0, this.layer.width, this.layer.height);
     L.setTransform(ctx.getTransform());
     L.imageSmoothingEnabled = false;
+    const P = makeProj(camX, k);
+    const xf = this.depthXf(camX);
+    // de atrás para adelante
+    const byDepth = [...order].sort((a, b) => (b.z || 0) - (a.z || 0));
     // sombras en el piso / en la roca
-    for (const f of order) {
+    for (const f of byDepth) {
       if (f.invisible > 0) continue;
-      const gy = this.level.groundBelow(f.x, f.y - 2) ?? CONFIG.GROUND_Y;
+      const solid = this.level.solids.filter((s) => f.inZ(s) && !s.base);
+      let gy = CONFIG.GROUND_Y - 4;
+      for (const s of solid) if (f.x >= s.x && f.x <= s.x + s.w && s.y >= f.y - 1 && s.y < gy) gy = s.y;
       const hgt = Math.max(0, gy - f.y);
-      const r = Math.max(4, 14 - hgt * 0.05) * (f.def.renderScale || 1.5) / 1.5;
+      const q = P(f.x, gy - 1, f.z || 0);
+      const r = Math.max(4, 14 - hgt * 0.05) * ((f.def.renderScale || 1.5) / 1.5) * q.s;
       ctx.fillStyle = `rgba(0,0,0,${0.45 * k * Math.max(0.2, 1 - hgt / 200)})`;
       ctx.beginPath();
-      ctx.ellipse(f.x, gy - 1, r, r * 0.35, 0, 0, Math.PI * 2);
+      ctx.ellipse(q.x + camX, q.y, r, r * 0.35, 0, 0, Math.PI * 2);
       ctx.fill();
     }
-    for (const f of order) drawFighter(L, f, this.time, this);
+    const tagged = new Set(this.lava.players.length > 1 ? this.lava.players : []);
+    for (const f of byDepth) {
+      L.save();
+      xf(L, f.x, f.y, f.z);
+      drawFighter(L, f, this.time, this);
+      if (tagged.has(f)) this.hud.drawNameTags(L, [f], -1);
+      L.restore();
+    }
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const res = this.canvas.width / CONFIG.WIDTH;

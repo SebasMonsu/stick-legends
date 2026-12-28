@@ -19,6 +19,7 @@ try {
     data.owned = Array.isArray(raw.owned) ? raw.owned.filter((x) => typeof x === 'string') : [];
     data.up = raw.up && typeof raw.up === 'object' ? raw.up : {};
     data.codes = Array.isArray(raw.codes) ? raw.codes.filter((x) => typeof x === 'string') : [];
+    data.col = raw.col && typeof raw.col === 'object' ? raw.col : {};
   }
 } catch { /* nada */ }
 
@@ -177,4 +178,35 @@ export function redeemCode(raw) {
   }
   if (out) save();
   return out;
+}
+
+// ---- COLORES: cada personaje puede tener otros colores (se compran con monedas)
+export const COLOR_PRICE = 100;
+export const COLOR_COUNT = 7; // (0 = el normal, gratis)
+
+export function colorsOf(i) {
+  const c = (data.col || {})[i] || {};
+  return { own: Array.isArray(c.own) ? c.own : [], sel: Number.isInteger(c.sel) ? c.sel : 0 };
+}
+export function colorOwned(i, v) { return v === 0 || colorsOf(i).own.includes(v); }
+export function selectedColor(i) {
+  const c = colorsOf(i);
+  return colorOwned(i, c.sel) ? c.sel : 0;
+}
+export function selectColor(i, v) {
+  if (!colorOwned(i, v)) return;
+  data.col = data.col || {};
+  data.col[i] = { ...colorsOf(i), sel: v };
+  save();
+}
+export function buyColor(i, v) {
+  if (!isOwned(i)) return 'PRIMERO TENES QUE TENER ESTE PERSONAJE';
+  if (colorOwned(i, v)) { selectColor(i, v); return ''; }
+  if (data.coins < COLOR_PRICE) return `UN COLOR CUESTA $${COLOR_PRICE} · TE FALTAN $${COLOR_PRICE - data.coins}`;
+  data.coins -= COLOR_PRICE;
+  data.col = data.col || {};
+  const c = colorsOf(i);
+  data.col[i] = { own: [...c.own, v], sel: v };
+  save();
+  return '';
 }
