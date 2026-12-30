@@ -578,80 +578,280 @@ export function drawDragon(ctx, P, dr, time) {
   const d = dr.dir;
   const fl = dr.flash > 0;
   const flap = Math.sin(dr.flap);
+  const open = dr.open || 0;
   const T = (lx, ly, lz) => P(dr.x + lx * d, dr.y + ly, dr.z + lz);
-  // cuerpo: cadena de esferas
-  const spine = [];
-  spine.push({ l: [70, -34, 0], r: 15, head: true });
-  spine.push({ l: [55, -24, 0], r: 11 });
-  spine.push({ l: [42, -12, 0], r: 13 });
-  spine.push({ l: [22, -2, 0], r: 21 });
-  spine.push({ l: [0, 3, 0], r: 24 });
-  spine.push({ l: [-22, 2, 0], r: 20 });
-  for (let i = 0; i < 10; i++) {
-    const k = i / 9;
-    spine.push({ l: [-40 - i * 14, 4 + Math.sin(time * 3 + i * 0.6) * 9 * k + i * 1.5, Math.sin(time * 2 + i * 0.5) * 14 * k], r: 15 - k * 11 });
+  const C = fl
+    ? { body: '#ffffff', dark: '#ffffff', belly: '#ffffff', wing: '#ffffff', wing2: '#ffffff', bone: '#ffffff', spike: '#ffffff', horn: '#ffffff' }
+    : { body: '#b8361a', dark: '#5a1208', belly: '#f2a24a', wing: 'rgba(120,20,10,0.92)', wing2: 'rgba(255,110,40,0.35)', bone: '#3a0804', spike: '#2a0603', horn: '#efe2c4' };
+
+  // ---- columna: cabeza -> cuello -> cuerpo -> cola (puntos suaves)
+  const keys = [
+    [62, -30, 10], [52, -24, 10], [42, -14, 12], [30, -4, 17], [14, 2, 23], [-4, 4, 25], [-22, 3, 21], [-36, 2, 16],
+  ];
+  for (let i = 1; i <= 12; i++) {
+    const k = i / 12;
+    keys.push([-36 - i * 13, 2 + Math.sin(time * 3 + i * 0.55) * 10 * k + i * 1.4, 16 - k * 14.5, Math.sin(time * 2 + i * 0.45) * 16 * k]);
   }
+  const pts = keys.map(([x, y, r, z = 0]) => { const q = T(x, y, z); return { x: q.x, y: q.y, r: r * q.s, s: q.s, l: [x, y, z] }; });
+  if (pts.some((p) => !Number.isFinite(p.x) || p.x < -5000)) return;
+
+  // calor alrededor
+  const mid = pts[5];
+  glow(ctx, mid.x, mid.y, 120 * mid.s, '#ff5a10', 0.25);
+
+  // ---- alas (de atrás primero)
   const wing = (side) => {
-    const sh = [12, -16, side * 6];
-    const up = flap; // -1 abajo ... 1 arriba
-    const E = [sh[0] - 14, sh[1] - 34 * up - 6, side * 70];
-    const Tp = [sh[0] - 54, sh[1] - 58 * up + 4, side * 140];
-    const B1 = [sh[0] - 64, sh[1] + 8 - 10 * up, side * 100];
-    const B2 = [sh[0] - 34, sh[1] + 6, side * 46];
-    const pts = [sh, E, Tp, B1, B2].map((p) => T(...p));
-    ctx.fillStyle = fl ? '#ffffff' : side > 0 ? '#3a0a06' : '#6a160a';
+    const sh = [16, -14, side * 8];
+    const up = flap;
+    const wrist = [sh[0] - 10, sh[1] - 40 * up - 8, side * 66];
+    const tips = [
+      [sh[0] - 30, sh[1] - 74 * up - 6, side * 150],
+      [sh[0] - 62, sh[1] - 58 * up + 6, side * 140],
+      [sh[0] - 82, sh[1] - 30 * up + 16, side * 112],
+      [sh[0] - 86, sh[1] - 4 * up + 22, side * 70],
+    ];
+    const root = [sh[0] - 46, sh[1] + 10, side * 20];
+    const S0 = T(...sh);
+    const W = T(...wrist);
+    const TP = tips.map((t) => T(...t));
+    const R = T(...root);
+    // membrana con bordes ondulados
+    ctx.fillStyle = side > 0 && !fl ? 'rgba(70,10,6,0.95)' : C.wing;
     ctx.beginPath();
-    pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.moveTo(S0.x, S0.y);
+    ctx.lineTo(W.x, W.y);
+    ctx.lineTo(TP[0].x, TP[0].y);
+    for (let i = 1; i < TP.length; i++) {
+      const a = TP[i - 1];
+      const b = TP[i];
+      const cx = (a.x + b.x) / 2 + (W.x - (a.x + b.x) / 2) * 0.28;
+      const cy = (a.y + b.y) / 2 + (W.y - (a.y + b.y) / 2) * 0.28;
+      ctx.quadraticCurveTo(cx, cy, b.x, b.y);
+    }
+    const last = TP[TP.length - 1];
+    ctx.quadraticCurveTo((last.x + R.x) / 2 + (W.x - (last.x + R.x) / 2) * 0.25, (last.y + R.y) / 2 + (W.y - (last.y + R.y) / 2) * 0.25, R.x, R.y);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = fl ? '#ffffff' : '#1a0402';
-    ctx.lineWidth = Math.max(1, 2 * pts[0].s);
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.lineTo(pts[2].x, pts[2].y);
-    ctx.moveTo(pts[1].x, pts[1].y); ctx.lineTo(pts[3].x, pts[3].y);
-    ctx.moveTo(pts[1].x, pts[1].y); ctx.lineTo(pts[4].x, pts[4].y);
-    ctx.stroke();
-  };
-  const sorted = spine.map((s) => ({ ...s, p: T(...s.l) })).sort((a, b) => b.l[2] - a.l[2]);
-  wing(1); // ala de atrás
-  for (const s of sorted) {
-    sphere(ctx, s.p, s.r * s.p.s, '#e0582a', '#3a0804', fl);
-    if (!s.head && s.r > 12 && !fl) {
-      // púas del lomo
-      ctx.fillStyle = '#1a0402';
-      const r = s.r * s.p.s;
-      ctx.beginPath();
-      ctx.moveTo(s.p.x - r * 0.3, s.p.y - r * 0.85);
-      ctx.lineTo(s.p.x - r * 0.1 * d, s.p.y - r * 1.5);
-      ctx.lineTo(s.p.x + r * 0.3, s.p.y - r * 0.85);
+    // brillo de la lava a través de la membrana
+    if (!fl) {
+      const g = ctx.createLinearGradient(W.x, W.y, last.x, last.y);
+      g.addColorStop(0, 'rgba(255,120,40,0)');
+      g.addColorStop(1, C.wing2);
+      ctx.fillStyle = g;
       ctx.fill();
     }
+    // huesos
+    ctx.strokeStyle = C.bone;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(1.5, 4 * S0.s);
+    ctx.beginPath(); ctx.moveTo(S0.x, S0.y); ctx.lineTo(W.x, W.y); ctx.stroke();
+    ctx.lineWidth = Math.max(1, 2.2 * S0.s);
+    ctx.beginPath();
+    for (const t of TP) { ctx.moveTo(W.x, W.y); ctx.lineTo(t.x, t.y); }
+    ctx.stroke();
+    // garra en la muñeca
+    ctx.fillStyle = C.horn;
+    ctx.beginPath(); ctx.moveTo(W.x, W.y); ctx.lineTo(W.x - d * 6 * W.s, W.y - 9 * W.s); ctx.lineTo(W.x + d * 3 * W.s, W.y - 2 * W.s); ctx.fill();
+  };
+
+  // ---- patas (cuelgan al volar)
+  const leg = (bx, by, side, ph) => {
+    const sw = Math.sin(time * 3 + ph) * 4;
+    const a = T(bx, by, side * 14);
+    const kn = T(bx + 6 + sw * 0.3, by + 16, side * 16);
+    const ft = T(bx - 4 + sw, by + 30, side * 16);
+    ctx.strokeStyle = side > 0 && !fl ? '#4a0e06' : C.dark;
+    ctx.lineCap = 'round';
+    ctx.lineWidth = Math.max(2, 9 * a.s);
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(kn.x, kn.y); ctx.stroke();
+    ctx.lineWidth = Math.max(1.5, 6 * a.s);
+    ctx.beginPath(); ctx.moveTo(kn.x, kn.y); ctx.lineTo(ft.x, ft.y); ctx.stroke();
+    ctx.fillStyle = C.horn;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(ft.x + i * 3 * ft.s, ft.y);
+      ctx.lineTo(ft.x + (i * 3 + d * 6) * ft.s, ft.y + 6 * ft.s);
+      ctx.lineTo(ft.x + (i * 3 + d * 2) * ft.s, ft.y + 1 * ft.s);
+      ctx.fill();
+    }
+  };
+
+  wing(1);
+  leg(14, 14, 1, 0);
+  leg(-26, 14, 1, 1.5);
+
+  // ---- cuerpo como un tubo que se va afinando
+  const top = [];
+  const bot = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(pts.length - 1, i + 1)];
+    let nx = -(b.y - a.y);
+    let ny = b.x - a.x;
+    const L = Math.hypot(nx, ny) || 1;
+    nx /= L; ny /= L;
+    if (ny > 0) { nx = -nx; ny = -ny; } // la normal apunta para arriba
+    top.push({ x: pts[i].x + nx * pts[i].r, y: pts[i].y + ny * pts[i].r, nx, ny });
+    bot.push({ x: pts[i].x - nx * pts[i].r, y: pts[i].y - ny * pts[i].r });
   }
-  // cabeza: hocico, cuernos, ojo y mandíbula
+  const tube = (A, B, fill) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    A.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    for (let i = B.length - 1; i >= 0; i--) ctx.lineTo(B[i].x, B[i].y);
+    ctx.closePath();
+    ctx.fill();
+  };
+  // sombra / contorno
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = fl ? '#ffffff' : '#1a0302';
+  ctx.lineWidth = Math.max(1.5, 3 * mid.s);
+  ctx.beginPath();
+  top.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i].x, bot[i].y);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+  // color con degradé (lomo oscuro, panza clara)
+  const g = ctx.createLinearGradient(mid.x, mid.y - mid.r, mid.x, mid.y + mid.r);
+  g.addColorStop(0, fl ? '#ffffff' : '#6a160a');
+  g.addColorStop(0.45, C.body);
+  g.addColorStop(1, fl ? '#ffffff' : '#e0602a');
+  tube(top, bot, g);
+  // panza con placas
+  const bellyTop = pts.map((p, i) => ({ x: p.x + (bot[i].x - p.x) * 0.35, y: p.y + (bot[i].y - p.y) * 0.35 }));
+  tube(bellyTop.slice(1, 14), bot.slice(1, 14), C.belly);
+  if (!fl) {
+    ctx.strokeStyle = 'rgba(120,50,10,0.6)';
+    ctx.lineWidth = Math.max(1, 1.2 * mid.s);
+    ctx.beginPath();
+    for (let i = 2; i < 14; i++) { ctx.moveTo(bellyTop[i].x, bellyTop[i].y); ctx.lineTo(bot[i].x, bot[i].y); }
+    ctx.stroke();
+    // escamas en el lomo
+    ctx.fillStyle = 'rgba(40,4,2,0.35)';
+    for (let i = 1; i < pts.length - 2; i++) {
+      const p = pts[i];
+      const r = p.r * 0.32;
+      if (r < 1) continue;
+      for (const k of [0.25, 0.55]) {
+        const x = p.x + (top[i].x - p.x) * k;
+        const y = p.y + (top[i].y - p.y) * k;
+        ctx.beginPath(); ctx.arc(x, y, r, Math.PI, 0); ctx.fill();
+      }
+    }
+  }
+  // púas del lomo hasta la cola
+  ctx.fillStyle = C.spike;
+  for (let i = 2; i < pts.length - 1; i++) {
+    const p = top[i];
+    const h = Math.max(3, pts[i].r * 0.75);
+    const w = Math.max(2, pts[i].r * 0.3);
+    ctx.beginPath();
+    ctx.moveTo(p.x - d * w, p.y);
+    ctx.lineTo(p.x - d * w * 1.6 + p.nx * h, p.y + p.ny * h);
+    ctx.lineTo(p.x + d * w, p.y);
+    ctx.fill();
+  }
+  // punta de la cola (como una lanza)
+  const tl = pts[pts.length - 1];
+  const tp = pts[pts.length - 2];
+  const ang = Math.atan2(tl.y - tp.y, tl.x - tp.x);
+  ctx.save();
+  ctx.translate(tl.x, tl.y);
+  ctx.rotate(ang);
+  ctx.scale(tl.s, tl.s);
+  ctx.fillStyle = C.spike;
+  ctx.beginPath(); ctx.moveTo(-2, 0); ctx.lineTo(8, -9); ctx.lineTo(22, 0); ctx.lineTo(8, 9); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  leg(14, 14, -1, 0.8);
+  leg(-26, 14, -1, 2.3);
+
+  // ---- cabeza
   const hp = T(70, -34, 0);
   const s = hp.s;
   ctx.save();
   ctx.translate(hp.x, hp.y);
   ctx.scale(d * s, s);
-  const open = dr.open || 0;
-  ctx.fillStyle = fl ? '#ffffff' : '#7a2410';
-  ctx.beginPath(); ctx.moveTo(4, 4); ctx.lineTo(36, 8 + open * 14); ctx.lineTo(30, 14 + open * 16); ctx.lineTo(0, 12); ctx.fill();
-  if (open > 0.1) {
-    ctx.fillStyle = '#ffd84a';
-    ctx.beginPath(); ctx.moveTo(6, 4); ctx.lineTo(34, 2); ctx.lineTo(34, 8 + open * 12); ctx.fill();
+  // mandíbula de abajo
+  ctx.fillStyle = fl ? '#ffffff' : '#6a1a0a';
+  ctx.beginPath();
+  ctx.moveTo(-4, 4); ctx.lineTo(36, 8 + open * 16); ctx.lineTo(33, 13 + open * 18); ctx.lineTo(-2, 14); ctx.closePath(); ctx.fill();
+  // boca por dentro / fuego
+  if (open > 0.1 && !fl) {
+    const mg = ctx.createLinearGradient(0, 0, 36, 0);
+    mg.addColorStop(0, '#5a0a04');
+    mg.addColorStop(1, '#ffd84a');
+    ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.moveTo(-2, 5); ctx.lineTo(36, 4); ctx.lineTo(35, 8 + open * 15); ctx.closePath(); ctx.fill();
   }
-  ctx.fillStyle = fl ? '#ffffff' : '#a8401c';
-  ctx.beginPath(); ctx.moveTo(-6, -10); ctx.lineTo(40, -2 - open * 3); ctx.lineTo(38, 5); ctx.lineTo(0, 6); ctx.fill();
-  ctx.fillStyle = fl ? '#ffffff' : '#f0e0c0';
-  ctx.beginPath(); ctx.moveTo(-8, -12); ctx.lineTo(-30, -30); ctx.lineTo(-2, -16); ctx.fill();
-  ctx.beginPath(); ctx.moveTo(2, -14); ctx.lineTo(-10, -38); ctx.lineTo(10, -14); ctx.fill();
+  // dientes
+  ctx.fillStyle = fl ? '#ffffff' : '#fff6e0';
+  for (let i = 0; i < 6; i++) {
+    const x = 8 + i * 5;
+    ctx.beginPath(); ctx.moveTo(x, 4); ctx.lineTo(x + 1.5, 8); ctx.lineTo(x + 3, 4); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x, 8 + open * 15); ctx.lineTo(x + 1.5, 4.5 + open * 15); ctx.lineTo(x + 3, 8 + open * 15); ctx.fill();
+  }
+  // cráneo y hocico
+  const hg = ctx.createLinearGradient(0, -14, 0, 6);
+  hg.addColorStop(0, fl ? '#ffffff' : '#7a1c0a');
+  hg.addColorStop(1, fl ? '#ffffff' : '#c84a1e');
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.moveTo(-10, -8);
+  ctx.quadraticCurveTo(-4, -16, 10, -13);
+  ctx.lineTo(30, -6 - open * 2);
+  ctx.quadraticCurveTo(42, -4 - open * 3, 40, 2);
+  ctx.lineTo(38, 5);
+  ctx.lineTo(-2, 7);
+  ctx.quadraticCurveTo(-12, 4, -10, -8);
+  ctx.fill();
+  ctx.strokeStyle = fl ? '#ffffff' : '#1a0302';
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+  // escamas de la cara
+  if (!fl) {
+    ctx.fillStyle = 'rgba(40,4,2,0.35)';
+    for (const [x, y] of [[4, -6], [12, -8], [20, -5], [8, 0]]) { ctx.beginPath(); ctx.arc(x, y, 2.2, Math.PI, 0); ctx.fill(); }
+  }
+  // fosa nasal (con humito)
+  ctx.fillStyle = '#1a0302';
+  ctx.beginPath(); ctx.ellipse(35, -3, 1.6, 1, 0, 0, Math.PI * 2); ctx.fill();
+  // cuernos curvos y cresta
+  ctx.fillStyle = C.horn;
+  ctx.beginPath(); ctx.moveTo(-6, -12); ctx.quadraticCurveTo(-22, -22, -34, -40); ctx.quadraticCurveTo(-20, -26, -1, -15); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(2, -13); ctx.quadraticCurveTo(-6, -30, -14, -44); ctx.quadraticCurveTo(-2, -30, 9, -13); ctx.fill();
+  ctx.fillStyle = C.spike;
+  for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.moveTo(-10 - i * 5, -2 + i * 3); ctx.lineTo(-20 - i * 6, -4 + i * 4); ctx.lineTo(-12 - i * 5, 3 + i * 3); ctx.fill(); }
+  // ojo que brilla
+  ctx.fillStyle = '#1a0302';
+  ctx.beginPath(); ctx.moveTo(6, -9); ctx.lineTo(19, -7); ctx.lineTo(8, -4); ctx.fill();
   ctx.fillStyle = '#ffee4a';
-  ctx.beginPath(); ctx.ellipse(12, -6, 4.5, 2.8, -0.2, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(12, -6.6, 4.2, 2.2, -0.15, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#000';
-  ctx.fillRect(12, -8.5, 1.5, 5);
+  ctx.fillRect(12, -8.6, 1.4, 4);
   ctx.restore();
-  if (open > 0.3) glow(ctx, hp.x + d * 34 * s, hp.y + 6 * s, 40 * s, '#ffb02e', 0.6);
-  wing(-1); // ala de adelante
+  glow(ctx, hp.x + d * 12 * s, hp.y - 7 * s, 16 * s, '#ffee4a', 0.55);
+  if (open > 0.3) glow(ctx, hp.x + d * 36 * s, hp.y + 6 * s, 46 * s, '#ffb02e', 0.65);
+  // humo de la nariz
+  if (!fl) {
+    for (let i = 0; i < 3; i++) {
+      const t = (time * 0.8 + i / 3) % 1;
+      ctx.fillStyle = `rgba(60,50,50,${0.35 * (1 - t)})`;
+      ctx.beginPath(); ctx.arc(hp.x + d * (35 + t * 12) * s, hp.y + (-4 - t * 18) * s, (2 + t * 5) * s, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  wing(-1);
+  // chispas que caen del cuerpo
+  if (!fl) {
+    for (let i = 0; i < 8; i++) {
+      const t = (time * 0.7 + i * 0.13) % 1;
+      const p = pts[2 + ((i * 3) % (pts.length - 4))];
+      ctx.fillStyle = `rgba(255,${150 + (i % 3) * 30},40,${1 - t})`;
+      ctx.fillRect(p.x + Math.sin(i * 7) * p.r, p.y + t * 40 * p.s, Math.max(1, 2 * p.s), Math.max(1, 2 * p.s));
+    }
+  }
 }
 
 function drawFireball3D(ctx, P, f, time) {
