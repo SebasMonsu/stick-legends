@@ -1085,6 +1085,8 @@ export class Game {
   // en 3D los luchadores tienen volumen: una copia oscura atrás (el costado) y sombra en el piso
   draw3DFighters(ctx, order, camX) {
     const k = this.lava.k;
+    const direct = !!this.chase; // primera persona: se dibuja directo (más rápido en el celular)
+    if (direct) return this.draw3DList(ctx, ctx, order, camX, k);
     if (!this.layer || this.layer.width !== this.canvas.width || this.layer.height !== this.canvas.height) {
       this.layer = document.createElement('canvas');
       this.layer.width = this.canvas.width;
@@ -1095,6 +1097,20 @@ export class Game {
     L.clearRect(0, 0, this.layer.width, this.layer.height);
     L.setTransform(ctx.getTransform());
     L.imageSmoothingEnabled = false;
+    const P = this.draw3DList(ctx, L, order, camX, k);
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const res = this.canvas.width / CONFIG.WIDTH;
+    ctx.filter = 'brightness(0.35)';
+    const d = Math.max(1, Math.round(2.5 * k * res));
+    if (!P.chase) for (let i = 2; i >= 1; i--) ctx.drawImage(this.layer, Math.round((d * i) / 2), -Math.round((d * i) / 2));
+    ctx.filter = 'none';
+    ctx.drawImage(this.layer, 0, 0);
+    ctx.restore();
+  }
+
+  // sombras en ctx y luchadores en L (de atrás para adelante)
+  draw3DList(ctx, L, order, camX, k) {
     const P = activeProj(camX, k);
     const xf = this.depthXf(camX);
     // de atrás para adelante
@@ -1127,15 +1143,7 @@ export class Game {
       }
       L.restore();
     }
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const res = this.canvas.width / CONFIG.WIDTH;
-    ctx.filter = 'brightness(0.35)';
-    const d = Math.max(1, Math.round(2.5 * k * res));
-    if (!P.chase) for (let i = 2; i >= 1; i--) ctx.drawImage(this.layer, Math.round((d * i) / 2), -Math.round((d * i) / 2));
-    ctx.filter = 'none';
-    ctx.drawImage(this.layer, 0, 0);
-    ctx.restore();
+    return P;
   }
 
   // "impact frame": la pantalla se oscurece un instante y salen líneas desde el golpe

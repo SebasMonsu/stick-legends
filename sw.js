@@ -1,6 +1,6 @@
 // Service worker: permite INSTALAR Palizonka como aplicación y jugar sin internet.
 // Primero intenta bajar la versión nueva; si no hay internet, usa la guardada.
-const CACHE = 'palizonka-v2';
+const CACHE = 'palizonka-v3';
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'index.html', 'style.css', 'src/main.js', 'manifest.webmanifest'])).catch(() => {}));
@@ -20,7 +20,7 @@ self.addEventListener('fetch', (e) => {
   const fonts = url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com';
   if (!sameOrigin && !fonts) return;
   e.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' }) // siempre pregunta si hay versión nueva
       .then((res) => {
         if (res && (res.ok || res.type === 'opaque')) {
           const copy = res.clone();

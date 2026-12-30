@@ -16,7 +16,7 @@ function makeButton(label, code, cls, keyboard) {
   b.className = cls;
   const down = (e) => {
     e.preventDefault();
-    if (b.setPointerCapture) b.setPointerCapture(e.pointerId);
+    try { b.setPointerCapture(e.pointerId); } catch { /* nada */ }
     b.classList.add('on');
     keyboard.virtualDown(code);
   };
@@ -65,7 +65,7 @@ function makeJoystick(keyboard) {
   };
   base.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    base.setPointerCapture(e.pointerId);
+    try { base.setPointerCapture(e.pointerId); } catch { /* nada */ }
     move(e);
   });
   base.addEventListener('pointermove', (e) => { if (e.buttons || e.pointerType === 'touch') move(e); });
