@@ -1,6 +1,6 @@
 import { recolor } from '../render/color.js';
 import { getName } from './names.js';
-import { lavaStageDef, LAVA_W, ZOMBIE, drawLavaHud, drawForestWall, makeProj, chaseProj, followChase, setChase } from './lava.js';
+import { lavaStageDef, LAVA_W, ZOMBIE, drawLavaHud, drawForestWall, makeProj, chaseProj, followChase, setChase, drawFPHands } from './lava.js';
 import { CONFIG, setWorldWidth } from '../config.js';
 import { widenStage } from '../stages/wide.js';
 import { CHARACTERS } from '../characters/index.js';
@@ -246,6 +246,7 @@ export class PadView {
       for (const f of [...fighters].sort((a, b) => dep(b) - dep(a))) {
         const q = P(f.x, f.y, f.z);
         if (q.behind || (P.chase && q.d < 60)) continue;
+        if (P.chase && f === me && this.chase.fp > 0.7) continue;
         ctx.save();
         ctx.translate(q.x + camX, q.y);
         ctx.scale(q.s, q.s);
@@ -295,6 +296,7 @@ export class PadView {
     if (!(lk > 0)) drawNameTags(ctx, fighters.filter((f) => !f.def.boss && !f.def.zombie), me ? me.slot : -1);
     ctx.restore();
     this.stage.drawFront(ctx, camX, time);
+    if (this.chase) drawFPHands(ctx, me, this.chase, time);
     atmosphere(ctx, W, H, this.stage.def.tint);
 
     // mundo de lava: su propio HUD

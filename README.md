@@ -227,7 +227,7 @@ El nivel aparece en el menú (con su barra), sobre la cabeza de cada jugador (`J
 
 En el mapa del **bosque**, pegale **5 veces al muro de la derecha**: se rompe y, si caminás hasta el borde, entran todos juntos (como equipo) a un **mundo de lava** con rocas. Si tocás la lava te quema y te tira para la roca más cercana.
 1. Aparece una **serpiente gigante**: cuando muerde y se queda trabada, ¡pegale! (ahí recibe el doble de daño). Al vencerla deja un **cubo 3D**.
-2. Agarrá el cubo: **enseguida todo se vuelve 3D** y la **cámara se pone detrás de tu luchador** (ves lo que él mira). **W / ↑** camina para adelante, **S / ↓** se da vuelta, **A / D** se mueve de costado, **Espacio** salta. Hay que estar a la misma profundidad que el rival para pegarle.
+2. Agarrá el cubo: **enseguida el juego **cambia a MODO 3D** y ves **con los ojos de tu luchador** (primera persona: ves tus brazos y pegás con las manos). **W / ↑** camina para adelante, **S / ↓** se da vuelta, **A / D** se mueve de costado, **Espacio** salta. Hay que estar a la misma profundidad que el rival para pegarle.
 3. Llega un **dragón que tira fuego** (más fácil que antes). Se muere si rompen las **5 piedras brillantes** (las cuidan zombis) o pegándole directamente.
 
 ## Tienda: dinero, personajes y mejoras

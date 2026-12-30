@@ -1068,14 +1068,14 @@ export class LavaWorld {
   use3D() {
     this.phase = 'to3d';
     this.t = 0;
-    this.msg = { text: '¡TODO SE VUELVE 3D!', sub: this.game.isTouch ? 'MOVE EL JOYSTICK PARA ADELANTE Y ATRAS' : 'W/S O FLECHAS ARRIBA/ABAJO = ADELANTE Y ATRAS · ESPACIO = SALTAR', t: 220 };
+    this.msg = null;
   }
 
   update3D() {
     const g = this.game;
     if (this.t === 60) { g.screenFlash = 8; g.camera.addShake(10); this.cube = null; }
     if (this.t >= 60) this.k = Math.min(1, this.k === 0 ? 0.3 : this.k + 0.012);
-    if (this.t >= 130) {
+    if (this.t >= 170) {
       this.phase = 'dragon';
       this.t = 0;
       this.startDragon();
@@ -1420,6 +1420,45 @@ export function drawLavaHud(ctx, v, time, players, isTouch) {
     const t = v.t;
     const k = Math.min(1, t / 60);
     drawCube(ctx, { x: W / 2, y: H / 2 - 20, s: 1 }, 14 + k * 50, time * (1 + k * 4), t < 60 ? 1 : Math.max(0, 1 - (t - 60) / 30));
+    // CAMBIO DE MODO: pantalla de "MODO 3D"
+    if (t >= 56) {
+      const u = t - 56;
+      const a = Math.min(1, u / 10) * Math.min(1, Math.max(0, (114 - u) / 24));
+      ctx.save();
+      ctx.globalAlpha = a * 0.55;
+      ctx.fillStyle = '#02040c';
+      ctx.fillRect(0, 0, W, H);
+      // rejilla 3D que se acerca
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = '#5ae8ff';
+      ctx.lineWidth = 1;
+      const hz = H / 2 + 10;
+      ctx.beginPath();
+      for (let i = -12; i <= 12; i++) { ctx.moveTo(W / 2 + i * 8, hz); ctx.lineTo(W / 2 + i * 90, H); }
+      const sp = (u * 0.06) % 1;
+      for (let j = 0; j < 9; j++) {
+        const q = (j + sp) / 9;
+        const y = hz + (H - hz) * q * q;
+        ctx.moveTo(0, y); ctx.lineTo(W, y);
+      }
+      ctx.stroke();
+      // barrido de luz
+      const sx = ((u * 12) % (W + 200)) - 100;
+      const gr = ctx.createLinearGradient(sx - 60, 0, sx + 60, 0);
+      gr.addColorStop(0, 'rgba(90,232,255,0)');
+      gr.addColorStop(0.5, 'rgba(190,250,255,0.35)');
+      gr.addColorStop(1, 'rgba(90,232,255,0)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(sx - 60, 0, 120, H);
+      const pop = 1 + Math.max(0, 1 - u / 12) * 0.6;
+      ctx.translate(W / 2, H / 2 - 40);
+      ctx.scale(pop, pop);
+      pxText(ctx, 'MODO 3D', 0, -14, '#5ae8ff', 'center', 32, '#05203a');
+      pxText(ctx, 'ACTIVADO', 0, 22, '#ffffff', 'center', 16, '#05203a');
+      pxText(ctx, 'AHORA VES COMO TU LUCHADOR', 0, 50, '#bff6ff', 'center', 8, '#000');
+      pxText(ctx, isTouch ? 'JOYSTICK: ARRIBA ADELANTE · ABAJO DARSE VUELTA · COSTADOS DE LADO' : 'W ADELANTE · S DARSE VUELTA · A / D DE COSTADO · ESPACIO SALTAR', 0, 64, '#ffffff', 'center', 8, '#000');
+      ctx.restore();
+    }
   }
   if (v.msg) {
     const [a, b] = v.msg;
@@ -1531,15 +1570,67 @@ export function followChase(cam, f, snap = false) {
   const a = snap ? 1 : 0.14;
   cam.yaw += (tyaw - cam.yaw) * a;
   if (Math.abs(tyaw - cam.yaw) < 0.001) cam.yaw = tyaw;
+  // ojos del jugador: la cámara empieza un poco atrás y "entra" en su cabeza
+  // (primera persona: ves lo que ve tu luchador)
+  cam.fp = Math.min(1, (cam.fp || 0) + 0.025);
+  const e = cam.fp * cam.fp * (3 - 2 * cam.fp);
   const { fx, fz, rx, rz } = camVec(cam);
-  const tx = f.x - fx * BACK + rx * SHOULDER;
-  const tz = (f.z || 0) - fz * BACK + rz * SHOULDER;
-  const ty = Math.min(f.y, G) - 96;
-  const b = snap ? 1 : 0.22;
+  const back = BACK * (1 - e) - 6 * e;
+  const tx = f.x - fx * back + rx * SHOULDER * (1 - e);
+  const tz = (f.z || 0) - fz * back + rz * SHOULDER * (1 - e);
+  const walking = f.state === 'walk' || f.state === 'run';
+  const bob = walking ? Math.sin(performance.now() / 70) * 1.6 * e : 0;
+  const ty = Math.min(f.y, G) - (96 * (1 - e) + 50 * e) + bob;
+  const b = snap || e > 0.95 ? 1 : 0.22;
   cam.x += (tx - cam.x) * b;
   cam.z += (tz - cam.z) * b;
-  cam.y += (ty - cam.y) * (snap ? 1 : 0.15);
+  cam.y += (ty - cam.y) * (snap || e > 0.95 ? 0.6 : 0.15);
   return cam;
+}
+
+// primera persona: tus brazos abajo en la pantalla (pegan cuando atacás) y una mira
+export function drawFPHands(ctx, f, cam, time) {
+  const e = cam.fp || 0;
+  if (e < 0.7 || !f || f.isKO) return;
+  ctx.save();
+  ctx.globalAlpha = Math.min(1, (e - 0.7) / 0.3);
+  const col = f.def.colors.body;
+  const dark = f.def.colors.bodyBack || col;
+  const walking = f.state === 'walk' || f.state === 'run';
+  const sway = walking ? Math.sin(time * 11) * 5 : Math.sin(time * 2) * 1.5;
+  const atk = f.move && f.state === 'attack' ? Math.sin(Math.min(1, f.moveProgress || 0) * Math.PI) : 0;
+  const right = !(f.move && /2|left/.test(f.move.name || ''));
+  const arm = (side, punch) => {
+    const sx = W / 2 + side * 210;
+    const sy = H + 30;
+    const hx = W / 2 + side * (120 - punch * 90) + (side > 0 ? sway : -sway);
+    const hy = H - 70 - punch * 70 + Math.abs(sway) * 0.4;
+    const r = 26 - punch * 10;
+    ctx.strokeStyle = '#05050a';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 36 - punch * 10;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.strokeStyle = dark;
+    ctx.lineWidth = 30 - punch * 10;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
+    ctx.fillStyle = '#05050a';
+    ctx.beginPath(); ctx.arc(hx, hy, r + 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(hx, hy, r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.beginPath(); ctx.arc(hx - r * 0.3, hy - r * 0.35, r * 0.45, 0, Math.PI * 2); ctx.fill();
+    if (punch > 0.5) glow(ctx, hx, hy, 40, f.def.colors.accent2 || '#ffffff', 0.4 * punch);
+  };
+  arm(-1, right ? 0 : atk);
+  arm(1, right ? atk : 0);
+  // mira
+  ctx.globalAlpha = 0.8;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(W / 2 - 1, HZ + 30 - 6, 2, 4);
+  ctx.fillRect(W / 2 - 1, HZ + 30 + 2, 2, 4);
+  ctx.fillRect(W / 2 - 6, HZ + 30 - 1, 4, 2);
+  ctx.fillRect(W / 2 + 2, HZ + 30 - 1, 4, 2);
+  ctx.restore();
 }
 
 // polígono 3D recortado contra el plano de adelante de la cámara

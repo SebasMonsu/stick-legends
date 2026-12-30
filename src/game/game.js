@@ -36,7 +36,7 @@ import { drawFullAd, openAd, AD_CLOSE, AD_CLOSE_AFTER, AD_EVERY_ROUNDS } from '.
 import { getName, NameUI } from './names.js';
 import { COLOR_COUNT, selectedColor } from './shop.js';
 import { recolor } from '../render/color.js';
-import { LavaWorld, lavaStageDef, LAVA_W, drawForestWall, WALL_HITS, ROCKS, drawCubeAt, activeProj, followChase, setChase } from './lava.js';
+import { LavaWorld, lavaStageDef, LAVA_W, drawForestWall, WALL_HITS, ROCKS, drawCubeAt, activeProj, followChase, setChase, drawFPHands } from './lava.js';
 
 // ¿es un celular o tablet? (pantalla táctil sin mouse, o el navegador dice que es un móvil)
 function detectMobile() {
@@ -984,6 +984,7 @@ export class Game {
     ctx.restore();
 
     this.stage.drawFront(ctx, camX, this.time);
+    if (this.chase) drawFPHands(ctx, this.chaseTarget, this.chase, this.time);
     ctx.restore();
     // luz ambiente y viñeta (look más realista)
     atmosphere(ctx, CONFIG.WIDTH, CONFIG.HEIGHT, this.stage.def && this.stage.def.tint);
@@ -1108,7 +1109,7 @@ export class Game {
       for (const s of solid) if (f.x >= s.x && f.x <= s.x + s.w && s.y >= f.y - 1 && s.y < gy) gy = s.y;
       const hgt = Math.max(0, gy - f.y);
       const q = P(f.x, gy - 1, f.z || 0);
-      if (q.behind) continue;
+      if (q.behind || (P.chase && f === this.chaseTarget && this.chase && this.chase.fp > 0.7)) continue;
       const r = Math.max(4, 14 - hgt * 0.05) * ((f.def.renderScale || 1.5) / 1.5) * q.s;
       ctx.fillStyle = `rgba(0,0,0,${0.45 * k * Math.max(0.2, 1 - hgt / 200)})`;
       ctx.beginPath();
@@ -1117,6 +1118,7 @@ export class Game {
     }
     const tagged = new Set(this.lava.players.length > 1 ? this.lava.players : []);
     for (const f of byDepth) {
+      if (P.chase && f === this.chaseTarget && this.chase && this.chase.fp > 0.7) continue; // sos vos: no te ves
       L.save();
       if (xf(L, f.x, f.y, f.z) !== false) {
         drawFighter(L, f, this.time, this);
